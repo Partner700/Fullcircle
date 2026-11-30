@@ -2795,3 +2795,13 @@ Two source notes updated and read back; facts retained. Seven of the twenty plan
 |---|---|---|
 | Daniel 12:3 | Retained provisionally | https://www.biblegateway.com/passage/?search=Daniel+12%3A3%2CMatthew+13%3A43&version=ESVUK%3BNIV; Matthew verse and Daniel cross-reference retrieved; Daniel full context pending. |
 | Deuteronomy 25:4 | Retained | https://www.biblegateway.com/passage/?search=Deuteronomy+25%3A4%2C1+Corinthians+9%3A9%2C1+Timothy+5%3A18&version=NIV; all three quoted verses retrieved; wider ministerial context pending. |
+
+
+### Batch 99 — Additional readability checkpoint (30 November 2026)
+
+Two substantive plain-language revisions, source notes updated and independently read back from database. Nine of twenty planned entries have recorded source checks; eleven remain. Live coverage 2401 discoveries, 1189/1189 chapters, zero deficit, 273 archived originals. Readability editorial verdict: pass for these two revised facts; no child-reader test or production rendering certification.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| Acts 8:32 | Revised; plain language pass | https://www.esv.org/Isaiah53%2CActs8%3A32-35%2CHebrews9%3A26-28%2CHebrews10%3A12/; comparative published excerpt; Greek textual comparison pending. |
+| Deuteronomy 17:16 | Revised; plain language pass | https://gospelstudies.org.uk/biblicalstudies/pdf/e-books/robinson_h-wheeler/deuteronomy-joshua_century-bible_robinson_h-w.pdf; H. Wheeler Robinson, p.145; comparative commentary; primary Kings full context pending. |
