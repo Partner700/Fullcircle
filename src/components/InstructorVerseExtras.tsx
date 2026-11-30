@@ -22,6 +22,7 @@ export type QuarterlyVerseQuest = {
   choices: string[];
   prize_label?: string;
   attempted: boolean;
+  is_cache?: boolean;
 };
 
 export type ScriptureDidYouKnow = {
@@ -64,7 +65,7 @@ export function useInstructorVerseExtras(references: string[]) {
           .select('reference,historical_context,lexical_note,evidence_note,source_titles,spiritual_context,present_day_context,research_note,source_links')
           .eq('edition', 2)
           .in('reference', verseRefs.slice(0, 180)),
-        supabase.rpc('get_quarterly_verse_quests', { p_references: verseRefs.slice(0, 180) }),
+        supabase.rpc('get_bible_discoveries', { p_references: verseRefs.slice(0, 180) }),
         supabase.from('scripture_did_you_know').select('reference,fact,source_note,category').in('reference', verseRefs.slice(0, 180)),
       ]);
       if (!active) return;
@@ -124,6 +125,41 @@ function VerifiedDiscoveryImage({reference}:{reference:string}) {
     </a>}
     <figcaption className="p-2 text-xs leading-relaxed text-stone"><a href={filePage} target="_blank" rel="noopener noreferrer" className="underline">{entry.alt}</a> · {entry.credit} · <a href={entry.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{entry.license}</a> · Unmodified image, scaled for display</figcaption>
   </figure>;
+}
+
+function HiddenBibleCache({ id, onDone }: { id: string; onDone?: () => void }) {
+  const [opening, setOpening] = useState(false);
+  const [receipt, setReceipt] = useState('');
+  const [error, setError] = useState('');
+
+  async function openCache() {
+    if (opening || receipt) return;
+    setOpening(true);
+    setError('');
+    try {
+      const result = await supabase.rpc('open_bible_hidden_cache', { p_cache_id: id });
+      if (result.error) throw result.error;
+      setReceipt(String(result.data));
+    } catch {
+      setError('Could not confirm the result. Tap again to check this cache.');
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  return <section className="space-y-2 rounded-lg border border-brass/50 bg-surface-2 p-3">
+    <p className="flex items-center gap-2 text-sm font-bold text-brass"><Gift size={16} /> Hidden Bible cache</p>
+    {receipt ? <>
+      <p role="status" className="text-sm text-ink">{receipt}</p>
+      <button type="button" className="btn-secondary text-xs" onClick={onDone}>Continue reading</button>
+    </> : <>
+      <p className="text-sm text-ink">This cache may hold a relic, Denarii, or a mine. Opening a mine sends up to 25D from your balance to another random player.</p>
+      <button type="button" className="btn-secondary text-xs" disabled={opening} onClick={() => void openCache()}>
+        {opening ? 'Opening…' : 'Open mystery cache'}
+      </button>
+      {error && <p role="alert" className="text-xs text-ink">{error}</p>}
+    </>}
+  </section>;
 }
 
 export function InstructorVerseExtras({ context, fact, quest, onClaimed }: {
@@ -237,7 +273,8 @@ export function InstructorVerseExtras({ context, fact, quest, onClaimed }: {
           <p className="mt-2 text-xs text-stone">{fact.source_note}</p>
         </div>
       </details>}
-      {quest && <section className="rounded-lg border-2 border-yellow-500 bg-amber-100 p-3 text-slate-950">
+      {quest?.is_cache && <HiddenBibleCache key={quest.id} id={quest.id} onDone={onClaimed} />}
+      {quest && !quest.is_cache && <section className="rounded-lg border-2 border-yellow-500 bg-amber-100 p-3 text-slate-950">
         <div className="flex items-center gap-2 text-sm font-black"><Gift size={18} /> Hidden Scripture Discovery</div>
         <p className="mt-1 text-xs font-semibold">One attempt. The reward remains a mystery until the first correct answer.</p>
         {!showQuestion && !quest.attempted && <button type="button" className="mt-3 rounded-lg bg-slate-950 px-4 py-2 text-sm font-bold text-yellow-200"
