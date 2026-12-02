@@ -643,7 +643,22 @@ export function CadetNarrative({
       });
   }, [activeDate, isHistoricalReading, isSundayRest, narrative, onMeditationSaved, profile]);
 
-  useEffect(() => { recordSundayEngagement(); }, [recordSundayEngagement]);
+  useEffect(() => {
+    if (!isSundayRest || isHistoricalReading) return;
+    recordSundayEngagement();
+    // Retry a transient network failure while the reading screen is visible.
+    const retry = () => {
+      if (document.visibilityState === 'visible') recordSundayEngagement();
+    };
+    const timer = window.setInterval(retry, 15000);
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, [recordSundayEngagement, isSundayRest, isHistoricalReading]);
 
   useEffect(() => {
     setReadingHistory([]);
