@@ -343,7 +343,8 @@
           var script = document.createElement('script');
           script.type = 'module';
           script.crossOrigin = 'anonymous';
-          script.src = mirrors[index] + assetPath + '?fc-mirror=' + release;
+          // Preserve the hashed module's canonical URL and shared React context.
+          script.src = mirrors[index] + assetPath;
           script.onload = function () { mirrorStarted = false; };
           script.onerror = function () {
             script.remove();
