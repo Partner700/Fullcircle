@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpenText, ChevronDown, Gift, Landmark, Lightbulb, Sparkles } from 'lucide-react';
+import { BookOpenText, ChevronDown, Gift, Landmark, Lightbulb, Sparkles, Smile, Frown, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 export type InstructorVerseContext = {
@@ -127,9 +127,39 @@ function VerifiedDiscoveryImage({reference}:{reference:string}) {
   </figure>;
 }
 
+function MysteryBoxAnnouncement({ receipt, onClose }: { receipt: string; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const reward = /^You found\b/i.test(receipt);
+  const loss = /^Mine!/i.test(receipt);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  return createPortal(
+    <dialog ref={dialog} aria-label={reward ? 'Mystery Box reward' : loss ? 'Mystery Box mine' : 'Mystery Box result'}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      className="fixed inset-0 m-0 h-[100dvh] w-screen max-h-none max-w-none overflow-auto border-0 p-0"
+      style={{ backgroundColor: reward ? '#FFD500' : '#F00824', color: reward ? '#171717' : '#FFFFFF' }}>
+      <div className="relative flex min-h-full flex-col items-center justify-center gap-6 px-7 py-16 text-center">
+        <button type="button" autoFocus onClick={onClose} aria-label="Close Mystery Box announcement"
+          className="absolute right-5 top-5 rounded-full border-2 border-current p-3" style={{ top: 'max(1.25rem, env(safe-area-inset-top))' }}>
+          <X size={24} />
+        </button>
+        {reward ? <Smile size={140} strokeWidth={2.2} aria-hidden="true" /> : <Frown size={140} strokeWidth={2.2} aria-hidden="true" />}
+        <p className="text-xs font-extrabold uppercase tracking-[.25em]">Mystery Box</p>
+        <h2 className="font-display text-4xl font-black sm:text-5xl">{reward ? 'You found a treasure!' : loss ? 'Oh no! A mine!' : 'Box unavailable'}</h2>
+        <p className="max-w-lg whitespace-pre-wrap text-xl font-bold leading-relaxed" role="status">{receipt}</p>
+        <button type="button" onClick={onClose} className="mt-4 rounded-xl border-2 border-current px-8 py-4 text-lg font-extrabold">Continue reading</button>
+      </div>
+    </dialog>, document.body
+  );
+}
+
 function HiddenBibleCache({ id, onDone }: { id: string; onDone?: () => void }) {
   const [opening, setOpening] = useState(false);
   const [receipt, setReceipt] = useState('');
+  const [dismissed, setDismissed] = useState(false);
   const [error, setError] = useState('');
 
   async function openCache() {
@@ -139,27 +169,29 @@ function HiddenBibleCache({ id, onDone }: { id: string; onDone?: () => void }) {
     try {
       const result = await supabase.rpc('open_bible_hidden_cache', { p_cache_id: id });
       if (result.error) throw result.error;
-      setReceipt(String(result.data));
+      if (typeof result.data !== 'string' || !result.data.trim()) throw new Error('Missing result');
+      setReceipt(result.data);
     } catch {
-      setError('Could not confirm the result. Tap again to check this cache.');
+      setError('Could not confirm the result. Tap again to check your Mystery Box.');
     } finally {
       setOpening(false);
     }
   }
 
-  return <section className="space-y-2 rounded-lg border border-brass/50 bg-surface-2 p-3">
-    <p className="flex items-center gap-2 text-sm font-bold text-brass"><Gift size={16} /> Hidden Bible cache</p>
-    {receipt ? <>
-      <p role="status" className="text-sm text-ink">{receipt}</p>
-      <button type="button" className="btn-secondary text-xs" onClick={onDone}>Continue reading</button>
-    </> : <>
-      <p className="text-sm text-ink">This cache may hold a relic, Denarii, or a mine. Opening a mine sends up to 25D from your balance to another random player.</p>
-      <button type="button" className="btn-secondary text-xs" disabled={opening} onClick={() => void openCache()}>
-        {opening ? 'Opening…' : 'Open mystery cache'}
+  const closeAnnouncement = () => { setDismissed(true); onDone?.(); };
+  if (dismissed) return null;
+  return <>
+    <section className="space-y-3 rounded-xl border-2 p-4 text-slate-950"
+      style={{ backgroundColor: '#FFD500', borderColor: '#FFF36B', boxShadow: '0 0 12px 4px #FFE600, 0 0 32px 8px rgba(255,213,0,.55)' }}>
+      <p className="flex items-center gap-2 text-lg font-black"><Gift size={24} strokeWidth={2.5} /> Mystery Box</p>
+      <p className="text-sm font-semibold">This box may hold a relic, Denarii, or a mine. Opening a mine sends up to 25D from your balance to another random player.</p>
+      <button type="button" className="rounded-lg bg-slate-950 px-5 py-3 text-sm font-black text-yellow-300 disabled:opacity-60" disabled={opening || Boolean(receipt)} onClick={() => void openCache()}>
+        {opening ? 'Opening…' : 'Open Mystery Box'}
       </button>
-      {error && <p role="alert" className="text-xs text-ink">{error}</p>}
-    </>}
-  </section>;
+      {error && <p role="alert" className="text-xs font-bold">{error}</p>}
+    </section>
+    {receipt && <MysteryBoxAnnouncement receipt={receipt} onClose={closeAnnouncement} />}
+  </>;
 }
 
 export function InstructorVerseExtras({ context, fact, quest, onClaimed }: {
