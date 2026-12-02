@@ -131,6 +131,7 @@ function MysteryBoxAnnouncement({ receipt, onClose }: { receipt: string; onClose
   const dialog = useRef<HTMLDialogElement>(null);
   const reward = /^You found\b/i.test(receipt);
   const loss = /^Mine!/i.test(receipt);
+  const incorrect = /^Incorrect answer/i.test(receipt);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -148,7 +149,7 @@ function MysteryBoxAnnouncement({ receipt, onClose }: { receipt: string; onClose
         </button>
         {reward ? <Smile size={140} strokeWidth={2.2} aria-hidden="true" /> : <Frown size={140} strokeWidth={2.2} aria-hidden="true" />}
         <p className="text-xs font-extrabold uppercase tracking-[.25em]">Mystery Box</p>
-        <h2 className="font-display text-4xl font-black sm:text-5xl">{reward ? 'You found a treasure!' : loss ? 'Oh no! A mine!' : 'Box unavailable'}</h2>
+        <h2 className="font-display text-4xl font-black sm:text-5xl">{reward ? 'You found a treasure!' : loss ? 'Oh no! A mine!' : incorrect ? 'Incorrect answer' : 'Box unavailable'}</h2>
         <p className="max-w-lg whitespace-pre-wrap text-xl font-bold leading-relaxed" role="status">{receipt}</p>
         <button type="button" onClick={onClose} className="mt-4 rounded-xl border-2 border-current px-8 py-4 text-lg font-extrabold">Continue reading</button>
       </div>
@@ -158,6 +159,8 @@ function MysteryBoxAnnouncement({ receipt, onClose }: { receipt: string; onClose
 
 function HiddenBibleCache({ id, onDone }: { id: string; onDone?: () => void }) {
   const [opening, setOpening] = useState(false);
+  const [question, setQuestion] = useState<{ question: string; choices: string[]; reference: string } | null>(null);
+  const [selected, setSelected] = useState('');
   const [receipt, setReceipt] = useState('');
   const [dismissed, setDismissed] = useState(false);
   const [error, setError] = useState('');
@@ -167,15 +170,29 @@ function HiddenBibleCache({ id, onDone }: { id: string; onDone?: () => void }) {
     setOpening(true);
     setError('');
     try {
-      const result = await supabase.rpc('open_bible_hidden_cache', { p_cache_id: id });
+      const result = await supabase.rpc('get_mystery_box_question', { p_cache_id: id });
       if (result.error) throw result.error;
-      if (typeof result.data !== 'string' || !result.data.trim()) throw new Error('Missing result');
-      setReceipt(result.data);
+      if (result.data?.status === 'question' && Array.isArray(result.data.choices)) {
+        setQuestion({ question: String(result.data.question), choices: result.data.choices.map(String), reference: String(result.data.reference) });
+      } else if (typeof result.data?.receipt === 'string') setReceipt(result.data.receipt);
+      else throw new Error('Missing result');
     } catch {
-      setError('Could not confirm the result. Tap again to check your Mystery Box.');
-    } finally {
-      setOpening(false);
-    }
+      setError('Could not load today’s Scripture question. Please try again.');
+    } finally { setOpening(false); }
+  }
+
+  async function answerQuestion() {
+    if (opening || !question || !selected || receipt) return;
+    setOpening(true);
+    setError('');
+    try {
+      const result = await supabase.rpc('answer_mystery_box_question', { p_cache_id: id, p_answer: selected });
+      if (result.error) throw result.error;
+      if (typeof result.data?.receipt !== 'string') throw new Error('Missing result');
+      setReceipt(result.data.receipt);
+    } catch {
+      setError('Could not confirm your answer. Tap again to retrieve the result.');
+    } finally { setOpening(false); }
   }
 
   const closeAnnouncement = () => { setDismissed(true); onDone?.(); };
@@ -184,10 +201,20 @@ function HiddenBibleCache({ id, onDone }: { id: string; onDone?: () => void }) {
     <section className="space-y-3 rounded-xl border-2 p-4 text-slate-950"
       style={{ backgroundColor: '#FFD500', borderColor: '#FFF36B', boxShadow: '0 0 12px 4px #FFE600, 0 0 32px 8px rgba(255,213,0,.55)' }}>
       <p className="flex items-center gap-2 text-lg font-black"><Gift size={24} strokeWidth={2.5} /> Mystery Box</p>
-      <p className="text-sm font-semibold">This box may hold a relic, Denarii, or a mine. Opening a mine sends up to 25D from your balance to another random player.</p>
-      <button type="button" className="rounded-lg bg-slate-950 px-5 py-3 text-sm font-black text-yellow-300 disabled:opacity-60" disabled={opening || Boolean(receipt)} onClick={() => void openCache()}>
-        {opening ? 'Opening…' : 'Open Mystery Box'}
-      </button>
+      <p className="text-sm font-semibold">Answer a question from today’s Scripture reading to open this Mystery Box. It may hold a relic, Denarii, or a mine. A mine sends up to 25D from your balance to another player.</p>
+      {!question && <button type="button" className="rounded-lg bg-slate-950 px-5 py-3 text-sm font-black text-yellow-300 disabled:opacity-60" disabled={opening || Boolean(receipt)} onClick={() => void openCache()}>
+        {opening ? 'Loading question…' : 'Open Mystery Box'}
+      </button>}
+      {question && !receipt && <div className="space-y-3">
+        <p className="text-xs font-bold uppercase">Today’s Scripture question · {question.reference}</p>
+        <p className="font-bold">{question.question}</p>
+        {question.choices.map((choice,index) => <button key={index} type="button" disabled={opening}
+          aria-pressed={selected === choice} onClick={() => setSelected(choice)}
+          className="block w-full rounded-lg border-2 border-slate-950 p-3 text-left text-sm font-bold"
+          style={{ backgroundColor: selected === choice ? '#171717' : '#FFF6A0', color: selected === choice ? '#FFD500' : '#171717' }}>{choice}</button>)}
+        <button type="button" className="rounded-lg bg-slate-950 px-5 py-3 text-sm font-black text-yellow-300 disabled:opacity-60"
+          disabled={opening || !selected} onClick={() => void answerQuestion()}>{opening ? 'Checking…' : 'Submit answer'}</button>
+      </div>}
       {error && <p role="alert" className="text-xs font-bold">{error}</p>}
     </section>
     {receipt && <MysteryBoxAnnouncement receipt={receipt} onClose={closeAnnouncement} />}
