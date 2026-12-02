@@ -2014,7 +2014,7 @@ export async function fetchVerseInsights(location: string | string[] | BibleChap
       p_insight_ids: insightIds,
     }),
   ]);
-  if (commentResult.error) console.warn('Scripture insight replies unavailable:', commentResult.error.message);
+  if (commentResult.error) throw commentResult.error;
   if (reactionResult.error) console.warn('Scripture insight reactions unavailable:', reactionResult.error.message);
   const comments = commentResult.data || [];
   const reactionsByInsight = new Map<string, VerseInsightReactionState>();
