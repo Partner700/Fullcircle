@@ -7,6 +7,7 @@ import {
   chooseJourneyPenalty,
   createJourneyRuntime,
   expireJourneyQuestion,
+  extendTiedJourneyClock,
   forfeitJourney,
   finishJourney,
   publicJourneyRuntime,
@@ -207,8 +208,10 @@ async function advanceExpiredTurn(roomId: string, snapshot: { version: number; s
   if (closed) {
     next = structuredClone(original);
     next.game.version++;
-    next.game.closedByClock = true;
-    finishJourney(next);
+    if (!extendTiedJourneyClock(next)) {
+      next.game.closedByClock = true;
+      finishJourney(next);
+    }
   } else {
     const owners = await arenaShieldOwners(rest, active.map(p => p.user_id));
     next = await expireJourneyQuestion({ ...original, questionDeadline: deadline }, approvedQuestion, secureRandom, owners,
@@ -307,7 +310,7 @@ Deno.serve(async (request) => {
       const slug=action==='SPIRIT_RELIC'?String(body.slug||''):null;
       if(action==='SPIRIT_RELIC'&&!slug) return json({error:'Choose a relic.'},400);
       const boardRelic=Boolean(slug&&['undo','standstill','the-ninety-nine','shield-of-faith','boomerang'].includes(slug));
-      if (roles.remaining<=0 || (!boardRelic&&!questionId) || (action==='SPIRIT_ANSWER'&&roles.requestQuestionId!==questionId)) return json({error:'Spirit help is unavailable for this question.'},409);
+      if ((action==='SPIRIT_ANSWER' && (roles.remaining<=0 || roles.requestQuestionId!==questionId)) || (action==='SPIRIT_RELIC' && (roles.relicRemaining ?? roles.remaining)<=0) || (!boardRelic&&!questionId)) return json({error:'Spirit help is unavailable for this question.'},409);
       if (original.game.status!=='playing'||Date.now()<Date.parse(original.pausedUntil||'')||Date.now()>=Date.parse(original.game.matchDeadline||'')||(!boardRelic&&(original.game.shieldOffer||Date.now()>=Date.parse(original.questionDeadline||'')))) return json({error:'The current move is closed.'},409);
       const home=String(roles.homePlayerId);
       const owners=await arenaShieldOwners(rest, original.game.players.map(player=>player.id));

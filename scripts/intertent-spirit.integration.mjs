@@ -39,6 +39,7 @@ INSERT INTO public.test_inventory VALUES('${spirit}',1),('${home}',5);
 INSERT INTO public.relic_types VALUES('${id(70)}','the-ninety-nine',true);INSERT INTO public.relic_inventory VALUES('${spirit}','${id(70)}',1),('${home}','${id(70)}',5);
 INSERT INTO public.arena_journey_games(room_id,version,state,current_question_id) VALUES('${room}',1,jsonb_build_object('currentQuestionPlayerId','${home}','questionDeadline',now()+interval '1 minute','game',jsonb_build_object('players',jsonb_build_array(jsonb_build_object('id','${home}','score',6),jsonb_build_object('id','${away}','score',3)))),'${q}');`);
 await db.exec(await readFile(new URL('./intertent-duel-spirit-transaction.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/20261202071000_journey_pray_overtime.sql',import.meta.url),'utf8'));
 await db.exec(`INSERT INTO private.intertent_duel_roles(fixture_id,home_tent_id,away_tent_id) VALUES('${fixture}','${ht}','${at}')`);
 const identity=async(who,role='authenticated')=>db.query('SELECT set_config($1,$2,false),set_config($3,$4,false)',['test.uid',who,'test.role',role]);
 const choose=who=>db.query('SELECT public.choose_intertent_spirit($1,$2)',[room,who]);
@@ -48,16 +49,34 @@ const action=(v,n,kind,slug=null)=>db.query('SELECT public.commit_intertent_spir
 await identity(spirit,'service_role');await assert.rejects(()=>action(1,40,'answer'));
 await identity(home);await db.query('SELECT public.request_intertent_spirit_help($1,$2)',[room,q]);
 await identity(spirit,'service_role');await action(1,40,'answer');await action(2,41,'relic','hint');await action(3,42,'relic','the-ninety-nine');await action(3,42,'relic','the-ninety-nine');await assert.rejects(()=>action(4,43,'relic','hint'));
-const counts=(await db.query('SELECT assists FROM private.intertent_duel_roles')).rows[0];assert.equal(counts.assists,3);
+const counts=(await db.query('SELECT assists,answer_assists FROM private.intertent_duel_roles')).rows[0];assert.equal(counts.assists,2);assert.equal(counts.answer_assists,1);
+for(let n=0;n<4;n++){await identity(home);await db.query('SELECT public.request_intertent_spirit_help($1,$2)',[room,q]);await identity(spirit,'service_role');await action(4+n,50+n,'answer');}
+await identity(home);await assert.rejects(()=>db.query('SELECT public.request_intertent_spirit_help($1,$2)',[room,q]));
+assert.equal((await db.query('SELECT answer_assists FROM private.intertent_duel_roles')).rows[0].answer_assists,5);
 assert.deepEqual((await db.query('SELECT quantity FROM public.test_inventory ORDER BY user_id')).rows.map(x=>x.quantity),[5,0]);
 assert.deepEqual((await db.query('SELECT quantity FROM public.relic_inventory ORDER BY user_id')).rows.map(x=>x.quantity),[5,0]);
 assert.equal((await db.query('SELECT count(*)::int n FROM public.relic_usage_log')).rows[0].n,1);
 const replacement=id(11);await db.exec(`INSERT INTO public.profiles VALUES('${replacement}','Replacement');INSERT INTO public.tent_members VALUES('${ht}','${replacement}','cadet');INSERT INTO public.role_assignments VALUES('${sentry}','sentry','active')`);
-const next={...state,currentQuestionPlayerId:replacement,game:{...state.game,version:5,players:[{id:replacement,score:6},{id:away,score:3}]}};
-const substitute=(caller,repl)=>db.query('SELECT public.commit_intertent_duel_substitution($1,$2,$3,$4,$5)',[room,caller,repl,4,JSON.stringify(next)]);
+const next={...state,currentQuestionPlayerId:replacement,game:{...state.game,version:9,players:[{id:replacement,score:6},{id:away,score:3}]}};
+const substitute=(caller,repl)=>db.query('SELECT public.commit_intertent_duel_substitution($1,$2,$3,$4,$5)',[room,caller,repl,8,JSON.stringify(next)]);
+await identity(spirit,'service_role');
 await assert.rejects(()=>substitute(home,replacement));await assert.rejects(()=>substitute(sentry,spirit));await substitute(sentry,replacement);await assert.rejects(()=>substitute(sentry,home));
 assert.equal((await db.query('SELECT home_substitutions FROM private.intertent_duel_roles')).rows[0].home_substitutions,1);
 assert.deepEqual((await db.query('SELECT player_ids FROM public.arena_scheduled_matches')).rows[0].player_ids,[replacement,away]);
 assert.equal((await db.query('SELECT state FROM public.arena_journey_games')).rows[0].state.game.players[0].score,6);
+// Exercise the same trigger ordering as production using a separate board.
+await db.exec(`ALTER TABLE public.arena_rooms ADD COLUMN started_at timestamptz;
+UPDATE public.arena_rooms SET started_at=now()-interval '41 minutes';
+CREATE TABLE public.clock_test(room_id uuid,state jsonb);
+CREATE TRIGGER journey_human_match_clock BEFORE INSERT OR UPDATE OF state ON public.clock_test FOR EACH ROW EXECUTE FUNCTION journey_private.set_human_match_clock();
+CREATE TRIGGER journey_match_close_guard BEFORE UPDATE OF state ON public.clock_test FOR EACH ROW WHEN (old.state->'game' ? 'matchDeadline') EXECUTE FUNCTION journey_private.guard_match_close();
+INSERT INTO public.clock_test VALUES('${room}',jsonb_build_object('game',jsonb_build_object('status','playing','version',1,'players',jsonb_build_array(jsonb_build_object('id','${home}','score',5),jsonb_build_object('id','${away}','score',5)))));`);
+const regulation=(await db.query("SELECT EXTRACT(EPOCH FROM ((state->'game'->>'matchDeadline')::timestamptz-started_at))/60 AS minutes FROM clock_test JOIN arena_rooms ON arena_rooms.id=clock_test.room_id")).rows[0];
+assert.equal(Number(regulation.minutes),40);
+await db.exec("UPDATE clock_test SET state=jsonb_set(jsonb_set(state,'{game,overtimeStarted}','true'),'{game,version}','2')");
+const extra=(await db.query("SELECT EXTRACT(EPOCH FROM ((state->'game'->>'matchDeadline')::timestamptz-started_at))/60 AS minutes FROM clock_test JOIN arena_rooms ON arena_rooms.id=clock_test.room_id")).rows[0];
+assert.equal(Number(extra.minutes),45);
+await db.exec("UPDATE clock_test SET state=jsonb_set(state,'{game,version}','3')");
+assert.equal(Number((await db.query("SELECT EXTRACT(EPOCH FROM ((state->'game'->>'matchDeadline')::timestamptz-started_at))/60 AS minutes FROM clock_test JOIN arena_rooms ON arena_rooms.id=clock_test.room_id")).rows[0].minutes),45);
 console.log('Spirit SQL: eligibility, request binding, assistance limit, retry deduplication and separate inventory passed.');
 }finally{await db.close();}

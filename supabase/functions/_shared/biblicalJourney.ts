@@ -78,6 +78,7 @@ export type JourneyPendingAction = {
 
 export type JourneyGame = {
   closedByClock?: boolean;
+  overtimeStarted?: boolean;
   pointPoolSize?: number;
   pointsRemaining?: number;
   matchDeadline?: string;

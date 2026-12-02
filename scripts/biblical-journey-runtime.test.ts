@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  advanceMachineJourney, answerJourneyQuestion, createJourneyRuntime, expireJourneyQuestion, journeyAnswerIsCorrect,
+  advanceMachineJourney, answerJourneyQuestion, createJourneyRuntime, expireJourneyQuestion, extendTiedJourneyClock, journeyAnswerIsCorrect,
   machineJourneyMayAct,
   publicJourneyRuntime, rollJourneyDie, serveJourneySentence, type JourneyQuestion, type JourneyRuntime,
 } from '../supabase/functions/_shared/biblicalJourneyRuntime.ts';
@@ -35,6 +35,16 @@ assert.equal(journeyAnswerIsCorrect(truth, 'YES'), true);
 assert.equal(journeyAnswerIsCorrect(truth, ''), false);
 
 const start = await createJourneyRuntime('elisha', ['alpha', 'beta'], catalog, lookup, first);
+const overtime = structuredClone(start);
+overtime.game.matchDeadline = '2026-12-02T19:40:00Z';
+assert.equal(extendTiedJourneyClock(overtime), true);
+assert.equal(overtime.game.matchDeadline, '2026-12-02T19:45:00.000Z');
+assert.equal(extendTiedJourneyClock(overtime), false);
+assert.equal(overtime.game.matchDeadline, '2026-12-02T19:45:00.000Z');
+const ahead = structuredClone(start);
+ahead.game.matchDeadline = '2026-12-02T19:40:00Z';
+ahead.game.players[0].score = 1;
+assert.equal(extendTiedJourneyClock(ahead), false);
 assert.equal(start.currentQuestion?.id, 'stage-1-question-1');
 assert.equal(start.currentQuestionPlayerId, 'alpha');
 assert.equal(start.awaitingRoll, true);

@@ -255,6 +255,17 @@ export async function applyJourneyRelic(original: JourneyRuntime, actorId: strin
   return next;
 }
 
+export function extendTiedJourneyClock(runtime: JourneyRuntime): boolean {
+  const game = runtime.game;
+  if (game.overtimeStarted || !game.matchDeadline || game.status !== 'playing') return false;
+  const scores = game.players.filter(player => player.forfeitedPoints === undefined)
+    .map(journeyScore).sort((a, b) => b - a);
+  if (scores.length < 2 || scores[0] !== scores[1]) return false;
+  game.overtimeStarted = true;
+  game.matchDeadline = new Date(Date.parse(game.matchDeadline) + 5 * 60_000).toISOString();
+  return true;
+}
+
 export function finishJourney(runtime: JourneyRuntime) {
   const game = runtime.game;
   const ranked = game.players.filter(player => player.forfeitedPoints === undefined)
@@ -421,6 +432,8 @@ export async function undoJourneyMove(original: JourneyRuntime, actorId: string,
   const next = structuredClone(original);
   next.game = structuredClone(undo.before);
   next.game.pointsRemaining = game.pointsRemaining;
+  next.game.matchDeadline = game.matchDeadline;
+  next.game.overtimeStarted = game.overtimeStarted;
   next.game.version = game.version + 1;
   next.game.events = structuredClone(game.events);
   next.game.matchRelicUses = structuredClone(game.matchRelicUses);
