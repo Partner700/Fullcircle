@@ -118,6 +118,23 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
     return () => { active = false; };
   }, [book.slug, book.name, chapter, profile?.id, refresh, text]);
 
+  useEffect(() => {
+    const refreshDiscussion = () => {
+      if (document.visibilityState === 'visible') setRefresh(value => value + 1);
+    };
+    const onResolved = () => setRefresh(value => value + 1);
+    window.addEventListener(SCRIPTURE_QUESTION_RESOLVED_EVENT, onResolved);
+    window.addEventListener('focus', refreshDiscussion);
+    document.addEventListener('visibilitychange', refreshDiscussion);
+    window.addEventListener('online', refreshDiscussion);
+    return () => {
+      window.removeEventListener(SCRIPTURE_QUESTION_RESOLVED_EVENT, onResolved);
+      window.removeEventListener('focus', refreshDiscussion);
+      document.removeEventListener('visibilitychange', refreshDiscussion);
+      window.removeEventListener('online', refreshDiscussion);
+    };
+  }, []);
+
   const resetThread = () => {
     setDraft('');
     setReply('');
@@ -281,9 +298,10 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
             )}
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="btn-ghost text-xs" aria-expanded={openVerse === verse.number} onClick={() => {
+                if (openVerse !== verse.number) setRefresh(value => value + 1);
                 setOpenVerse(openVerse === verse.number ? null : verse.number);
                 resetThread();
-              }}><MessageCircle size={14} /> {`Insights${rows.length ? ` (${rows.length})` : ''}`}</button>
+              }}><MessageCircle size={14} /> {`Insights & comments${rows.length ? ` (${rows.length})` : ''}`}</button>
               <button type="button" className="btn-ghost text-xs" aria-label={`Ask a question about ${reference}`} onClick={() => ask(reference, verse.number)}><HelpCircle size={16} /> Ask a question</button>
             </div>
             {openVerse === verse.number && <div className="space-y-3 rounded-xl border border-border bg-surface p-3">
