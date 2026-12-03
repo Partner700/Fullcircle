@@ -60,7 +60,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
     return [...byTent.values()].map(row => ({ ...row, average: row.matches ? row.points / row.matches : 0 }))
       .sort((a, b) => b.points - a.points || b.average - a.average || a.name.localeCompare(b.name));
   };
-  const fixturePlayerIds = [...new Set(events.flatMap(e=>e.fixtures.flatMap(f=>f.sides.flatMap(s=>s.players.map(p=>p.id)))))].sort().join(',');
+  const fixturePlayerIds = [...new Set(events.flatMap(e=>[...e.fixtures.flatMap(f=>f.sides.flatMap(s=>s.players.map(p=>p.id))),...(e.player_rankings||[]).map(p=>p.id)]))].sort().join(',');
   useEffect(() => {
     if (!fixturePlayerIds) return;
     let alive=true;
@@ -184,7 +184,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
       </details>
       {event.semifinal_standings?.length>0&&<><h4 className="font-display font-bold text-ink">Semifinal standings</h4><p className="text-xs text-stone">{event.duel?'Two-leg combined tent points. The winner advances.':'Two-leg combined points. The two highest advance.'}</p><div className="divide-y divide-border">{event.duel?tentStandings(event.semifinal_standings.map(p=>({...p,tent_id:p.tent_id||p.tent_name,average:p.matches?p.points/p.matches:0}))).map(tent=><div key={tent.tent_id} className="flex justify-between py-2"><span className="font-bold text-ink">{tent.name}</span><span className="text-gold font-bold">{tent.points} pts</span></div>):event.semifinal_standings.map(p=><div key={p.user_id} className="py-2 flex justify-between gap-2 text-xs"><div><p className="font-semibold text-ink">{p.name}</p><p className="text-stone">{p.tent_name} · {p.matches}/2 legs played</p></div><p className="text-gold font-bold">{p.points} pts</p></div>)}</div></>}
     </div>)}
-    <InterTentPlayerRankings events={events} avatars={avatars}/>
+    <InterTentPlayerRankings events={events} avatars={avatars} onChanged={async()=>{await Promise.all([refresh(),onScheduled()]);}}/>
     <details className="rounded-xl border border-white/15 bg-[#08172c]/70 p-3 text-sm leading-relaxed text-slate-200"><summary className="cursor-pointer font-display font-bold text-white">Championship rules</summary>
       <div className="mt-4 space-y-4">
         <section><h5 className="font-bold text-amber-300">1. Group stage and qualification</h5><p>Each pairing plays a first leg and return leg, swapping home and away. A win earns 3 tournament points; second place earns 1. Tents rank by total points, with score and correct answers breaking ties. The group leader qualifies directly for the final. The second and third tents play two semifinal legs; their combined points decide who advances.</p></section>
