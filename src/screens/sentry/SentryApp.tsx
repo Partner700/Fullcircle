@@ -5,6 +5,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { SubscriptionAccessProvider, subscriptionHasPremiumAccess, subscriptionIsExpired } from '../../context/SubscriptionAccessContext';
 import { AppShell, StatCard, SectionHeader, EmptyState } from '../../components/AppShell';
+import { AppSelect } from '../../components/AppSelect';
+import { UserAvatar } from '../../components/UserAvatar';
 import { TentHouseSymbol } from '../../components/TentHouseSymbol';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { NotificationCenter } from '../../components/NotificationCenter';
@@ -64,7 +66,7 @@ import {
   AlertTriangle, CheckCircle2, XCircle, Clock, ClipboardCheck,
   UserCheck, Loader2, Sunrise, Tent as TentIcon, MessageCircle, Users, Shield, GamepadIcon,
   Camera, ShoppingBag, FileQuestion, Award, Trophy,
-  Swords, Coins, Target, Eye, CreditCard, Lock, Contact,
+  Swords, Coins, Target, Eye, CreditCard, Lock, Contact, UserPlus,
 } from 'lucide-react';
 
 const SENTRY_LEADERSHIP_SCRIPTURES = [
@@ -1238,7 +1240,8 @@ function SentryCadets({ members, allRecords, strictStreaks, currentUserId, tentI
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<{ user_id: string; display_name: string }[]>([]);
   const [sentInvites, setSentInvites] = useState<{ recipient_id: string; display_name: string }[]>([]);
-  const [inviteSearch, setInviteSearch] = useState('');
+  const [inviteSelected, setInviteSelected] = useState('');
+  const inviteOptions = candidates.filter(c=>!sentInvites.some(i=>i.recipient_id===c.user_id)).map(c=>({value:c.user_id,label:c.display_name}));
   const [inviting, setInviting] = useState<string | null>(null);
   const full = members.filter(member => member.role === 'cadet').length >= cadetLimit;
   const refreshApplications = useCallback(async () => {
@@ -1267,6 +1270,7 @@ function SentryCadets({ members, allRecords, strictStreaks, currentUserId, tentI
     setRequestError('');
     try {
       await sentryAddCadetToTent(tentId, id);
+      setInviteSelected('');
       await refreshInvites();
     } catch (error) {
       setRequestError((error as { message?: string })?.message || 'Could not send invitation.');
@@ -1288,14 +1292,28 @@ function SentryCadets({ members, allRecords, strictStreaks, currentUserId, tentI
   };
   return (
     <div className="space-y-3 animate-fade-in">
-      <section className="card space-y-3 p-4">
-        <h2 className="font-display font-semibold">Invite residents</h2>
-        <p className="text-xs text-stone">Send an invitation even before a resident qualifies. They join only when they accept after reaching five streaks.</p>
-        {sentInvites.map(invite => <div key={invite.recipient_id} className="flex justify-between gap-2 text-sm"><span>{invite.display_name}</span><span className="text-xs text-stone">Invitation pending</span></div>)}
-        <input className="input w-full" placeholder="Search residents to invite" value={inviteSearch} onChange={e => setInviteSearch(e.target.value)} />
-        {inviteSearch.trim() && candidates.filter(c => c.display_name.toLowerCase().includes(inviteSearch.trim().toLowerCase()) && !sentInvites.some(i => i.recipient_id === c.user_id)).slice(0,20).map(c => <div key={c.user_id} className="flex items-center justify-between gap-2 border-t border-border pt-2">
-          <span className="text-sm">{c.display_name}</span><button className="btn-secondary text-xs" disabled={inviting !== null} onClick={() => void inviteResident(c.user_id)}>{inviting === c.user_id ? 'Sending…' : 'Invite'}</button>
-        </div>)}
+      <section className="card overflow-hidden p-4 space-y-4" aria-label="Tent invitations">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gold/35 bg-brass-soft text-brass"><UserPlus size={22}/></span>
+          <div className="min-w-0 flex-1"><p className="eyebrow text-gold">Tent recruitment</p><h2 className="font-display text-base font-bold text-ink">Invite residents</h2></div>
+          <span className="badge badge-brass shrink-0 text-[10px]">{sentInvites.length} pending</span>
+        </div>
+        <p className="text-xs leading-relaxed text-stone">Invite a resident to your tent. They can accept once they reach five streaks and a place is available.</p>
+        <div className="rounded-xl border border-border bg-surface/60 p-3 space-y-3">
+          <AppSelect ariaLabel="Resident to invite" searchable value={inviteSelected} onChange={setInviteSelected} placeholder="Choose a resident" options={inviteOptions} disabled={inviting!==null}/>
+          <button type="button" className="btn-primary w-full text-sm" disabled={!inviteSelected||!inviteOptions.some(c=>c.value===inviteSelected)||inviting!==null} onClick={()=>void inviteResident(inviteSelected)}>
+            {inviting!==null?<Loader2 size={16} className="animate-spin"/>:<UserPlus size={16}/>} {inviting!==null?'Sending invitation…':'Send invitation'}
+          </button>
+          {!inviteOptions.length&&<p className="text-xs text-stone">No residents are currently available to invite.</p>}
+        </div>
+        {sentInvites.length>0&&<div className="space-y-2">
+          <p className="eyebrow text-stone">Pending invitations</p>
+          {sentInvites.map(invite=><div key={invite.recipient_id} className="flex items-center gap-3 rounded-xl border border-border bg-surface/60 p-2.5">
+            <UserAvatar userId={invite.recipient_id} name={invite.display_name} className="h-10 w-10 shrink-0"/>
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{invite.display_name}</p>
+            <span className="badge badge-brass shrink-0 text-[10px]"><Clock size={11}/> Pending</span>
+          </div>)}
+        </div>}
       </section>
       <section className="card space-y-3 p-4">
         <h2 className="font-display font-semibold">Tent requests</h2>
