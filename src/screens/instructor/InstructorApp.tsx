@@ -1779,6 +1779,8 @@ function TentManagement({ tents, members, profiles, roles, onRefresh, loading }:
   const [newHouse, setNewHouse] = useState('squares');
   const [newSentry, setNewSentry] = useState('');
   const [creating, setCreating] = useState(false);
+  const [selectedCadets,setSelectedCadets] = useState<Record<string,string>>({});
+  const [addingTent,setAddingTent] = useState<string|null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [tentActionMessage, setTentActionMessage] = useState<string | null>(null);
   const [tentActionError, setTentActionError] = useState<string | null>(null);
@@ -1799,6 +1801,23 @@ function TentManagement({ tents, members, profiles, roles, onRefresh, loading }:
     .filter((r) => r.role === 'sentry' && r.status === 'active')
     .filter((r) => !members.some((m) => m.user_id === r.user_id && m.role === 'sentry'));
 
+  const availableCadets = [...new Set(roles.filter(r=>r.role==='cadet'&&['active','approved'].includes(r.status)).map(r=>r.user_id))]
+    .filter(id=>!members.some(m=>m.user_id===id))
+    .map(id=>({value:id,label:profiles.find(p=>p.id===id)?.display_name||'Resident'}))
+    .sort((a,b)=>a.label.localeCompare(b.label));
+  const addCadet=async(tentId:string,tentName:string)=>{
+    const id=selectedCadets[tentId];
+    if(!id||addingTent)return;
+    setAddingTent(tentId);setTentActionMessage(null);setTentActionError(null);
+    try {
+      const {data,error}=await supabase.rpc('assign_cadet_to_tent',{p_tent_id:tentId,p_user_id:id});
+      if(error)throw error;
+      if(data!==true)throw new Error('The resident could not be assigned.');
+      setTentActionMessage(`${availableCadets.find(p=>p.value===id)?.label||'Resident'} added to ${tentName}.`);
+      setSelectedCadets(prev=>({...prev,[tentId]:''}));onRefresh();
+    }catch(e){setTentActionError(e instanceof Error?e.message:typeof e==='object'&&e&&'message' in e?String(e.message):'Unable to assign resident.');}
+    finally{setAddingTent(null);}
+  };
   const createTent = async () => {
     if (!newName || !newSentry) return;
     setCreating(true);
@@ -1836,7 +1855,7 @@ function TentManagement({ tents, members, profiles, roles, onRefresh, loading }:
   return (
     <div className="space-y-5 animate-fade-in">
       <div className="flex items-center justify-between">
-        <SectionHeader title="Tent Management" subtitle="Create tents and assign Sentries" />
+        <SectionHeader title="Tent Management" subtitle="Create tents, assign sentries and add residents" />
         <button onClick={() => setShowCreate(!showCreate)} className="btn-primary text-sm">
           <Plus size={16} /> New Tent
         </button>
@@ -1926,6 +1945,10 @@ function TentManagement({ tents, members, profiles, roles, onRefresh, loading }:
                   </div>
                 )}
 
+                <div className="mb-3 space-y-2 rounded-xl border border-gold/30 bg-surface/60 p-3">
+                  <p className="font-display text-sm font-bold text-ink"><UserPlus size={16} className="mr-1.5 inline text-gold"/> Add resident</p>
+                  {cadetCount>=TENT_CADET_CAPACITY?<p className="text-xs text-stone">This tent is full.</p>:<><AppSelect ariaLabel={`Add resident to ${t.name}`} searchable value={selectedCadets[t.id]||''} onChange={id=>setSelectedCadets(prev=>({...prev,[t.id]:id}))} placeholder="Select an unassigned resident" options={availableCadets} disabled={addingTent!==null}/><button type="button" className="btn-primary w-full text-xs" disabled={addingTent!==null||!availableCadets.some(c=>c.value===selectedCadets[t.id])} onClick={()=>void addCadet(t.id,t.name)}>{addingTent===t.id?<Loader2 size={14} className="animate-spin"/>:<UserPlus size={14}/>} Add to tent</button><p className="text-xs text-stone">Direct instructor assignment. Existing eligibility and tent capacity rules still apply.</p></>}
+                </div>
                 <div className="space-y-2">
                   {cadets.map((m) => (
                     <div key={m.user_id} className="flex items-center gap-2 p-2 rounded-lg bg-surface-2">
