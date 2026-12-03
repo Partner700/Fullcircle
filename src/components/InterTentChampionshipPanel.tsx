@@ -5,6 +5,8 @@ import { fetchArenaInvitees } from '../lib/queries';
 import { DAVID_GROUPS, interTentMatchLabel, type InterTentChampionship, type InterTentGroup } from '../lib/interTentChampionship';
 import type { PanelImageSetting } from '../lib/types';
 import { InterTentMatchCard } from './InterTentMatchCard';
+import { UserAvatar } from './UserAvatar';
+import { formatPlayerNumber } from '../lib/utils';
 import { AppSelect } from './AppSelect';
 import { useInterTentChampionships } from '../hooks/useInterTentChampionships';
 import { PanelImageBackdrop } from './PanelImageBackdrop';
@@ -127,9 +129,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
     {instructor && enabled && reschedulable.length>0 && chosenFixture && <section className="rounded-xl border border-amber-300/50 bg-[#08172c]/90 p-3 space-y-3" aria-label="Change match start time">
       <h4 className="font-display font-bold text-amber-300"><CalendarClock size={17} className="mr-2 inline"/>Change match start time</h4>
       <label className="block text-xs font-semibold text-white">Select match
-        <select className="input-field mt-1 w-full" value={chosenFixture.id} disabled={busy} onChange={e=>{setSelectedFixture(e.target.value);setScheduleFeedback('');}}>
-          {reschedulable.map(f=><option key={f.id} value={f.id}>Match {f.sequence} · {interTentMatchLabel(f)} · {dateLabel(f.planned_at)}</option>)}
-        </select>
+        <AppSelect ariaLabel="Select match" searchable disabled={busy} value={chosenFixture.id} onChange={id=>{setSelectedFixture(id);setScheduleFeedback('');}} options={reschedulable.map(f=>({value:f.id,label:`Match ${f.sequence} · ${interTentMatchLabel(f)}`,description:dateLabel(f.planned_at)}))}/>
       </label>
       <label className="block text-xs font-semibold text-white">New date and start time (Cameroon)
         <input type="datetime-local" className="input-field mt-1 w-full" value={newTime} disabled={busy} onChange={e=>{setNewTime(e.target.value);setScheduleFeedback('');}}/>
@@ -184,7 +184,29 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
       </details>
       {event.semifinal_standings?.length>0&&<><h4 className="font-display font-bold text-ink">Semifinal standings</h4><p className="text-xs text-stone">{event.duel?'Two-leg combined tent points. The winner advances.':'Two-leg combined points. The two highest advance.'}</p><div className="divide-y divide-border">{event.duel?tentStandings(event.semifinal_standings.map(p=>({...p,tent_id:p.tent_id||p.tent_name,average:p.matches?p.points/p.matches:0}))).map(tent=><div key={tent.tent_id} className="flex justify-between py-2"><span className="font-bold text-ink">{tent.name}</span><span className="text-gold font-bold">{tent.points} pts</span></div>):event.semifinal_standings.map(p=><div key={p.user_id} className="py-2 flex justify-between gap-2 text-xs"><div><p className="font-semibold text-ink">{p.name}</p><p className="text-stone">{p.tent_name} · {p.matches}/2 legs played</p></div><p className="text-gold font-bold">{p.points} pts</p></div>)}</div></>}
     </div>)}
-    <details className="rounded-lg border border-white/10 bg-[#08172c]/70 px-3 py-2 text-xs text-slate-300"><summary className="cursor-pointer font-semibold text-white">Championship rules</summary><p className="mt-2">{events.some(e=>e.duel)?'1v1 duels. The group leader advances to the final; second and third play a two-leg semifinal. Home players press Pray to choose one same-tent witness permanently. The Spirit Player can answer five requested questions and assist with relics. Both finalists play away, so neither has a Spirit Player. Each sentry may substitute once per match.':'Tents rank by total points. Average points determine resident qualification. The semifinal has two legs; the final has one.'}</p><p className="mt-2">Each human player adds 20 minutes to the match. A tie at the deadline adds five minutes once. Selected players may start at kickoff or join later. The first 15 minutes are free; late entry costs 5,000 Denarii once.</p>{events.map(event=><p key={event.id} className="mt-2">Opening: {dateLabel(event.opening_at)} · Cameroon time</p>)}</details>
+    {events.filter(e=>e.duel && !e.title.includes('(archived)')).map(event=>{
+      const ranking=new Map<string,{id:string;name:string;number?:number|null;tent:string;points:number}>();
+      for(const f of event.fixtures)for(const side of f.sides)for(const player of side.players){
+        const row=ranking.get(player.id)||{id:player.id,name:player.name,number:player.player_number,tent:side.tent_name,points:0};
+        row.points+=f.result?.find(r=>r.tent_id===side.tent_id)?.points||0;
+        ranking.set(player.id,row);
+      }
+      return <details key={event.id} className="group rounded-xl border border-white/15 bg-[#08172c]/70 p-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between font-display font-bold text-white">Player rankings<ChevronDown size={18} className="text-gold group-open:rotate-180"/></summary>
+        <div className="mt-3 space-y-2">{[...ranking.values()].sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name)).map((p,index)=>{const house=tentHouse(p.tent);return <div key={p.id} className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#10223a] p-2">
+          <span className="w-6 text-center font-bold text-amber-300">{index+1}</span><UserAvatar userId={p.id} name={p.name} avatarUrl={avatars[p.id]} className="h-10 w-10 shrink-0"/>{house&&<TentHouseSymbol houseId={house} size={26}/>}<div className="min-w-0 flex-1"><p className="truncate font-bold text-white">{p.name.trim().split(/\s+/)[0]}</p><p className="text-xs text-slate-300">{formatPlayerNumber(p.number)}</p></div><span className="font-display text-xl font-black text-amber-300">{p.points} <small className="text-xs">pts</small></span>
+        </div>})}</div>
+      </details>
+    })}
+    <details className="rounded-xl border border-white/15 bg-[#08172c]/70 p-3 text-sm leading-relaxed text-slate-200"><summary className="cursor-pointer font-display font-bold text-white">Championship rules</summary>
+      <div className="mt-4 space-y-4">
+        <section><h5 className="font-bold text-amber-300">1. Group stage and qualification</h5><p>Each pairing plays a first leg and return leg, swapping home and away. A win earns 3 tournament points; second place earns 1. Tents rank by total points, with score and correct answers breaking ties. The group leader qualifies directly for the final. The second and third tents play two semifinal legs; their combined points decide who advances.</p></section>
+        <section><h5 className="font-bold text-amber-300">2. Match timing</h5><p>Each signed-in human adds 20 minutes. A tie at the deadline adds five minutes once. The first 15 minutes after kickoff are free; late entry costs 5,000 Denarii once and is not paid to the opponent. A player who never enters a completed match loses 5,000 Denarii to the attending opponent after the grace period.</p></section>
+        <section><h5 className="font-bold text-amber-300">3. Home advantage</h5><p>Home players press Pray to choose one same-tent witness permanently. The Spirit Player can answer at most five requested questions and assist with relics. Sentries may substitute once per match. Both finalists play away, so neither receives a Spirit Player.</p></section>
+        <section><h5 className="font-bold text-amber-300">4. Championship prizes</h5><p>Group-stage winning representative: 10,000 Denarii. Each semifinal leg winner: 4,000 Denarii. Grand final winner: 300,000 Denarii. The champion's tent receives 5,000 Denarii per cadet and 10,000 Denarii for its sentry.</p></section>
+        <section><h5 className="font-bold text-amber-300">5. Gameplay</h5><p>A player has 45 seconds to act. Three inactivity skips result in forfeiture. Players cannot witness their own match.</p></section>
+      </div>
+    </details>
     {message&&<p role="status" className="text-xs text-stone">{message}</p>}
     </div>
   </section>;
