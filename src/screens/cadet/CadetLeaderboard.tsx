@@ -13,13 +13,14 @@ import { boardCategory } from '../../lib/boardCategories';
 import { SentryLeadershipBoard } from '../../components/SentryLeadershipBoard';
 import { ChallengeBoardPanel } from '../../components/ChallengeBoardPanel';
 import { ChallengeBoardMovementSummary } from '../../components/ChallengeBoardMovementSummary';
+import { InterTentChallengeBoard } from '../../components/InterTentPlayerRankings';
 import { RegionalChallengeBoard } from '../../components/RegionalChallengeBoard';
 import type { StreakboardSnapshot, LeaderboardWeeklySnapshot, QuizScoreboardRow, RhudeBoardRow, MarksBoardRow, FullCircleEconomyRules } from '../../lib/types';
 import { Trophy, Clock, Crown, Tent as TentIcon, Flame, Shield, Coins, BadgeCheck, ArrowDown, ArrowUp, Sparkles, Info, BookOpen, Users } from 'lucide-react';
 import { ChiRhoMark, GrandVallumMark, VallumText } from '../../components/ChiRhoMark';
 
 type InstructorBoardTab = 'instructor_narratives' | 'instructor_residents' | 'instructor_marks' | 'instructor_denarii' | 'instructor_figs';
-type BoardTab = 'leader' | 'rite' | 'streak' | 'quiz' | 'rhude' | 'marks' | 'tent_house' | 'regional' | InstructorBoardTab;
+type BoardTab = 'leader' | 'rite' | 'streak' | 'quiz' | 'rhude' | 'marks' | 'tent_house' | 'regional' | 'championship' | InstructorBoardTab;
 type BoardAudience = 'cadet' | 'sentry' | 'instructor';
 
 type InstructorBoardRow = {
@@ -699,6 +700,7 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
       ...(instructorMode ? [{ key: 'marks' as BoardTab, label: 'Leaderboard', icon: <ChiRhoMark size={16} /> }] : []),
       { key: 'tent_house', label: 'Tent Board', icon: <TentIcon size={16} /> },
       { key: 'regional', label: 'Regional', icon: <Users size={16} /> },
+      { key: 'championship', label: 'Championship', icon: <Trophy size={16} /> },
     ];
 
   const BoardPanel = ({ children, className = 'p-4' }: { children: ReactNode; className?: string }) => (
@@ -750,6 +752,7 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
     <div className="space-y-5 animate-fade-in">
       {boardNavigation}
 
+      {tab === 'championship' && profile && <InterTentChallengeBoard viewerId={profile.id}/>}
       {tab === 'regional' && audience !== 'instructor' && profile && <RegionalChallengeBoard key={audience} viewerId={profile.id} audience={audience} image={boardImage} initialCountry={profile.country_code} />}
 
       {instructorMode && audience === 'instructor' && (
