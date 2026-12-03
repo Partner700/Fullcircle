@@ -11,7 +11,7 @@ import { useInterTentChampionships } from '../hooks/useInterTentChampionships';
 import { PanelImageBackdrop } from './PanelImageBackdrop';
 import { TentHouseSymbol, HOUSE_COLORS } from './TentHouseSymbol';
 import { useAuth } from '../context/AuthContext';
-import { InterTentSubstitutionControl } from './InterTentSubstitutionControl';
+import { InterTentTournamentSubstitutionControl } from './InterTentSubstitutionControl';
 
 function tentHouse(name: string) {
   if (/laurel|laureat/i.test(name)) return 'laureats';
@@ -144,6 +144,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
       {editing&&<button type="button" className="btn-secondary" onClick={()=>setEditing(null)}>Cancel editing</button>}
     </div>}
     {events.map(event=><div key={event.id} className="space-y-3">
+      {event.duel&&role==='sentry'&&['scheduled','playing'].includes(event.status)&&<InterTentTournamentSubstitutionControl championshipId={event.id} onChanged={()=>{void refresh();void onScheduled();}}/>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2"><span className="text-[11px] font-black uppercase tracking-widest text-amber-200">{event.title.includes('(archived)')?'Previous format · Archived results':event.status==='completed'?'Final standings':event.finalist_tent_name?'Knockout stage':'Group stage'}{event.duel?' · 1v1':''}</span><span className="rounded-full border border-white/20 bg-[#08172c]/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-white">{event.status==='draft'?'Qualification pending':event.status==='completed'?'Completed':'Championship active'}</span></div>
       {event.finalist_tent_name&&event.status!=='completed'&&<p className="text-gold font-bold text-sm"><Trophy size={16} className="inline mr-1"/> {event.finalist_tent_name} · Qualified directly for the final</p>}
       {event.champion && <p className="text-gold font-bold"><Trophy size={16} className="inline mr-1"/> Champion: {event.champion}</p>}
@@ -165,7 +166,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
         return <InterTentMatchCard key={f.id} fixture={f} avatars={avatars} arenaImage={arenaImage}
           participant={participant} draft={false} livePlayers={f.room_id ? scores.get(f.room_id) : undefined}
           onOpen={() => void onOpenRoom(f.room_id!, participant, 'playing')}
-          onShare={onShareRoom && f.room_id ? () => void onShareRoom(f.room_id!) : undefined}>{event.duel&&role==='sentry'&&f.room_id&&f.sides.length===2&&<InterTentSubstitutionControl roomId={f.room_id} onChanged={()=>{void refresh();void onScheduled();}}/>}</InterTentMatchCard>;
+          onShare={onShareRoom && f.room_id ? () => void onShareRoom(f.room_id!) : undefined}></InterTentMatchCard>;
       })}
       <details className="group rounded-xl border border-border bg-surface/30" aria-label={`${event.title} scheduled matches`}>
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-3 [&::-webkit-details-marker]:hidden">
@@ -177,7 +178,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
         </summary>
         <div className="space-y-3 border-t border-border p-3">
         {event.fixtures.filter(f => f.room_status !== 'playing').map(f=>{const participant=!witnessOnly&&f.sides.some(s=>s.players.some(p=>p.id===viewerId));return <InterTentMatchCard key={f.id} fixture={f} avatars={avatars} arenaImage={arenaImage} participant={participant} draft={event.status==='draft'} livePlayers={f.room_id?scores.get(f.room_id):undefined} onOpen={()=>void onOpenRoom(f.room_id!,participant,f.room_status as 'waiting'|'playing')} onShare={onShareRoom&&f.room_id?()=>void onShareRoom(f.room_id!):undefined}>
-          {event.duel&&role==='sentry'&&f.room_status==='waiting'&&f.room_id&&f.sides.length===2&&<InterTentSubstitutionControl roomId={f.room_id} onChanged={()=>{void refresh();void onScheduled();}}/>}
+          
         </InterTentMatchCard>})}
         </div>
       </details>
@@ -187,8 +188,8 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
     <details className="rounded-xl border border-white/15 bg-[#08172c]/70 p-3 text-sm leading-relaxed text-slate-200"><summary className="cursor-pointer font-display font-bold text-white">Championship rules</summary>
       <div className="mt-4 space-y-4">
         <section><h5 className="font-bold text-amber-300">1. Group stage and qualification</h5><p>Each pairing plays a first leg and return leg, swapping home and away. A win earns 3 tournament points; second place earns 1. Tents rank by total points, with score and correct answers breaking ties. The group leader qualifies directly for the final. The second and third tents play two semifinal legs; their combined points decide who advances.</p></section>
-        <section><h5 className="font-bold text-amber-300">2. Match timing</h5><p>Each signed-in human adds 20 minutes. A tie at the deadline adds five minutes once. The first 15 minutes after kickoff are free; late entry costs 5,000 Denarii once and is not paid to the opponent. A player who never enters a completed match loses 5,000 Denarii to the attending opponent after the grace period.</p></section>
-        <section><h5 className="font-bold text-amber-300">3. Home advantage</h5><p>Home players press Pray to choose one same-tent witness permanently. The Spirit Player can answer at most five requested questions and assist with relics. Sentries may substitute once per match. Both finalists play away, so neither receives a Spirit Player.</p></section>
+        <section><h5 className="font-bold text-amber-300">2. Match timing</h5><p>Each signed-in human adds 20 minutes. A tie at the deadline adds five minutes once. The first 15 minutes after kickoff are free; late entry costs 5,000 Denarii once and is not paid to the opponent. A player who never enters a completed match loses 5,000 Denarii to the attending opponent after the grace period, and every member of the absent player's tent (including the sentry) loses 500 Denarii.</p></section>
+        <section><h5 className="font-bold text-amber-300">3. Home advantage</h5><p>Home players press Pray to choose one same-tent witness permanently. The Spirit Player can answer at most five requested questions and assist with relics. Sentries may substitute only between matches. Each tent has one substitution per original tournament representative for the entire tournament. An outgoing player cannot return, and their tournament points transfer to the replacement. Both finalists play away, so neither receives a Spirit Player.</p></section>
         <section><h5 className="font-bold text-amber-300">4. Championship prizes</h5><p>Group-stage winning representative: 10,000 Denarii. Each semifinal leg winner: 4,000 Denarii. Grand final winner: 300,000 Denarii. The champion's tent receives 5,000 Denarii per cadet and 10,000 Denarii for its sentry.</p></section>
         <section><h5 className="font-bold text-amber-300">5. Gameplay</h5><p>A player has 45 seconds to act. Three inactivity skips result in forfeiture. Players cannot witness their own match.</p></section>
       </div>
