@@ -59,7 +59,7 @@ export function interTentMatchLabel(fixture: Pick<InterTentFixture, 'sides' | 's
 
 export function interTentLegLabel(fixture: Pick<InterTentFixture, 'stage' | 'group_key' | 'leg' | 'home_tent_id'>): string {
   if (fixture.stage === 'final') return 'Grand final';
-  if(fixture.home_tent_id&&fixture.stage==='group')return `1v1 · Meeting ${fixture.leg}`;
+  if(fixture.home_tent_id&&fixture.stage==='group')return `1v1 · ${fixture.leg===1?'First leg':'Return leg'}`;
   // HOME/AWAY is determined by the number of players representing each tent
   // in this fixture, not by the odd/even match leg.
   return fixture.stage === 'semi' ? `Semifinal · Leg ${fixture.leg}` : `Group ${fixture.group_key} · Series ${Math.ceil(fixture.leg / 2)} · Leg ${fixture.leg}`;
