@@ -16,6 +16,7 @@ export type InterTentChampionship = {
   semifinal_standings: Array<{ user_id: string; name: string; tent_id?: string; tent_name: string; matches: number; points: number }>;
   eligibility: Array<{ user_id: string; name: string; qualified: boolean }>;
   can_manage: boolean;
+  player_rankings?: {id:string;name:string;number?:number|null;tent:string;points:number;figs:number;removed:boolean}[];
 };
 
 export const DAVID_GROUPS: Record<InterTentGroup, readonly string[]> = {
