@@ -685,12 +685,12 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
   const { rows: rhudeRows } = rhudeGroup;
   const { rows: marksRows } = marksGroup;
   const { rows: tentRows } = tentGroup;
-  const activeGroup = audience === 'instructor' ? instructorGroup : {
+  const activeGroup = tab === 'championship' ? undefined : audience === 'instructor' ? instructorGroup : {
     streak: streakGroup, leader: audience === 'sentry' ? undefined : liveGroup, rite: undefined, regional: undefined, championship: undefined, quiz: quizGroup, rhude: rhudeGroup, marks: marksGroup, tent_house: tentGroup,
   }[tab as Exclude<BoardTab, InstructorBoardTab>];
 
   const tabs: Array<{ key: BoardTab; label: string; icon: React.ReactNode }> = audience === 'instructor'
-    ? instructorTabs
+    ? [...instructorTabs,{key:'championship',label:'Championship',icon:<Trophy size={16}/>}]
     : [
       { key: 'streak', label: 'Streak Board', icon: <Flame size={16} /> },
       { key: 'leader', label: audience === 'sentry' ? 'Command Board' : 'Denarii Board', icon: audience === 'sentry' ? <Users size={16} /> : <Coins size={16} /> },
@@ -755,7 +755,7 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
       {tab === 'championship' && profile && <InterTentChallengeBoard viewerId={profile.id}/>}
       {tab === 'regional' && audience !== 'instructor' && profile && <RegionalChallengeBoard key={audience} viewerId={profile.id} audience={audience} image={boardImage} initialCountry={profile.country_code} />}
 
-      {instructorMode && audience === 'instructor' && (
+      {instructorMode && audience === 'instructor' && tab !== 'championship' && (
         <div className="space-y-4">
           <BoardPanel>
             <div className="flex items-center gap-2 mb-1">
