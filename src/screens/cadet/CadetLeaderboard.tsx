@@ -686,7 +686,7 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
   const { rows: marksRows } = marksGroup;
   const { rows: tentRows } = tentGroup;
   const activeGroup = audience === 'instructor' ? instructorGroup : {
-    streak: streakGroup, leader: audience === 'sentry' ? undefined : liveGroup, rite: undefined, regional: undefined, quiz: quizGroup, rhude: rhudeGroup, marks: marksGroup, tent_house: tentGroup,
+    streak: streakGroup, leader: audience === 'sentry' ? undefined : liveGroup, rite: undefined, regional: undefined, championship: undefined, quiz: quizGroup, rhude: rhudeGroup, marks: marksGroup, tent_house: tentGroup,
   }[tab as Exclude<BoardTab, InstructorBoardTab>];
 
   const tabs: Array<{ key: BoardTab; label: string; icon: React.ReactNode }> = audience === 'instructor'
