@@ -435,7 +435,7 @@ export function SentryApp() {
   useEffect(() => {
     if (!profile) return;
     const refreshVisibleStats = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || document.body.dataset.fullCircleArenaLive === 'true') return;
       const now = Date.now();
       if (now - lastForegroundRefreshRef.current < 15_000) return;
       lastForegroundRefreshRef.current = now;
@@ -444,25 +444,26 @@ export function SentryApp() {
     let memberRefreshTimer: number | null = null;
     let socialRefreshTimer: number | null = null;
     const scheduleMemberRefresh = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || document.body.dataset.fullCircleArenaLive === 'true') return;
       if (memberRefreshTimer !== null) window.clearTimeout(memberRefreshTimer);
       memberRefreshTimer = window.setTimeout(() => {
         void Promise.allSettled([loadOwnStats(), loadMemberData()]);
       }, 180);
     };
     const scheduleSocialRefresh = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || document.body.dataset.fullCircleArenaLive === 'true') return;
       if (socialRefreshTimer !== null) window.clearTimeout(socialRefreshTimer);
       socialRefreshTimer = window.setTimeout(() => { void refreshSocialStats(); }, 120);
     };
     const statsInterval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && document.body.dataset.fullCircleArenaLive !== 'true') {
         void Promise.allSettled([loadOwnStats(), loadMemberData()]);
       }
     }, 120_000);
     const contentInterval = window.setInterval(refreshVisibleStats, 2 * 60_000);
     document.addEventListener('visibilitychange', refreshVisibleStats);
     window.addEventListener('focus', refreshVisibleStats);
+    window.addEventListener('full-circle-arena-idle', refreshVisibleStats);
     window.addEventListener('online', refreshVisibleStats);
     window.addEventListener('full-circle-wallet-refresh', loadOwnStats);
     const channel = supabase
@@ -485,6 +486,7 @@ export function SentryApp() {
     return () => {
       document.removeEventListener('visibilitychange', refreshVisibleStats);
       window.removeEventListener('focus', refreshVisibleStats);
+      window.removeEventListener('full-circle-arena-idle', refreshVisibleStats);
       window.removeEventListener('online', refreshVisibleStats);
       window.removeEventListener('full-circle-wallet-refresh', loadOwnStats);
       if (memberRefreshTimer !== null) window.clearTimeout(memberRefreshTimer);
@@ -1254,13 +1256,13 @@ function SentryCadets({ members, allRecords, strictStreaks, currentUserId, tentI
     setSentInvites(result.data ?? []);
   }, [currentUserId, tentId]);
   useEffect(() => {
-    const refresh = () => { void refreshApplications().catch(() => setRequestError('Could not load tent requests.')); };
+    const refresh = () => { if(document.visibilityState!=='visible'||document.body.dataset.fullCircleArenaLive==='true')return; void refreshApplications().catch(() => setRequestError('Could not load tent requests.')); };
     refresh();
     const timer = window.setInterval(refresh, 20_000);
     return () => window.clearInterval(timer);
   }, [refreshApplications]);
   useEffect(() => {
-    const refresh = () => { void refreshInvites().catch(() => setRequestError('Could not load tent invitations.')); };
+    const refresh = () => { if(document.visibilityState!=='visible'||document.body.dataset.fullCircleArenaLive==='true')return; void refreshInvites().catch(() => setRequestError('Could not load tent invitations.')); };
     refresh();
     const timer = window.setInterval(refresh, 20_000);
     return () => window.clearInterval(timer);
