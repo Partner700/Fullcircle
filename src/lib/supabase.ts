@@ -44,7 +44,7 @@ async function waitForApiBody(response: Response, method: string) {
  * disconnect. Bound every attempt and retry read-only requests once so screens
  * recover without asking the person to refresh the whole application.
  */
-async function resilientFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function networkFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const method = requestMethod(input, init);
   const canRetry = method === 'GET' || method === 'HEAD';
   // An extra slow Arena GET doubles traffic when the gateway is already overloaded.
@@ -89,6 +89,33 @@ async function resilientFetch(input: RequestInfo | URL, init?: RequestInit): Pro
   }
 
   throw lastError instanceof Error ? lastError : new Error('The network request could not finish.');
+}
+
+// Coalesce identical non-game REST reads that overlap. Keep every request's
+// authorization, representation and filters in the key, and never retain
+// completed responses or coalesce writes, Auth or live-game requests.
+const coalescedReadPaths = new Set(['daily_records','profiles','tent_members','tents','role_assignments','scheduled_announcements','daily_narratives','awards','award_reactions']);
+const pendingReads = new Map<string, Promise<Response>>();
+function duplicateReadKey(input: RequestInfo | URL, init?: RequestInit): string | null {
+  if (typeof Request !== 'undefined' && input instanceof Request) return null;
+  if (init?.signal || requestMethod(input,init)!=='GET') return null;
+  try {
+    const url=new URL(String(input));
+    if (url.origin!==supabaseUrl || !url.pathname.startsWith('/rest/v1/') || !coalescedReadPaths.has(url.pathname.slice('/rest/v1/'.length))) return null;
+    const headers=new Headers(init?.headers);
+    // Explicit representation and authorization differences must never share.
+    return JSON.stringify([url.href,Array.from(headers.entries()).sort(),init?.credentials,init?.cache,init?.mode,init?.redirect]);
+  } catch { return null; }
+}
+async function resilientFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const key=duplicateReadKey(input,init);
+  if (!key) return networkFetch(input,init);
+  const existing=pendingReads.get(key);
+  if (existing) return (await existing).clone();
+  const work=networkFetch(input,init);
+  pendingReads.set(key,work);
+  try { return (await work).clone(); }
+  finally { if (pendingReads.get(key)===work) pendingReads.delete(key); }
 }
 
 export const supabase = createClient(supabaseUrl || 'https://example.supabase.co', supabaseAnonKey || 'missing-anon-key', {
