@@ -432,7 +432,7 @@ export function CadetApp() {
       if (delay === 0 || !toolbarConfirmedRef.current) void loadToolbarStats();
     }, delay));
     const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void loadToolbarStats();
+      if (document.visibilityState === 'visible' && document.body.dataset.fullCircleArenaLive !== 'true') void loadToolbarStats();
     }, 120_000);
     return () => {
       retryTimers.forEach((timer) => window.clearTimeout(timer));
