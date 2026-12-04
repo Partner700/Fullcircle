@@ -78,17 +78,19 @@ export function HiddenChallengeStatus() {
       setItems([]);
       return;
     }
-    void load();
-    const refresh = () => void load();
+    const refresh = () => { if(document.visibilityState==='visible'&&document.body.dataset.fullCircleArenaLive!=='true')void load(); };
+    refresh();
     const interval = window.setInterval(refresh, 120_000);
     const onVisibility = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener(HIDDEN_CHALLENGE_STATUS_EVENT, refresh);
     window.addEventListener('focus', refresh);
+    window.addEventListener('full-circle-arena-idle', refresh);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener(HIDDEN_CHALLENGE_STATUS_EVENT, refresh);
       window.removeEventListener('focus', refresh);
+      window.removeEventListener('full-circle-arena-idle', refresh);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [load, profile?.id]);
