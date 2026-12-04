@@ -28,11 +28,14 @@ import { isPersonalAward } from './awardCollection';
 
 const sharedReadRequests = new Map<string, Promise<unknown>>();
 const panelImageReads = createReadCache<Record<string, PanelImageSetting>>(60_000);
+const quoteCommentReads = createReadCache<import('./types').DailyQuoteComment[]>(120_000, 120);
 let panelImageReader: string | null = null;
 supabase.auth.onAuthStateChange((event, session) => {
   const nextReader = session?.user.id || null;
   if (nextReader !== panelImageReader || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
     panelImageReads.clear();
+    quoteCommentReads.clear();
+    sharedReadRequests.clear();
     panelImageReader = nextReader;
   }
 });
@@ -40,6 +43,8 @@ let lastReminderBootstrapAt = 0;
 let lastArenaMaintenanceAt = 0;
 
 function shareReadRequest<T>(key: string, factory: () => Promise<T>): Promise<T> {
+  // Never share a response across signed-in accounts.
+  key = `${panelImageReader || 'anonymous'}:${key}`;
   const existing = sharedReadRequests.get(key) as Promise<T> | undefined;
   if (existing) return existing;
 
@@ -103,9 +108,11 @@ export async function fetchRoleAssignment(userId: string) {
 }
 
 export async function fetchAllProfiles() {
+  return shareReadRequest('profiles-instructor', async()=>{
   const { data, error } = await supabase.rpc('get_profiles_for_instructor');
   if (error) throw error;
   return data as Profile[];
+  });
 }
 
 /** Load only the public avatar fields needed by visible board rows. */
@@ -121,11 +128,13 @@ export async function fetchBoardAvatars(userIds: string[]) {
 }
 
 export async function fetchAllRoleAssignments() {
+  return shareReadRequest('role-assignments-all', async()=>{
   const { data, error } = await supabase.from('role_assignments')
     .select('*, recipient_profile:profiles!role_assignments_user_id_fkey(display_name)')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return data as RoleAssignment[];
+  });
 }
 
 export async function fetchActiveCadets() {
@@ -238,24 +247,29 @@ export async function fetchArenaInvitees() {
 }
 
 export async function fetchTents() {
+  return shareReadRequest('tents', async()=>{
   const { data, error } = await supabase
     .from('tents')
     .select('*, tent_houses(*)')
     .order('name');
   if (error) throw error;
   return data as (Tent & { tent_houses: any })[];
+  });
 }
 
 export async function fetchTentMembers() {
+  return shareReadRequest('tent-members', async()=>{
   const { data, error } = await supabase
     .from('tent_members')
     .select('*, profiles(id,display_name,avatar_url,created_at)')
     .order('joined_at');
   if (error) throw error;
   return data as (TentMember & { profiles: Profile })[];
+  });
 }
 
 export async function fetchTentMembersForTent(tentId: string) {
+  return shareReadRequest(`tent-members:${tentId}`, async()=>{
   const { data, error } = await supabase
     .from('tent_members')
     .select('*, profiles(id,display_name,avatar_url,created_at)')
@@ -263,6 +277,7 @@ export async function fetchTentMembersForTent(tentId: string) {
     .order('joined_at');
   if (error) throw error;
   return data as (TentMember & { profiles: Profile })[];
+  });
 }
 
 export async function fetchSentryCadetContacts(tentId: string) {
@@ -419,6 +434,7 @@ export async function reviewTentJoinRequest(requestId: string, approve: boolean)
 }
 
 export async function fetchDailyRecords(userId: string, fromDate?: string) {
+  return shareReadRequest(`daily-records:${userId}:${fromDate||''}`, async()=>{
   let query = supabase
     .from('daily_records')
     .select('*')
@@ -427,9 +443,11 @@ export async function fetchDailyRecords(userId: string, fromDate?: string) {
   const { data, error } = await query.order('record_date', { ascending: true });
   if (error) throw error;
   return data as DailyRecord[];
+  });
 }
 
 export async function fetchDailyRecordsForTent(tentId: string, date?: string) {
+  return shareReadRequest(`tent-daily-records:${tentId}:${date||''}`, async()=>{
   const memberIds = (await fetchTentMembersForTent(tentId)).map((m) => m.user_id);
   if (memberIds.length === 0) return [];
   let query = supabase.from('daily_records').select('*').in('user_id', memberIds);
@@ -437,9 +455,11 @@ export async function fetchDailyRecordsForTent(tentId: string, date?: string) {
   const { data, error } = await query.order('record_date', { ascending: false });
   if (error) throw error;
   return data as DailyRecord[];
+  });
 }
 
 export async function fetchDailyRecordsForDate(date: string) {
+  return shareReadRequest(`daily-records-date:${date}`, async()=>{
   const { data, error } = await supabase
     .from('daily_records')
     .select('*, profiles(display_name, avatar_url)')
@@ -447,9 +467,11 @@ export async function fetchDailyRecordsForDate(date: string) {
     .order('created_at');
   if (error) throw error;
   return data;
+  });
 }
 
 export async function fetchNarrative(date: string) {
+  return shareReadRequest(`daily-narrative:${date}`, async()=>{
   const first = await supabase
     .from('daily_narratives')
     .select('*')
@@ -473,6 +495,7 @@ export async function fetchNarrative(date: string) {
     .maybeSingle();
   if (error) throw error;
   return data as DailyNarrative | null;
+  });
 }
 
 export async function fetchNarratives(days = 7, includeFuture = false) {
@@ -2666,12 +2689,14 @@ export async function reactToDailyQuote(quoteUserId: string, quoteRecordDate: st
 }
 
 export async function fetchDailyQuoteComments(quoteUserId: string, quoteRecordDate: string) {
+  return quoteCommentReads.read(`quote:${panelImageReader||'anonymous'}:${quoteUserId}:${quoteRecordDate}`,async()=>{
   const { data, error } = await supabase.rpc('get_daily_quote_comments', {
     p_quote_user_id: quoteUserId,
     p_quote_record_date: quoteRecordDate,
   });
   if (error) throw error;
   return data as import('./types').DailyQuoteComment[];
+  });
 }
 
 export async function commentOnDailyQuote(
@@ -2691,12 +2716,14 @@ export async function commentOnDailyQuote(
     p_mentioned_user_ids: mentionedUserIds,
   });
   if (error) throw error;
+  quoteCommentReads.clear();
   return data;
 }
 
 export async function editDailyQuoteComment(commentId: string, body: string) {
   const { error } = await supabase.rpc('edit_daily_quote_comment', { p_comment_id: commentId, p_body: body });
   if (error) throw error;
+  quoteCommentReads.clear();
 }
 
 export async function fetchDailyVerseReactions(narrativeDates: string[], reactorId?: string) {
@@ -2737,6 +2764,7 @@ export async function reactToDailyVerse(narrativeDate: string, reactorUserId: st
 }
 
 export async function fetchDailyVerseComments(narrativeDate: string) {
+  return quoteCommentReads.read(`verse:${panelImageReader||'anonymous'}:${narrativeDate}`,async()=>{
   const { data, error } = await supabase
     .from('daily_verse_comments')
     .select('id,body,created_at,edited_at,commenter_user_id,profiles!daily_verse_comments_commenter_user_id_fkey(display_name,avatar_url)')
@@ -2753,6 +2781,7 @@ export async function fetchDailyVerseComments(narrativeDate: string) {
     avatar_url: row.profiles?.avatar_url || null,
     rank_label: 'Verse',
   })) as import('./types').DailyQuoteComment[];
+  });
 }
 
 export async function commentOnDailyVerse(narrativeDate: string, commenterUserId: string, body: string) {
@@ -2762,12 +2791,14 @@ export async function commentOnDailyVerse(narrativeDate: string, commenterUserId
     .select('id')
     .maybeSingle();
   if (error) throw error;
+  quoteCommentReads.clear();
   return data;
 }
 
 export async function editDailyVerseComment(commentId: string, body: string) {
   const { error } = await supabase.rpc('edit_daily_verse_comment', { p_comment_id: commentId, p_body: body });
   if (error) throw error;
+  quoteCommentReads.clear();
 }
 
 export async function fetchDailyQuoteInteractionSummary(limit = 50) {
