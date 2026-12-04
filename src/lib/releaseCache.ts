@@ -1,6 +1,6 @@
 const RELEASE_CACHE_KEY = 'full-circle-release-cache-version';
-const RELEASE_CACHE_VERSION = '2026-12-02-target-v314';
-const RETAINED_CACHE_PREFIX = 'full-circle-target-v314';
+const RELEASE_CACHE_VERSION = '2026-12-04-target-v315';
+const RETAINED_CACHE_PREFIX = 'full-circle-target-v315';
 
 export function prepareFreshReleaseCache() {
   if (typeof window === 'undefined') return;
@@ -22,6 +22,7 @@ export function prepareFreshReleaseCache() {
         cacheNames
           .filter((cacheName) => (
             cacheName.startsWith('full-circle-')
+            && cacheName !== 'full-circle-public-images-v1'
             && cacheName !== RETAINED_CACHE_PREFIX
             && !cacheName.startsWith(`${RETAINED_CACHE_PREFIX}-`)
           ))
