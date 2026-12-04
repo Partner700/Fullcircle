@@ -299,7 +299,7 @@ export function InstructorApp() {
   }, [tab, loadAll]);
   useEffect(() => {
     const refreshWhenVisible = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || document.body.dataset.fullCircleArenaLive === 'true') return;
       const now = Date.now();
       if (now - lastForegroundRefreshRef.current < 30_000) return;
       lastForegroundRefreshRef.current = now;
@@ -307,11 +307,13 @@ export function InstructorApp() {
     };
     const interval = window.setInterval(refreshWhenVisible, 2 * 60_000);
     window.addEventListener('focus', refreshWhenVisible);
+    window.addEventListener('full-circle-arena-idle', refreshWhenVisible);
     window.addEventListener('online', refreshWhenVisible);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener('focus', refreshWhenVisible);
+      window.removeEventListener('full-circle-arena-idle', refreshWhenVisible);
       window.removeEventListener('online', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
