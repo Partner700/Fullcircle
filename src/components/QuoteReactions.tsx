@@ -111,7 +111,6 @@ export function QuoteReactions({
 
   useEffect(() => {
     fetchCommentsRef.current = fetchComments;
-    loadedCommentsKeyRef.current = null;
   }, [fetchComments]);
 
   useEffect(() => {
@@ -127,6 +126,9 @@ export function QuoteReactions({
       return;
     }
     if (!loadCommentPreview && !commentsPanelOpen) return;
+    // An authoritative zero count is enough for a closed preview. Opening it still loads comments.
+    if (!commentsPanelOpen && state?.comments?.count === 0) return;
+    if (!commentsPanelOpen && (document.visibilityState !== 'visible' || document.body.dataset.fullCircleArenaLive === 'true')) return;
     if (!commentsKey || loadedCommentsKeyRef.current === commentsKey) return;
 
     let cancelled = false;
@@ -147,7 +149,7 @@ export function QuoteReactions({
       cancelled = true;
       if (!settled && loadedCommentsKeyRef.current === commentsKey) loadedCommentsKeyRef.current = null;
     };
-  }, [commentsEnabled, commentsKey, commentsPanelOpen, fetchComments, loadCommentPreview, quoteRecordDate, quoteUserId]);
+  }, [commentsEnabled, commentsKey, commentsPanelOpen, loadCommentPreview, quoteRecordDate, quoteUserId, state?.comments?.count]);
 
   const submitComment = async () => {
     if (!onComment || !body.trim()) return;
