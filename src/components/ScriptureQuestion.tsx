@@ -153,14 +153,16 @@ export function ScriptureQuestionInbox() {
   useEffect(() => {
     if (!profile?.id) return;
     void load();
-    const refresh = () => { if (document.visibilityState === 'visible') void load(); };
+    const refresh = () => { if (document.visibilityState === 'visible' && document.body.dataset.fullCircleArenaLive !== 'true') void load(); };
     window.addEventListener('focus', refresh);
+    window.addEventListener('full-circle-arena-idle', refresh);
     document.addEventListener('visibilitychange', refresh);
-    const interval = window.setInterval(refresh, 30_000);
+    const interval = window.setInterval(refresh, 120_000);
     return () => {
       generation.current += 1;
       window.clearInterval(interval);
       window.removeEventListener('focus', refresh);
+      window.removeEventListener('full-circle-arena-idle', refresh);
       document.removeEventListener('visibilitychange', refresh);
       setQuestion(null);
     };
