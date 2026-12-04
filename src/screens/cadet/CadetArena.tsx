@@ -169,6 +169,15 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
   const hydratingRoomRef = useRef<string | null>(null);
   activeRoomIdRef.current = activeRoomId;
   const hasLiveRooms = rooms.some((room) => room.status === 'playing');
+  // This marker covers players, Spirit Players and witnesses in an active match.
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    document.body.dataset.fullCircleArenaLive = 'true';
+    return () => {
+      delete document.body.dataset.fullCircleArenaLive;
+      window.dispatchEvent(new Event('full-circle-arena-idle'));
+    };
+  }, [phase]);
 
   useEffect(() => {
     void setScenarioSound(phase === 'playing' ? 'sound_game_level_1' : phase === 'lobby' || phase === 'waiting' ? 'sound_arena_lobby' : null);
