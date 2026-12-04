@@ -261,7 +261,7 @@ export function HiddenChallengeOverlay() {
       return;
     }
     const checkAppOpen = () => {
-      if (document.visibilityState === 'visible') void loadContext({ placement: 'app_open' });
+      if (document.visibilityState === 'visible' && document.body.dataset.fullCircleArenaLive !== 'true') void loadContext({ placement: 'app_open' });
     };
     const initial = window.setTimeout(checkAppOpen, 500);
     const interval = window.setInterval(checkAppOpen, 120_000);
@@ -270,11 +270,13 @@ export function HiddenChallengeOverlay() {
     };
     window.addEventListener(HIDDEN_CHALLENGE_EVENT, onReveal);
     window.addEventListener('focus', checkAppOpen);
+    window.addEventListener('full-circle-arena-idle', checkAppOpen);
     return () => {
       window.clearTimeout(initial);
       window.clearInterval(interval);
       window.removeEventListener(HIDDEN_CHALLENGE_EVENT, onReveal);
       window.removeEventListener('focus', checkAppOpen);
+      window.removeEventListener('full-circle-arena-idle', checkAppOpen);
     };
   }, [loadContext, profile]);
 
