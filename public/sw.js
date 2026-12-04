@@ -1,10 +1,14 @@
 // This cache namespace belongs only to the restored Supabase project. Never
 // reuse a pre-cutover shell: those bundles still address the restricted
 // project and can make an online phone appear permanently offline.
-const CACHE_VERSION = 'full-circle-target-v314';
-const CACHE_STORAGE_VERSION = 'full-circle-target-v314';
+const CACHE_VERSION = 'full-circle-target-v315';
+const CACHE_STORAGE_VERSION = 'full-circle-target-v315';
 const SHELL_CACHE = `${CACHE_STORAGE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_STORAGE_VERSION}-assets`;
+const PUBLIC_IMAGE_CACHE = 'full-circle-public-images-v1';
+const PUBLIC_IMAGE_TTL_MS = 24 * 60 * 60 * 1000;
+const PUBLIC_IMAGE_LIMIT = 160;
+const publicImageRequests = new Map();
 const RECOVERY_MARKER = CACHE_VERSION.split('-v').pop();
 const MINIMUM_SAFE_RELEASE = 177;
 const RECOVERY_QUERY_KEYS = [
@@ -76,6 +80,7 @@ async function clearRetiredFullCircleCaches() {
     isFullCircleCache(cacheName)
     && cacheName !== SHELL_CACHE
     && cacheName !== ASSET_CACHE
+    && cacheName !== PUBLIC_IMAGE_CACHE
     && !/^full-circle-target-v(?:17[7-9]|18\d|19\d|[2-9]\d{2,})-(?:shell|assets)$/.test(cacheName)
   ));
   await Promise.all(
@@ -521,9 +526,55 @@ async function cacheFirstShellFile(request, event) {
   return response;
 }
 
+// Only immutable, publicly readable image objects from the production bucket.
+function isCacheablePublicImage(request, url) {
+  return request.method === 'GET' && url.origin === 'https://ovusyeqbmtvfcrlflrbf.supabase.co'
+    && request.destination === 'image' && !url.search && !request.headers.has('range')
+    && !request.headers.has('authorization')
+    && /^\/storage\/v1\/object\/public\/avatars\/(?:[^/]+\/)*[^/]+-\d{10,}(?:-fc-opt-v1-[a-f0-9]+)?\.(?:webp|png|jpe?g)$/i.test(url.pathname);
+}
+
+async function cacheFirstPublicImage(request) {
+  const key = request.url;
+  const existing = publicImageRequests.get(key);
+  if (existing) return (await existing).clone();
+  const work = (async () => {
+    const cache = await caches.open(PUBLIC_IMAGE_CACHE).catch(() => null);
+    if (cache) {
+      const cached = await cache.match(key).catch(() => null);
+      if (cached && Date.now() - Number(cached.headers.get('x-fc-cached-at')) < PUBLIC_IMAGE_TTL_MS) return cached;
+    }
+    // Read public assets without authentication. Cache only verified image responses;
+    // never cache errors, authenticated downloads, or opaque responses.
+    let response;
+    try {
+      response = await fetch(key, { mode: 'cors', credentials: 'omit' });
+    } catch {
+      return fetch(request);
+    }
+    if (!response.ok || !/^image\//i.test(response.headers.get('content-type') || '')) return response;
+    if (!cache) return response;
+    try {
+      const body = await response.clone().arrayBuffer();
+      const stored = new Response(body, { headers: { 'content-type': response.headers.get('content-type') || 'image/webp', 'x-fc-cached-at': String(Date.now()) } });
+      await cache.put(key, stored.clone());
+      const keys = await cache.keys();
+      if (keys.length > PUBLIC_IMAGE_LIMIT) await Promise.all(keys.slice(0, keys.length - PUBLIC_IMAGE_LIMIT).map(k => cache.delete(k)));
+      return stored;
+    } catch { return response; }
+  })();
+  publicImageRequests.set(key, work);
+  try { return (await work).clone(); }
+  finally { if (publicImageRequests.get(key) === work) publicImageRequests.delete(key); }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
+  if (isCacheablePublicImage(request, url)) {
+    event.respondWith(cacheFirstPublicImage(request));
+    return;
+  }
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
