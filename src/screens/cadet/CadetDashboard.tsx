@@ -167,7 +167,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
   useEffect(() => {
     if (!profile?.id) return;
     const refreshWhenVisible = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || document.body.dataset.fullCircleArenaLive === 'true') return;
       const now = Date.now();
       if (now - lastForegroundRefreshRef.current < 20_000) return;
       lastForegroundRefreshRef.current = now;
@@ -175,11 +175,13 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
     };
     const interval = window.setInterval(refreshWhenVisible, 120_000);
     window.addEventListener('focus', refreshWhenVisible);
+    window.addEventListener('full-circle-arena-idle', refreshWhenVisible);
     window.addEventListener('online', refreshWhenVisible);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener('focus', refreshWhenVisible);
+      window.removeEventListener('full-circle-arena-idle', refreshWhenVisible);
       window.removeEventListener('online', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
@@ -191,7 +193,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
     let refreshTimer: number | null = null;
 
     const refreshInteractions = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || document.body.dataset.fullCircleArenaLive === 'true') return;
       if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => {
         void Promise.allSettled([
