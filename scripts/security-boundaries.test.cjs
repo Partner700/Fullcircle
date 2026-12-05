@@ -513,7 +513,7 @@ assert.ok(!installHandler.includes('cache.addAll'), 'Optional shell assets must 
 assert.ok(serviceWorker.includes(`CACHE_VERSION = 'full-circle-target-v${startupRelease}'`));
 assert.ok(serviceWorker.includes(`CACHE_STORAGE_VERSION = 'full-circle-target-v${startupRelease}'`));
 assert.doesNotMatch(serviceWorker, /ROLLBACK_CACHE_PREFIXES/);
-assert.ok(serviceWorker.includes(`RECOVERY_MARKER = '${startupRelease}'`));
+assert.ok(serviceWorker.includes(`RECOVERY_MARKER = '${startupRelease}'`) || serviceWorker.includes("RECOVERY_MARKER = CACHE_VERSION.split('-v').pop();"), 'Recovery marker must equal the startup release, directly or through the verified cache version.');
 assert.ok(serviceWorker.includes('MINIMUM_SAFE_RELEASE = 177'));
 assert.ok(177 <= Number(startupRelease), 'The minimum safe worker release cannot exceed the current release.');
 assert.match(serviceWorker, /function releaseDocumentVersion/);
