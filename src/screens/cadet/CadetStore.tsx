@@ -937,25 +937,25 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
                           <Lock size={10} /> Cash only
                         </span>
                       )}
-                      {(!cashBundles.length || moneyPriceXaf > 0) && (
+                      {!gifting && (!cashBundles.length || moneyPriceXaf > 0) && (
                       <button
                         onClick={() => openPaymentModal(relic)}
-                        disabled={moneyPriceXaf <= 0 || gifting}
+                        disabled={moneyPriceXaf <= 0}
                         className="btn-primary text-xs disabled:opacity-50"
                       >
-                          {gifting ? 'Cash gift unavailable' : moneyPriceXaf > 0 ? moneyPrice : 'Denarii only'}
+                          {moneyPriceXaf > 0 ? moneyPrice : 'Denarii only'}
                       </button>
                       )}
-                      {!gifting && moneyPriceXaf > 0 && slug && (
+                      {(!gifting || cashGiftId) && moneyPriceXaf > 0 && slug && (
                         <button type="button" className="btn-secondary text-xs" onClick={() => addToCart({
                           key: relic.id, name: relic.name, relicSlug: slug, unitPrice: moneyPriceXaf, quantity: 1,
-                        })}>Add to cart</button>
+                        })}>{gifting ? 'Add gift to cart' : 'Add to cart'}</button>
                       )}
-                      {!gifting && slug && cashBundles.map(({ size, price }) => (
+                      {(!gifting || cashGiftId) && slug && cashBundles.map(({ size, price }) => (
                         <button key={size} type="button" className="btn-secondary text-xs" onClick={() => addToCart({
                           key: `${relic.id}:${size}`, name: `${relic.name} (pack of ${size})`,
                           relicSlug: slug, packSize: size, unitPrice: price, quantity: 1,
-                        })}>Add {size} · {formatXaf(price)}</button>
+                        })}>{gifting ? 'Gift' : 'Add'} {size} · {formatXaf(price)}</button>
                       ))}
                       {giftRecipientId === 'self' && canUseFromStore && (
                         <button
