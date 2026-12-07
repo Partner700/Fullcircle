@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Award, BadgeCheck, Coins, Flame, Hash, Loader2, Save, Swords, Target, X } from 'lucide-react';
+import { Award, BadgeCheck, Coins, Flame, Hash, Loader2, MessageCircle, Save, Swords, Target, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { assignPlayerNumber, fetchPanelImageSetting, fetchProfileCv } from '../lib/queries';
-import { OPEN_PROFILE_CV_EVENT } from '../lib/profileCv';
-import type { PanelImageSetting, ProfileCvData } from '../lib/types';
+import { assignPlayerNumber, fetchPanelImageSetting, fetchProfileCv, getSubscriptionStatus } from '../lib/queries';
+import { OPEN_PROFILE_CV_EVENT, takeProfileRequest } from '../lib/profileCv';
+import type { PanelImageSetting, ProfileCvData, Profile } from '../lib/types';
+import { useMessaging } from '../context/MessagingContext';
+import { subscriptionIsExpired } from '../context/SubscriptionAccessContext';
+import { TentMessenger } from './TentMessenger';
 import { formatDenarii, formatPlayerNumber } from '../lib/utils';
 import { ChiRhoMark } from './ChiRhoMark';
 import { PanelImageBackdrop } from './PanelImageBackdrop';
@@ -49,8 +52,17 @@ export function ProfileCvHost() {
   const [numberError, setNumberError] = useState('');
   const [assigningNumber, setAssigningNumber] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const requestRef = useRef<ReturnType<typeof takeProfileRequest>>(null);
+  const [conversation, setConversation] = useState<{ recipient: Profile; tentId?: string } | null>(null);
+  const [messageError, setMessageError] = useState('');
+  const [checkingMessage, setCheckingMessage] = useState(false);
+  const { unreadBySender, refreshDirectUnread } = useMessaging();
 
   const close = useCallback(() => {
+    requestRef.current?.onOpenChange?.(false);
+    requestRef.current = null;
+    setConversation(null);
     setTargetId(null);
     setData(null);
     setError('');
@@ -58,14 +70,48 @@ export function ProfileCvHost() {
   }, []);
 
   useEffect(() => {
-    const open = (event: Event) => {
-      const requested = (event as CustomEvent<{ userId?: string | null }>).detail?.userId;
-      if (!profile?.id) return;
-      setTargetId(requested || profile.id);
+    const open = () => {
+      const request = takeProfileRequest();
+      if (!profile?.id || !request) return;
+      requestRef.current?.onOpenChange?.(false);
+      requestRef.current = request;
+      request.onOpenChange?.(true);
+      setConversation(null);
+      setMessageError('');
+      setCheckingMessage(false);
+      setTargetId(request.userId || profile.id);
     };
     window.addEventListener(OPEN_PROFILE_CV_EVENT, open);
+    open();
     return () => window.removeEventListener(OPEN_PROFILE_CV_EVENT, open);
   }, [profile?.id]);
+
+  useEffect(() => {
+    if (!conversation) return;
+    document.body.dataset.fullCircleMessengerOpen = 'true';
+    return () => { delete document.body.dataset.fullCircleMessengerOpen; };
+  }, [conversation]);
+
+  const openMessage = async () => {
+    if (!data || !profile?.id || data.user_id === profile.id || checkingMessage) return;
+    const request = requestRef.current;
+    setMessageError('');
+    setCheckingMessage(true);
+    try {
+      if (request?.requireSubscription && !request.requireSubscription()) { setMessageError('Renew your subscription to send messages.'); return; }
+      if (role === 'cadet' || role === 'sentry') {
+        if (subscriptionIsExpired(await getSubscriptionStatus(profile.id))) {
+          setMessageError('Renew your subscription to send messages.');
+          return;
+        }
+      }
+      if (requestRef.current !== request) return;
+      setConversation({ recipient: { id: data.user_id, display_name: data.display_name, avatar_url: data.avatar_url, email: null, whatsapp_number: null, created_at: data.member_since }, tentId: request?.tentId });
+      setTargetId(null);
+      setData(null);
+    } catch { setMessageError('Unable to open messages. Please try again.'); }
+    finally { setCheckingMessage(false); }
+  };
 
   useEffect(() => {
     if (!targetId) return;
@@ -120,8 +166,10 @@ export function ProfileCvHost() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
       if (event.key === 'Tab') {
-        event.preventDefault();
-        closeButtonRef.current?.focus();
+        const elements = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex="0"], a[href]') || []);
+        const first = elements[0], last = elements[elements.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -132,11 +180,12 @@ export function ProfileCvHost() {
     };
   }, [close, targetId]);
 
+  if (conversation && profile?.id) return <TentMessenger recipient={conversation.recipient} senderId={profile.id} tentId={conversation.tentId} onClose={close} onMessagesRead={refreshDirectUnread} />;
   if (!targetId || typeof document === 'undefined') return null;
 
   return createPortal(
     <div className="profile-cv-overlay fixed inset-0 z-[2147483500] flex items-center justify-center bg-navy/72 p-3 backdrop-blur-sm animate-fade-in" onClick={close}>
-      <section data-artwork-theme={(artwork)?.url ? 'night' : undefined}
+      <section ref={panelRef} data-artwork-theme={(artwork)?.url ? 'night' : undefined}
         className="profile-cv-panel relative isolate w-full overflow-auto rounded-lg border border-border-bright bg-bg/[0.45] shadow-2xl animate-fade-in"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
@@ -166,7 +215,7 @@ export function ProfileCvHost() {
           ) : data ? (
             <>
               <div className="profile-cv-identity">
-                <UserAvatar userId={data.user_id} name={data.display_name} avatarUrl={data.avatar_url} className="profile-cv-avatar shrink-0 border border-border-bright" loading="eager" />
+                <UserAvatar profileClickable={false} userId={data.user_id} name={data.display_name} avatarUrl={data.avatar_url} className="profile-cv-avatar shrink-0 border border-border-bright" loading="eager" />
                 <div className="min-w-0 flex-1">
                   <h2 className="profile-cv-name font-display font-bold text-ink">{data.display_name}</h2>
                   <p className="mt-1 text-[10px] font-semibold capitalize text-stone">{data.role}</p>
@@ -216,6 +265,13 @@ export function ProfileCvHost() {
               <p className="profile-cv-footer text-[10px] text-stone">
                 Resident since {new Date(data.member_since).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
               </p>
+              {data.user_id !== profile?.id && <div className="mt-4 border-t border-border pt-3">
+                <button type="button" disabled={checkingMessage} onClick={() => void openMessage()} className="flex w-full items-center justify-center gap-2 rounded-lg bg-peri px-4 py-3 text-sm font-bold text-navy disabled:opacity-60">
+                  {checkingMessage ? <Loader2 size={17} className="animate-spin" /> : <MessageCircle size={17} />} Message
+                  {!!unreadBySender[data.user_id] && <span className="rounded-full bg-coral px-2 py-0.5 text-xs text-white">{unreadBySender[data.user_id]}</span>}
+                </button>
+                {messageError && <p role="alert" className="mt-2 text-xs text-coral">{messageError}</p>}
+              </div>}
             </>
           ) : null}
         </div>
