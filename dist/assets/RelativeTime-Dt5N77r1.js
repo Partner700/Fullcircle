@@ -1,0 +1,1 @@
+import{r,j as a}from"./app-runtime-BAWKHZq9.js";import{et as m}from"./index-CKb3Xbj9.js";function l({value:t,className:i}){const[,n]=r.useState(0);r.useEffect(()=>{const o=window.setInterval(()=>n(s=>s+1),3e4);return()=>window.clearInterval(o)},[]);const e=m(t);return e?a.jsx("time",{dateTime:typeof t=="string"?t:t.toISOString(),className:i,children:e}):null}export{l as R};

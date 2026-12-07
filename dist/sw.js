@@ -1,8 +1,8 @@
 // This cache namespace belongs only to the restored Supabase project. Never
 // reuse a pre-cutover shell: those bundles still address the restricted
 // project and can make an online phone appear permanently offline.
-const CACHE_VERSION = 'full-circle-target-v315';
-const CACHE_STORAGE_VERSION = 'full-circle-target-v315';
+const CACHE_VERSION = 'full-circle-target-v316';
+const CACHE_STORAGE_VERSION = 'full-circle-target-v316';
 const SHELL_CACHE = `${CACHE_STORAGE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_STORAGE_VERSION}-assets`;
 const PUBLIC_IMAGE_CACHE = 'full-circle-public-images-v1';
