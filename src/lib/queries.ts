@@ -1106,8 +1106,10 @@ export async function fetchProfileCv(userId: string) {
   if (error) throw error;
   if (!data || typeof data !== 'object') throw new Error('This Full Circle profile is unavailable.');
   const row = data as any;
-  const awardsCount = await fetchPersonalAwards(String(row.user_id || userId)).then(awards => awards.length).catch(() => null);
+  const awardsCount = row.stats_visible === false ? null : await fetchPersonalAwards(String(row.user_id || userId)).then(awards => awards.length).catch(() => null);
   return {
+    stats_visible: row.stats_visible !== false,
+    wallet_visible: row.wallet_visible !== false,
     awards_count: awardsCount,
     user_id: String(row.user_id || userId),
     display_name: String(row.display_name || 'Full Circle member'),
