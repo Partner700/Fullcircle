@@ -275,6 +275,8 @@ export interface Profile {
 }
 
 export interface ProfileCvData {
+  stats_visible: boolean;
+  wallet_visible: boolean;
   completed_challenges: number;
   awards_count: number | null;
   user_id: string;
