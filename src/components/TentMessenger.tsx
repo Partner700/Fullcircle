@@ -15,6 +15,7 @@ import { setOpenMessageContext } from '../lib/messageOpenState';
 import { requestAudioCall } from '../lib/audioCalls';
 import { useMessageHistory } from '../hooks/useMessageHistory';
 import type { ChatMessage, MessagePageOptions } from '../lib/messagePages';
+import { openProfileCv } from '../lib/profileCv';
 
 function useChatScroll(messages: ChatMessage[], loadingOlder: boolean) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -460,8 +461,7 @@ export function TentAvatar({
   showName?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const [showMessenger, setShowMessenger] = useState(false);
-  const { unreadBySender, refreshDirectUnread } = useMessaging();
+  const { unreadBySender } = useMessaging();
   const { requireSubscription } = useSubscriptionAccess();
 
   const profile: Profile | undefined =
@@ -478,21 +478,18 @@ export function TentAvatar({
     <>
       <button
         onClick={() => {
-          if (isMe) return;
-          if (!requireSubscription()) return;
-          setShowMessenger(true);
-          onOpenChange?.(true);
-          document.body.dataset.fullCircleMessengerOpen = 'true';
+          openProfileCv(userId, { tentId, onOpenChange, requireSubscription });
         }}
         className={cn(
           'inline-flex items-center gap-2 group',
           !isMe && 'cursor-pointer',
           isMe && 'cursor-default',
         )}
-        title={isMe ? profile.display_name : `Message ${profile.display_name}`}
+        title={`Open ${profile.display_name}'s profile`}
       >
         <span className="relative inline-flex shrink-0">
           <UserAvatar
+            profileClickable={false}
             userId={userId}
             name={profile.display_name}
             avatarUrl={profile.avatar_url}
@@ -511,19 +508,6 @@ export function TentAvatar({
         </span>
         {showName && <span className="text-sm text-ink font-medium">{profile.display_name}</span>}
       </button>
-      {showMessenger && (
-        <TentMessenger
-          recipient={profile}
-          senderId={currentUserId}
-          tentId={tentId}
-          onClose={() => {
-            setShowMessenger(false);
-            onOpenChange?.(false);
-            if (document.body.dataset.fullCircleMessengerOpen === 'true') delete document.body.dataset.fullCircleMessengerOpen;
-          }}
-          onMessagesRead={refreshDirectUnread}
-        />
-      )}
     </>
   );
 }
@@ -545,8 +529,7 @@ export function MessageAvatar({
   onOpenChange?: (open: boolean) => void;
   showCurrentAward?: boolean;
 }) {
-  const [showMessenger, setShowMessenger] = useState(false);
-  const { unreadBySender, refreshDirectUnread } = useMessaging();
+  const { unreadBySender } = useMessaging();
   const { requireSubscription } = useSubscriptionAccess();
   const sizeClass = size === 'xs' ? 'h-4 w-4 text-[7px]' : size === 'sm' ? 'w-9 h-9 text-xs' : size === 'lg' ? 'w-14 h-14 text-lg' : 'w-10 h-10 text-sm';
   const isMe = profile.id === currentUserId;
@@ -557,17 +540,15 @@ export function MessageAvatar({
       <button
         type="button"
         onClick={() => {
-          if (isMe || !currentUserId) return;
-          if (!requireSubscription()) return;
-          setShowMessenger(true);
-          onOpenChange?.(true);
-          document.body.dataset.fullCircleMessengerOpen = 'true';
+          if (!currentUserId) return;
+          openProfileCv(profile.id, { onOpenChange, requireSubscription });
         }}
         className={cn('inline-flex items-center gap-2 group', className, !isMe && currentUserId ? 'cursor-pointer' : 'cursor-default')}
-        title={isMe ? profile.display_name : `Message ${profile.display_name}`}
+        title={`Open ${profile.display_name}'s profile`}
       >
         <span className="relative inline-flex shrink-0">
           <UserAvatar
+            profileClickable={false}
             userId={profile.id}
             name={profile.display_name}
             avatarUrl={profile.avatar_url}
@@ -586,18 +567,6 @@ export function MessageAvatar({
         </span>
         {showName && <span className="text-sm text-ink font-medium">{profile.display_name}</span>}
       </button>
-      {showMessenger && currentUserId && (
-        <TentMessenger
-          recipient={profile}
-          senderId={currentUserId}
-          onClose={() => {
-            setShowMessenger(false);
-            onOpenChange?.(false);
-            if (document.body.dataset.fullCircleMessengerOpen === 'true') delete document.body.dataset.fullCircleMessengerOpen;
-          }}
-          onMessagesRead={refreshDirectUnread}
-        />
-      )}
     </>
   );
 }
