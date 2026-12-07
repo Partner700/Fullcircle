@@ -2805,3 +2805,13 @@ Two substantive plain-language revisions, source notes updated and independently
 |---|---|---|
 | Acts 8:32 | Revised; plain language pass | https://www.esv.org/Isaiah53%2CActs8%3A32-35%2CHebrews9%3A26-28%2CHebrews10%3A12/; comparative published excerpt; Greek textual comparison pending. |
 | Deuteronomy 17:16 | Revised; plain language pass | https://gospelstudies.org.uk/biblicalstudies/pdf/e-books/robinson_h-wheeler/deuteronomy-joshua_century-bible_robinson_h-w.pdf; H. Wheeler Robinson, p.145; comparative commentary; primary Kings full context pending. |
+
+
+### Batch 99 — Reconciliation and readability checkpoint (7 December 2026)
+
+One new substantive plain-language revision, independently read back. One previously revised live record (Amos 2:8) reconciled to ledger; its earlier source checks were not independently repeated today. Live coverage: 2401 discoveries, 1189 chapters with at least two, zero deficit, 273 archived originals. Eleven of twenty planned entries now have recorded source checks, nine remain. No production rendering certification.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| Amos 2:8 | Prior revision reconciled; plain-language editorial pass | Existing live note records https://bible.usccb.org/bible/amos/2 and https://bible.usccb.org/bible/exodus/22 ; not independently retrieved today. |
+| Colossians 4:16 | Revised; plain-language editorial pass | https://www.biblegateway.com/passage/?search=Colossians+4%3A16%2C1+Thessalonians+5%3A27&version=NIV ; https://bible.usccb.org/bible/1thessalonians/5 ; comparative verses and Thessalonians chapter retrieved; identity of Laodicean letter uncertain. No child-reader test. |
