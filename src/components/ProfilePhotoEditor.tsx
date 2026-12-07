@@ -383,7 +383,7 @@ export function ProfilePhotoEditor({ profile, onUploaded, fallback, size = 'lg' 
           aria-label={avatarUrl ? 'Adjust current profile photo' : 'Choose profile photo'}
         >
           {avatarUrl || !fallback ? (
-            <UserAvatar userId={profile?.id} name={profile?.display_name} avatarUrl={avatarUrl} className="h-full w-full" loading="eager" />
+            <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={avatarUrl} className="h-full w-full" loading="eager" />
           ) : fallback}
           {(loadingCurrent || preparingSelection) && (
             <span className="absolute inset-0 flex items-center justify-center rounded-full bg-ink/45 text-white">
