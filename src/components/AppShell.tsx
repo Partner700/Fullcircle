@@ -401,7 +401,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
         <div className="p-3 border-t border-border">
           <button type="button" onClick={() => openProfileCv(profile?.id)} className="mb-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-navy-3" aria-label="Open my Full Circle profile">
             <span className="relative inline-flex shrink-0">
-              <UserAvatar userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
+              <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
 
             </span>
             <div className="flex-1 min-w-0">
@@ -550,7 +550,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
             <div className="border-t border-border p-3">
               <button type="button" onClick={() => { openProfileCv(profile?.id); setMobileNavOpen(false); }} className="flex w-full items-center gap-2.5 rounded-lg bg-navy-3 px-3 py-2 text-left transition-colors hover:bg-navy-4" aria-label="Open my Full Circle profile">
                 <span className="relative inline-flex shrink-0">
-                  <UserAvatar userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
+                  <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
 
                 </span>
                 <div className="min-w-0">
