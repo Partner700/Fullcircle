@@ -25,6 +25,7 @@ const InstructorApp = lazy(() => importWithRetry(() => import('./screens/instruc
 const PublicShareScreen = lazy(() => importWithRetry(() => import('./screens/PublicShareScreen').then((module) => ({ default: module.PublicShareScreen }))));
 const PublicArenaScreen = lazy(() => importWithRetry(() => import('./screens/PublicArenaScreen').then((module) => ({ default: module.PublicArenaScreen }))));
 const AuthenticatedOverlays = lazy(() => importWithRetry(() => import('./components/AuthenticatedOverlays').then((module) => ({ default: module.AuthenticatedOverlays }))));
+const ProfileCvHost = lazy(() => importWithRetry(() => import('./components/ProfileCvModal').then((module) => ({ default: module.ProfileCvHost }))));
 
 const MemberShareDestination = lazy(() => importWithRetry(() => import('./screens/MemberShareDestination').then((module) => ({ default: module.MemberShareDestination }))));
 
@@ -179,6 +180,7 @@ export default function App() {
   const overlays = <>
     <NonBlockingErrorBoundary name="install prompt"><PWAInstallPrompt /></NonBlockingErrorBoundary>
     <NonBlockingErrorBoundary name="update notice"><PWAUpdateNotification /></NonBlockingErrorBoundary>
+    {session && profile && <NonBlockingErrorBoundary name="profile"><Suspense fallback={null}><ProfileCvHost /></Suspense></NonBlockingErrorBoundary>}
     {session && profile && authenticatedOverlaysReady && (
       <NonBlockingErrorBoundary name="authenticated overlays">
         <Suspense fallback={null}><AuthenticatedOverlays /></Suspense>
