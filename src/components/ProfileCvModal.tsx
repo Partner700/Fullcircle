@@ -223,9 +223,9 @@ export function ProfileCvHost() {
                     {data.tent_house_id && <TentHouseSymbol houseId={data.tent_house_id} size={16} />}
                     {data.tent_name && <span className="min-w-0 break-words text-[10px] font-semibold text-stone">{data.tent_name}</span>}
                   </div>
-                  <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" title="Labarum">
+                  {data.stats_visible && <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" title="Labarum">
                     <ChiRhoMark size={14} /><span className="tabular-nums">{data.marks.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                  </div>
+                  </div>}
                 </div>
               </div>
 
@@ -253,14 +253,14 @@ export function ProfileCvHost() {
               </div>
               {numberError && <p role="alert" className="mt-1 text-[10px] text-coral">{numberError}</p>}
 
-              <div className="profile-cv-measures">
+              {data.stats_visible && <div className="profile-cv-measures">
                 <ProfileMeasure icon={Flame} label="Streak" value={`${data.current_streak} days`} explanation="Days the Bible has been read consistently" accent="#ef6a4d" />
                 <ProfileMeasure icon={BadgeCheck} label="Figs" value={data.total_figs.toLocaleString()} explanation="Bible questions answered correctly" accent="#7c8cff" />
                 <ProfileMeasure icon={Swords} label="Rhudes" value={data.rhudes.toLocaleString()} explanation="Bible duels won" accent="#5bad7f" />
-                <ProfileMeasure icon={Coins} label="Denarii" value={formatDenarii(data.total_denarii)} explanation="Coins earned from daily Bible interactions" accent="#f5b731" />
+                {data.wallet_visible && <ProfileMeasure icon={Coins} label="Denarii" value={formatDenarii(data.total_denarii)} explanation="Coins earned from daily Bible interactions" accent="#f5b731" />}
                 <ProfileMeasure icon={Target} label="Challenges" value={data.completed_challenges.toLocaleString()} explanation="Approved real-life challenges putting God's Word into practice" accent="#5bad7f" />
                 <ProfileMeasure icon={Award} label="Awards" value={data.awards_count === null ? '—' : data.awards_count.toLocaleString()} explanation="Lifetime individual honors earned" accent="#d6a849" />
-              </div>
+              </div>}
 
               <p className="profile-cv-footer text-[10px] text-stone">
                 Resident since {new Date(data.member_since).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
