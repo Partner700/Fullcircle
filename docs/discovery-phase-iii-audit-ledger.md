@@ -2815,3 +2815,13 @@ One new substantive plain-language revision, independently read back. One previo
 |---|---|---|
 | Amos 2:8 | Prior revision reconciled; plain-language editorial pass | Existing live note records https://bible.usccb.org/bible/amos/2 and https://bible.usccb.org/bible/exodus/22 ; not independently retrieved today. |
 | Colossians 4:16 | Revised; plain-language editorial pass | https://www.biblegateway.com/passage/?search=Colossians+4%3A16%2C1+Thessalonians+5%3A27&version=NIV ; https://bible.usccb.org/bible/1thessalonians/5 ; comparative verses and Thessalonians chapter retrieved; identity of Laodicean letter uncertain. No child-reader test. |
+
+
+### Batch 99 — 8 December 2026 — two Deuteronomy revisions
+
+Two substantive rewrites and source notes updated and independently read back. Thirteen of twenty planned entries have recorded checks; seven remain. Coverage at start: 2401 discoveries, 1189/1189 chapters, zero deficit, 273 archived originals. Editorial readability pass, not child-reader testing or production rendering certification.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| Deuteronomy 21:23 | Revised; plain-language pass | https://www.biblegateway.com/passage/?search=Deuteronomy+21%3A23%2CGalatians+3%3A13&version=NIV ; both verses retrieved; John 19:31 not independently retrieved, omitted from revised fact. |
+| Deuteronomy 29:5 | Revised; plain-language pass | https://www.biblegateway.com/passage/?search=Deuteronomy+8%3A4%2CDeuteronomy+29%3A5%2CNehemiah+9%3A21&version=NIV ; all three verses retrieved. |
