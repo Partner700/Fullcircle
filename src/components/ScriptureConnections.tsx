@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, ChevronDown, GitBranch, ArrowUpRight } from 'lucide-react';
 import { BIBLE_BOOKS, canonicalBibleVerseReference, parseBibleReadingReference, type BibleReadingLocation } from '../lib/bibleBooks';
 import { fetchEditionChapter } from '../lib/scriptureEditions';
@@ -3569,6 +3569,18 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ["Jonah 1:12","Jonah 1:15","Jonah tells the sailors the sea will grow calm if they throw him overboard. When they finally do, the raging sea grows still.","history"],
  ["Jonah 3:9","Jonah 3:10","Nineveh's king hopes God will see the people turn from violence and spare them. The narrator says God saw their change and spared the city.","history"],
  ["Jonah 4:6","Jonah 4:10","Jonah is delighted when a plant shades him. God later draws attention to Jonah's concern for that plant, which grew without his labor.","history"],
+ ["Genesis 1:1","Hebrews 11:3","Genesis opens with God creating the heavens and the earth. Hebrews asks how we know this and points to faith in God's word.","related"],
+ ["Genesis 1:1","Isaiah 45:18","Genesis names the Creator of heaven and earth. Isaiah adds why God shaped the earth so carefully. He made it for people to live on.","related"],
+ ["Genesis 1:1","Revelation 4:11","Genesis describes what God made. In Revelation the worshippers give that same act of creation as their reason for honoring him.","related"],
+ ["Genesis 1:1","Hebrews 1:10","Genesis puts the creation of heaven and earth at the beginning. Hebrews uses the picture of laying a foundation to describe that beginning.","related"],
+ ["Genesis 1:1","Colossians 1:16","Genesis names heaven and earth. Paul includes everything in both places, even the powers we cannot see, and says all were created through Christ and for him.","related"],
+ ["Genesis 1:1","Isaiah 42:5","Isaiah starts with the heavens and the earth just as Genesis does, then brings creation close to home. The same God gives breath to the people walking on the earth.","related"],
+ ["Genesis 1:1","Exodus 20:11","The command to rest one day each week looks back to God's work of creation. Exodus counts six days of making the world and a seventh day of rest.","related"],
+ ["Genesis 1:1","Job 38:4","Genesis tells readers who made the earth. In Job, God asks where Job was when its foundations were laid, reminding him how much happened before he was there.","related"],
+ ["Genesis 1:1","Acts 17:24","Paul tells the Athenians that the Maker of heaven and earth cannot be housed in a temple people have built. His argument begins with the opening claim of Genesis.","related"],
+ ["Genesis 1:1","Nehemiah 9:6","In prayer the people expand the opening words of Genesis into a list of the heavens, the earth, the seas and everything in them. They thank God for keeping it all alive.","related"],
+ ["Genesis 1:1","Psalms 33:6","Genesis names the Maker of the heavens. The psalm describes how he made them, picturing the whole host of heaven coming into being at his word.","related"],
+ ["Genesis 1:1","Proverbs 3:19","Genesis tells us who made the earth and the heavens. Proverbs draws attention to the wisdom God used as he laid out both.","related"],
 ];
 type ExplainedThread = {reference:string; context:string; kind:ThreadType};
 const explainedThreadIndex = new Map<string,Map<string,ExplainedThread>>();
@@ -3581,19 +3593,67 @@ for(const [a,b,context,kind] of definedThreads){
   entries.set(destination,{reference:destination,context,kind:reviewedThreadIndex.get(source)?.get(destination) && (kind==='prophecy'||kind==='fulfillment') ? reviewedThreadIndex.get(source)!.get(destination)! : kind});
  }
 }
-export function VerseThreads({reference, onNavigate}: {reference:string; links:LinkRow[]|undefined; onNavigate?:Navigate}) {
- const key=threadKey(reference);
- // Only display passage pairs with a specific, nonempty explanation.
- // Classified and raw cross-references remain internal research candidates.
- const explained=[...(explainedThreadIndex.get(key)?.values()??[])].filter(row=>row.context.trim().length>0).slice(0,100);
- const count=explained.length;
- if(!count)return null;
- return <details className="group my-1 rounded-xl border border-border bg-surface/80">
- <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold text-brass [&::-webkit-details-marker]:hidden"><GitBranch size={16}/> Threads <span>{count}</span><ChevronDown size={14} className="ml-auto transition-transform group-open:rotate-180"/></summary>
- <div className="space-y-3 border-t border-border p-3">
- {explained.map(row=><div key={row.reference} className="space-y-1"><p className="text-sm leading-relaxed text-ink">{row.context}</p><PassageLink reference={row.reference} kind={row.kind} onNavigate={onNavigate}/></div>)}
- </div>
- </details>;
+type ThreadEntry = { reference: string; end?: string; kind?: ThreadType; context?: string };
+
+function collectThreads(key: string, links: LinkRow[] = []): ThreadEntry[] {
+  const entries: ThreadEntry[] = [];
+  const seen = new Set<string>([key]);
+  const explained = explainedThreadIndex.get(key);
+  const reviewed = reviewedThreadIndex.get(key);
+  for (const row of explained?.values() ?? []) {
+    if (!row.context.trim()) continue;
+    entries.push(row);
+    seen.add(row.reference);
+  }
+
+  // The chapter index is already ranked. Keep distinct ranges and prefer written notes.
+  for (const [start, last] of links) {
+    const reference = canonicalBibleVerseReference(start);
+    const end = last ? canonicalBibleVerseReference(last) : undefined;
+    if (!reference || reference === key || (last && !end)) continue;
+    const range = end && end !== reference ? end : undefined;
+    const id = range ? reference + '–' + range : reference;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    entries.push({ reference, end: range, kind: range ? undefined : reviewed?.get(reference) });
+  }
+  return entries;
+}
+
+export function VerseThreads({reference, links, onNavigate}: {
+  reference: string;
+  links: LinkRow[] | undefined;
+  onNavigate?: Navigate;
+}) {
+  const key = threadKey(reference);
+  const entries = useMemo(() => collectThreads(key, links), [key, links]);
+  const [open, setOpen] = useState(false);
+  const [limit, setLimit] = useState(10);
+  if (!entries.length) return null;
+  const firstIndexed = entries.findIndex(row => !row.context);
+  return <details className="group my-1 rounded-xl border border-border bg-surface/80"
+    onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold text-brass [&::-webkit-details-marker]:hidden">
+      <GitBranch size={16}/> Threads <span>{entries.length}</span>
+      <ChevronDown size={14} className="ml-auto transition-transform group-open:rotate-180"/>
+    </summary>
+    {open && <div className="space-y-3 border-t border-border p-3">
+      {entries.slice(0, limit).map((row, index) =>
+        <div key={row.reference + (row.end || '')} className="space-y-1">
+          {index === firstIndexed && <p className="pb-1 text-xs font-semibold text-muted">
+            Cross-references · <a className="underline" href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">OpenBible.info</a>
+            {' · '}<a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+          </p>}
+          {row.context && <p className="text-sm leading-relaxed text-ink">{row.context}</p>}
+          <PassageLink reference={row.reference} end={row.end} kind={row.kind} onNavigate={onNavigate}/>
+        </div>
+      )}
+      {limit < entries.length && <button type="button" className="w-full rounded-lg border border-border px-3 py-2 text-sm font-semibold text-brass"
+        onClick={() => setLimit(current => current + 10)}>
+        Show {Math.min(10, entries.length - limit)} more
+      </button>}
+    </div>}
+  </details>;
 }
 
 type ContextEntry={summary:string; links:string[]};
