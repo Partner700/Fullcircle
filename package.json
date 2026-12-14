@@ -27,7 +27,8 @@
     "test:arena-forfeit": "node scripts/arena-forfeit-score.integration.mjs",
     "test:profile-photos": "node scripts/profile-photo-storage.integration.mjs && node scripts/profile-alarm-uploads.test.cjs",
     "test:share-links": "node --experimental-strip-types scripts/share-destination.test.ts",
-    "test:valediction": "node scripts/valediction-eligibility.integration.mjs && node scripts/valediction-drafts.integration.mjs && node scripts/valediction.integration.mjs"
+    "test:valediction": "node scripts/valediction-eligibility.integration.mjs && node scripts/valediction-drafts.integration.mjs && node scripts/valediction.integration.mjs",
+    "check:stability": "npm run typecheck && npm run test:journey && npm run test:auth && npm run test:mobile && npm run test:bandwidth && npm run test:connections && npm run test:arena-relics"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
