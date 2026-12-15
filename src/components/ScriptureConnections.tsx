@@ -43,6 +43,7 @@ export function useScriptureThreads(references: string[]) {
   };
 }
 export const THREAD_TYPES = {
+ creation: ['Creation','#0EA5E9'], praise: ['Praise and thanksgiving','#D946EF'],
  prophecy: ['Prophecy','#A855F7'], fulfillment: ['Prophetic fulfilment','#22C55E'],
  history: ['Historical continuity','#3B82F6'], kingdom: ['Kingdom principle','#EAB308'],
  strategy: ['Conflict and strategy','#EF4444'], symbol: ['Types and symbols','#F97316'],
@@ -122,7 +123,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Revelation 20:12","Daniel 7:10","parallel","parallel"],
  ["Revelation 20:15","Daniel 12:1","related","related"],
  ["Revelation 21:1","Isaiah 65:17","parallel","parallel"],
- ["Revelation 21:4","Isaiah 25:8","parallel","parallel"],
+ ["Isaiah 25:8","Revelation 21:4","parallel","parallel"],
  ["Ezekiel 48:31","Revelation 21:12","symbol","symbol"],
  ["Revelation 21:23","Isaiah 60:19","parallel","parallel"],
  ["Revelation 22:1","Ezekiel 47:1","related","related"],
@@ -1262,11 +1263,11 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Nehemiah 10:39","Nehemiah 13:11","covenant","covenant"],
  ["Nehemiah 12:44","Nehemiah 13:12","history","history"],
  ["Ezra 1:1","2 Chronicles 36:22","parallel","parallel"],
- ["Ezra 1:2","Isaiah 44:28","fulfillment","prophecy"],
+ ["Ezra 1:2","Isaiah 44:28","prophecy","fulfillment"],
  ["Ezra 3:4","Numbers 29:12","law","law"],
  ["Ezra 5:1","Haggai 1:1","history","history"],
  ["Ezra 5:2","Haggai 1:14","parallel","parallel"],
- ["Ezra 6:14","Zechariah 4:9","fulfillment","prophecy"],
+ ["Ezra 6:14","Zechariah 4:9","prophecy","fulfillment"],
  ["Ezra 7:10","Deuteronomy 6:7","law","law"],
  ["Ezra 9:7","2 Chronicles 36:17","history","history"],
  ["2 Chronicles 1:10","1 Kings 3:9","parallel","parallel"],
@@ -1279,7 +1280,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["2 Chronicles 30:2","Numbers 9:11","law","law"],
  ["2 Chronicles 32:20","Isaiah 37:15","parallel","parallel"],
  ["2 Chronicles 34:15","2 Kings 22:8","parallel","parallel"],
- ["2 Chronicles 36:21","Jeremiah 25:11","fulfillment","prophecy"],
+ ["2 Chronicles 36:21","Jeremiah 25:11","prophecy","fulfillment"],
  ["2 Chronicles 36:23","Ezra 1:2","parallel","parallel"],
  ["1 Chronicles 1:43","Genesis 36:31","parallel","parallel"],
  ["1 Chronicles 5:1","Genesis 49:4","history","history"],
@@ -1298,7 +1299,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["1 Kings 19:19","2 Kings 2:9","history","history"],
  ["2 Kings 2:9","Deuteronomy 21:17","symbol","symbol"],
  ["2 Kings 5:14","Luke 4:27","history","history"],
- ["2 Kings 9:26","1 Kings 21:19","fulfillment","prophecy"],
+ ["2 Kings 9:26","1 Kings 21:19","prophecy","fulfillment"],
  ["2 Kings 10:29","1 Kings 12:28","history","history"],
  ["2 Kings 11:17","2 Chronicles 23:16","parallel","parallel"],
  ["2 Kings 12:10","2 Chronicles 24:11","parallel","parallel"],
@@ -1309,7 +1310,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["2 Kings 21:1","2 Chronicles 33:1","parallel","parallel"],
  ["2 Kings 23:21","2 Chronicles 35:1","parallel","parallel"],
  ["1 Kings 2:3","Deuteronomy 17:19","law","law"],
- ["1 Kings 5:5","2 Samuel 7:13","fulfillment","prophecy"],
+ ["1 Kings 5:5","2 Samuel 7:13","prophecy","fulfillment"],
  ["1 Kings 10:26","Deuteronomy 17:16","law","law"],
  ["1 Kings 11:4","Deuteronomy 17:17","law","law"],
  ["1 Kings 11:31","1 Kings 12:20","fulfillment","prophecy"],
@@ -2634,7 +2635,7 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ['Genesis 2:24','Matthew 19:5','Jesus quotes the creation account when explaining marriage.','quotation'],
  ['Genesis 15:6','Romans 4:3','Paul quotes Abraham being counted righteous through faith.','quotation'],
  ['Genesis 22:18','Galatians 3:16','Paul discusses the promise to Abraham and his offspring in relation to Christ.','covenant'],
- ['Exodus 12:46','John 19:36','John connects the unbroken bones of Jesus with the scriptural requirement that no bone be broken.','fulfillment'],
+ ['Exodus 12:46','John 19:36','John connects the unbroken bones of Jesus with the rule for the Passover lamb.','symbol'],
  ['Numbers 21:9','John 3:14','Jesus explicitly compares the lifting up of the bronze serpent with the lifting up of the Son of Man.','symbol'],
  ['Judges 7:24','Judges 8:1','Ephraim was summoned during the pursuit; its subsequent complaint concerns not being called at the outset.','history'],
  ['Judges 8:1','Judges 12:1','Ephraim raises a similar complaint against Gideon and Jephthah, whose responses differ.','parallel'],
@@ -3569,18 +3570,67 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ["Jonah 1:12","Jonah 1:15","Jonah tells the sailors the sea will grow calm if they throw him overboard. When they finally do, the raging sea grows still.","history"],
  ["Jonah 3:9","Jonah 3:10","Nineveh's king hopes God will see the people turn from violence and spare them. The narrator says God saw their change and spared the city.","history"],
  ["Jonah 4:6","Jonah 4:10","Jonah is delighted when a plant shades him. God later draws attention to Jonah's concern for that plant, which grew without his labor.","history"],
- ["Genesis 1:1","Hebrews 11:3","Genesis opens with God creating the heavens and the earth. Hebrews asks how we know this and points to faith in God's word.","related"],
- ["Genesis 1:1","Isaiah 45:18","Genesis names the Creator of heaven and earth. Isaiah adds why God shaped the earth so carefully. He made it for people to live on.","related"],
- ["Genesis 1:1","Revelation 4:11","Genesis describes what God made. In Revelation the worshippers give that same act of creation as their reason for honoring him.","related"],
- ["Genesis 1:1","Hebrews 1:10","Genesis puts the creation of heaven and earth at the beginning. Hebrews uses the picture of laying a foundation to describe that beginning.","related"],
- ["Genesis 1:1","Colossians 1:16","Genesis names heaven and earth. Paul includes everything in both places, even the powers we cannot see, and says all were created through Christ and for him.","related"],
- ["Genesis 1:1","Isaiah 42:5","Isaiah starts with the heavens and the earth just as Genesis does, then brings creation close to home. The same God gives breath to the people walking on the earth.","related"],
- ["Genesis 1:1","Exodus 20:11","The command to rest one day each week looks back to God's work of creation. Exodus counts six days of making the world and a seventh day of rest.","related"],
- ["Genesis 1:1","Job 38:4","Genesis tells readers who made the earth. In Job, God asks where Job was when its foundations were laid, reminding him how much happened before he was there.","related"],
- ["Genesis 1:1","Acts 17:24","Paul tells the Athenians that the Maker of heaven and earth cannot be housed in a temple people have built. His argument begins with the opening claim of Genesis.","related"],
- ["Genesis 1:1","Nehemiah 9:6","In prayer the people expand the opening words of Genesis into a list of the heavens, the earth, the seas and everything in them. They thank God for keeping it all alive.","related"],
- ["Genesis 1:1","Psalms 33:6","Genesis names the Maker of the heavens. The psalm describes how he made them, picturing the whole host of heaven coming into being at his word.","related"],
- ["Genesis 1:1","Proverbs 3:19","Genesis tells us who made the earth and the heavens. Proverbs draws attention to the wisdom God used as he laid out both.","related"],
+ ["Genesis 1:1","Hebrews 11:3","Genesis opens with God creating the heavens and the earth. Hebrews asks how we know this and points to faith in God's word.","creation"],
+ ["Genesis 1:1","Isaiah 45:18","Genesis names the Creator of heaven and earth. Isaiah adds why God shaped the earth so carefully. He made it for people to live on.","creation"],
+ ["Genesis 1:1","Revelation 4:11","Genesis describes what God made. In Revelation the worshippers give that same act of creation as their reason for honoring him.","creation"],
+ ["Genesis 1:1","Hebrews 1:10","Genesis puts the creation of heaven and earth at the beginning. Hebrews uses the picture of laying a foundation to describe that beginning.","creation"],
+ ["Genesis 1:1","Colossians 1:16","Genesis names heaven and earth. Paul includes everything in both places, even the powers we cannot see, and says all were created through Christ and for him.","creation"],
+ ["Genesis 1:1","Isaiah 42:5","Isaiah starts with the heavens and the earth just as Genesis does, then brings creation close to home. The same God gives breath to the people walking on the earth.","creation"],
+ ["Genesis 1:1","Exodus 20:11","The command to rest one day each week looks back to God's work of creation. Exodus counts six days of making the world and a seventh day of rest.","creation"],
+ ["Genesis 1:1","Job 38:4","Genesis tells readers who made the earth. In Job, God asks where Job was when its foundations were laid, reminding him how much happened before he was there.","creation"],
+ ["Genesis 1:1","Acts 17:24","Paul tells the Athenians that the Maker of heaven and earth cannot be housed in a temple people have built. His argument begins with the opening claim of Genesis.","creation"],
+ ["Genesis 1:1","Nehemiah 9:6","In prayer the people expand the opening words of Genesis into a list of the heavens, the earth, the seas and everything in them. They thank God for keeping it all alive.","creation"],
+ ["Genesis 1:1","Psalms 33:6","Genesis names the Maker of the heavens. The psalm describes how he made them, picturing the whole host of heaven coming into being at his word.","creation"],
+ ["Genesis 1:1","Proverbs 3:19","Genesis tells us who made the earth and the heavens. Proverbs draws attention to the wisdom God used as he laid out both.","creation"],
+ ["Exodus 17:12","Ecclesiastes 4:9","Moses grows tired, so Aaron and Hur hold up his hands. Their help shows why Ecclesiastes says two people can accomplish more together.","strategy"],
+ ["Numbers 13:17","Joshua 2:1","Moses sends men to examine Canaan. Years later Joshua sends two men to look closely at Jericho, the city ahead of Israel.","strategy"],
+ ["Joshua 9:14","Proverbs 15:22","Israel's leaders examine the visitors' supplies but leave God out of their decision. Proverbs explains why plans suffer when people skip counsel.","strategy"],
+ ["Judges 7:2","1 Samuel 14:6","God reduces Gideon's army so Israel cannot take credit for the victory. Jonathan expresses the same confidence when he says the Lord can save through many or through few.","strategy"],
+ ["1 Samuel 17:47","Zechariah 4:6","David tells the crowd that the battle belongs to the Lord. Zechariah tells Zerubbabel that the work depends on God's Spirit even when human strength falls short.","strategy"],
+ ["1 Peter 5:8","1 Thessalonians 5:6","Peter pictures danger as a prowling lion. Paul pictures people asleep when they should be awake. Both images call believers to stay alert.","strategy"],
+ ["Revelation 6:10","Romans 12:19","The slain witnesses ask God to judge those who shed their blood. Paul explains why believers can leave judgment in God's hands.","kingdom"],
+ ["Jude 1:3","Philippians 1:27","Jude urges believers to defend the faith entrusted to them. Paul describes how to do it together, standing firm with one purpose.","kingdom"],
+ ["Jude 1:20","Ephesians 6:18","Jude connects growing in faith with praying in the Holy Spirit. Paul adds whom to remember in those prayers, including all God's people.","kingdom"],
+ ["Jude 1:22","Galatians 6:1","Jude calls for mercy toward those who are struggling. Paul shows how that mercy can sound when correcting someone, with gentleness and humility.","kingdom"],
+ ["Matthew 5:44","Romans 12:20","Jesus tells his followers to love their enemies. Paul gives a practical example. If an enemy is hungry, give that person food.","kingdom"],
+ ["Matthew 6:21","Luke 12:33","Jesus says our hearts follow our treasure. Luke records a concrete way to store treasure in heaven by giving to people in need.","kingdom"],
+ ["Ezekiel 9:4","Revelation 7:3","In Ezekiel a mark identifies people who grieve over Jerusalem's evil. In Revelation a seal on the forehead identifies God's servants before judgment.","symbol"],
+ ["Ezekiel 48:31","Revelation 21:12","Ezekiel describes city gates named after Israel's tribes. John sees those tribal names again on the twelve gates of the new Jerusalem.","symbol"],
+ ["Hebrews 6:19","Hebrews 10:19","Hope reaches behind the sanctuary curtain like an anchor. Later the writer explains why believers can enter the holy place with confidence through Jesus.","symbol"],
+ ["Titus 2:14","Exodus 19:5","At Sinai God calls Israel his treasured possession. Titus uses the language of belonging to describe the people Christ gave himself to redeem.","covenant"],
+ ["Ephesians 3:6","Romans 8:17","Romans describes God's children as heirs with Christ. Ephesians makes clear that Gentile believers share that inheritance too.","covenant"],
+ ["Galatians 3:29","Romans 4:13","Romans identifies the promise made to Abraham and his descendants. Galatians explains why people who belong to Christ can call themselves heirs of that promise.","covenant"],
+ ["2 Corinthians 3:3","Jeremiah 31:33","Jeremiah says God will write his law on people's hearts. Paul describes the Corinthian believers as a letter written by God's Spirit on human hearts.","covenant"],
+ ["Luke 1:32","2 Samuel 7:12","God promises David that a descendant will reign after him. Gabriel tells Mary that her son will receive David's throne.","covenant"],
+ ["James 5:4","Deuteronomy 24:15","Deuteronomy requires payment before sunset because a poor worker depends on it. James says God hears the cries of harvesters whose employers kept their wages.","law"],
+ ["1 Timothy 5:19","Deuteronomy 19:15","Deuteronomy requires more than one witness to establish a charge. Paul applies that safeguard when someone accuses a church elder.","law"],
+ ["John 7:51","Deuteronomy 1:16","Moses instructs judges to hear both sides fairly. Nicodemus asks whether the leaders can judge Jesus before hearing him.","law"],
+ ["Judges 5:1","Judges 4:6","Deborah and Barak sing together after the victory. The previous chapter shows how their work together began when Deborah summoned Barak.","history"],
+ ["Judges 5:20","Judges 4:15","The song pictures stars fighting against Sisera. The earlier account tells how the Lord threw Sisera's forces into confusion.","history"],
+ ["Judges 5:21","Judges 4:13","Sisera gathers his chariots at the Kishon River. Deborah's song remembers that same river sweeping the enemy away.","history"],
+ ["Judges 5:24","Judges 4:18","The song singles out Jael for praise. The earlier account introduces her part in the story when she welcomes Sisera into her tent.","history"],
+ ["Judges 5:25","Judges 4:19","Sisera asks for water and Jael gives him milk. The song adds a vivid detail about the fine bowl she used.","history"],
+ ["Judges 5:31","Judges 4:24","The end of the battle account records Jabin's defeat. The closing line of the song tells how long the land enjoyed peace afterward.","history"],
+ ["Psalms 22:1","Mark 15:34","Mark preserves Jesus' cry from the cross and translates it. The words are the opening question of Psalm 22.","quotation"],
+ ["Malachi 4:6","Luke 1:17","Malachi speaks of hearts turning between parents and children. Gabriel repeats that family language when telling Zechariah what John will do.","fulfillment"],
+ ["Zechariah 9:9","John 12:15","Zechariah describes Zion's king arriving on a donkey. John quotes that image as Jesus enters Jerusalem.","fulfillment"],
+ ["Isaiah 35:5","Matthew 11:5","Isaiah pictures blind eyes opening and deaf ears hearing. Jesus tells John's messengers to report those very changes to him.","fulfillment"],
+ ["Isaiah 44:28","Ezra 1:1","Isaiah names Cyrus in connection with rebuilding Jerusalem. Ezra describes the Lord moving that king to issue a public decree.","fulfillment"],
+ ["Joel 2:29","Acts 2:18","Joel includes both male and female servants in the promise of the Spirit. Peter repeats that detail when explaining Pentecost.","fulfillment"],
+ ["Judges 5:1","Exodus 15:1","After crossing the sea, Moses and Israel sing about the Lord's victory. Deborah and Barak also turn a victory into a song the people can remember.","praise"],
+ ["Judges 5:1","Psalms 28:7","The psalmist says that help from God has turned his trust into a song of thanks. Deborah and Barak sing after seeing that help in battle.","praise"],
+ ["Judges 5:1","Psalms 32:7","The psalmist describes being surrounded by songs of deliverance. Judges gives an example of such a song and names the two people who sing it.","praise"],
+ ["Judges 5:1","2 Samuel 22:1","David sings after the Lord rescues him from his enemies. The opening of Deborah's song also tells us who sang and when the song began.","praise"],
+ ["Judges 5:1","1 Samuel 2:1","Hannah celebrates God's deliverance in a prayer of joy. Deborah celebrates with Barak in song. Both women speak publicly of what God has done.","praise"],
+ ["Judges 5:1","Exodus 15:21","Miriam leads a refrain celebrating the Lord's victory at the sea. Deborah also helps lead Israel's response in song after a victory.","praise"],
+ ["Judges 5:1","Numbers 21:17","Israel sings when the people come to a well. Judges records another moment when the community's story is preserved in song, this time after battle.","praise"],
+ ["Judges 5:1","2 Chronicles 20:21","Deborah and Barak sing after victory. Jehoshaphat sends singers ahead of the army, thanking God while the outcome is still unseen.","praise"],
+ ["Judges 5:1","Luke 1:46","Mary begins her praise by declaring the Lord's greatness. Deborah's song also gives a woman a leading voice in telling what God has done.","praise"],
+ ["Judges 5:1","Luke 19:37","The disciples praise God aloud for the mighty works they have seen. Deborah and Barak also respond to a public act of deliverance with public praise.","praise"],
+ ["Judges 5:1","Isaiah 26:1","Deborah and Barak sing on the day of Israel's victory. Isaiah looks ahead to a day when Judah will sing about the safety God provides.","praise"],
+ ["Judges 5:1","Revelation 15:3","Deborah and Barak sing after deliverance from Sisera. In Revelation the victors sing the song of Moses and the Lamb, praising God's works and ways.","praise"],
+ ["Genesis 1:1","Psalms 124:8","Genesis introduces God as the Maker of heaven and earth. The psalm ends by naming that same Maker as the one Israel can call on for help.","creation"],
+ ["Genesis 1:1","Jeremiah 32:17","Jeremiah remembers that God made heaven and earth when he begins his prayer. That is why he can say that nothing is too hard for God.","creation"],
 ];
 type ExplainedThread = {reference:string; context:string; kind:ThreadType};
 const explainedThreadIndex = new Map<string,Map<string,ExplainedThread>>();
@@ -3590,23 +3640,45 @@ for(const [a,b,context,kind] of definedThreads){
   if(source===destination || !parseBibleReadingReference(destination)?.verse)continue;
   let entries=explainedThreadIndex.get(source);
   if(!entries){entries=new Map();explainedThreadIndex.set(source,entries);}
-  entries.set(destination,{reference:destination,context,kind:reviewedThreadIndex.get(source)?.get(destination) && (kind==='prophecy'||kind==='fulfillment') ? reviewedThreadIndex.get(source)!.get(destination)! : kind});
+  const destinationKind = kind === 'fulfillment' && from === b ? 'prophecy' : kind;
+  entries.set(destination, { reference: destination, context, kind: destinationKind });
+
  }
 }
+const threadDefinitions: Record<ThreadType, string> = {
+  creation: "These passages describe God's work in making or sustaining the world.",
+  praise: "The passages show people praising God for who he is or what he has done.",
+  prophecy: "The linked passage gives the earlier prophetic message.",
+  fulfillment: "The linked passage shows how the earlier message came to pass.",
+  history: "These passages trace people, places or events through different moments in the story.",
+  kingdom: "One passage teaches a principle of life under God's rule. The other shows or develops it.",
+  strategy: "Compare how people respond to danger, opposition or a difficult decision.",
+  symbol: "An image, object or earlier pattern helps explain the other passage.",
+  parallel: "Two accounts describe the same event or teaching, often with different details.",
+  covenant: "The passages connect a promise with the people, obligations or inheritance it concerns.",
+  law: "A command or instruction is repeated, explained or put into practice.",
+  quotation: "One writer directly uses words from the other passage.",
+  related: "The passages share a subject or idea.",
+};
+
 type ThreadEntry = { reference: string; end?: string; kind?: ThreadType; context?: string };
 
 function collectThreads(key: string, links: LinkRow[] = []): ThreadEntry[] {
   const entries: ThreadEntry[] = [];
   const seen = new Set<string>([key]);
-  const explained = explainedThreadIndex.get(key);
-  const reviewed = reviewedThreadIndex.get(key);
-  for (const row of explained?.values() ?? []) {
+  for (const row of explainedThreadIndex.get(key)?.values() ?? []) {
     if (!row.context.trim()) continue;
     entries.push(row);
     seen.add(row.reference);
   }
 
-  // The chapter index is already ranked. Keep distinct ranges and prefer written notes.
+  // Reviewed pairs can be absent from the external index or appear only inside a range.
+  for (const [reference, kind] of reviewedThreadIndex.get(key) ?? []) {
+    if (seen.has(reference)) continue;
+    entries.push({ reference, kind });
+    seen.add(reference);
+  }
+
   for (const [start, last] of links) {
     const reference = canonicalBibleVerseReference(start);
     const end = last ? canonicalBibleVerseReference(last) : undefined;
@@ -3615,9 +3687,65 @@ function collectThreads(key: string, links: LinkRow[] = []): ThreadEntry[] {
     const id = range ? reference + '–' + range : reference;
     if (seen.has(id)) continue;
     seen.add(id);
-    entries.push({ reference, end: range, kind: range ? undefined : reviewed?.get(reference) });
+    entries.push({ reference, end: range });
   }
   return entries;
+}
+
+type ThreadFilter = ThreadType | 'all' | 'unclassified';
+
+function ThreadList({ entries, onNavigate }: { entries: ThreadEntry[]; onNavigate?: Navigate }) {
+  const [filter, setFilter] = useState<ThreadFilter>('all');
+  const [limit, setLimit] = useState(10);
+  const counts = new Map<ThreadFilter, number>([['all', entries.length]]);
+  for (const row of entries) {
+    const type = row.kind ?? 'unclassified';
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  const visible = filter === 'all' ? entries : entries.filter(row => (row.kind ?? 'unclassified') === filter);
+  const firstIndexed = visible.findIndex(row => !row.kind);
+  return <div className="space-y-3 border-t border-border p-3">
+    <details>
+      <summary className="cursor-pointer text-xs font-semibold text-ink">What do the Thread colors mean?</summary>
+      <dl className="mt-2 space-y-2 text-sm text-ink">
+        {(Object.keys(THREAD_TYPES) as ThreadType[]).map(type =>
+          <div key={type} className="border-l-4 pl-2" style={{borderColor: THREAD_TYPES[type][1]}}>
+            <dt className="font-bold">{THREAD_TYPES[type][0]}</dt>
+            <dd>{threadDefinitions[type]}</dd>
+          </div>
+        )}
+      </dl>
+    </details>
+    {counts.size > 2 && <div className="flex flex-wrap gap-2" role="group" aria-label="Filter Threads">
+      {Array.from(counts, ([type, count]) => {
+        const [label, color] = type === 'all' ? ['All', 'currentColor']
+          : type === 'unclassified' ? ['Unclassified', '#94A3B8'] : THREAD_TYPES[type];
+        return <button key={type} type="button" aria-pressed={filter === type}
+          className="rounded-full border px-3 py-1.5 text-xs font-semibold text-ink aria-pressed:ring-2 aria-pressed:ring-brass"
+          style={{borderColor: color}} onClick={() => { setFilter(type); setLimit(10); }}>
+          {label} ({count})
+        </button>;
+      })}
+    </div>}
+    {visible.slice(0, limit).map((row, index) =>
+      <div key={row.reference + (row.end || '')} className="space-y-1">
+        {index === firstIndexed && <p className="pb-1 text-xs font-semibold text-muted">
+          Unclassified cross-references · <a className="underline" href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">OpenBible.info</a>
+          {' · '}<a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+        </p>}
+        <div className={row.kind ? 'space-y-1 border-l-4 pl-2' : undefined}
+          style={row.kind ? {borderColor: THREAD_TYPES[row.kind][1]} : undefined}>
+          {row.kind && <div className="text-xs font-bold text-ink">{THREAD_TYPES[row.kind][0]}</div>}
+          {row.kind && <p className="text-sm leading-relaxed text-ink">{row.context || threadDefinitions[row.kind]}</p>}
+          <PassageLink reference={row.reference} end={row.end} onNavigate={onNavigate}/>
+        </div>
+      </div>
+    )}
+    {limit < visible.length && <button type="button" className="w-full rounded-lg border border-border px-3 py-2 text-sm font-semibold text-brass"
+      onClick={() => setLimit(current => current + 10)}>
+      Show {Math.min(10, visible.length - limit)} more
+    </button>}
+  </div>;
 }
 
 export function VerseThreads({reference, links, onNavigate}: {
@@ -3628,31 +3756,17 @@ export function VerseThreads({reference, links, onNavigate}: {
   const key = threadKey(reference);
   const entries = useMemo(() => collectThreads(key, links), [key, links]);
   const [open, setOpen] = useState(false);
-  const [limit, setLimit] = useState(10);
   if (!entries.length) return null;
-  const firstIndexed = entries.findIndex(row => !row.context);
+  const kinds = [...new Set(entries.flatMap(row => row.kind ? [row.kind] : []))];
   return <details className="group my-1 rounded-xl border border-border bg-surface/80"
     onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold text-brass [&::-webkit-details-marker]:hidden">
+    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 text-xs font-bold text-brass [&::-webkit-details-marker]:hidden">
       <GitBranch size={16}/> Threads <span>{entries.length}</span>
+      {kinds.map(type => <span key={type} title={THREAD_TYPES[type][0]} aria-label={THREAD_TYPES[type][0]}
+        className="h-2.5 w-2.5 rounded-full" style={{backgroundColor: THREAD_TYPES[type][1]}}/>)}
       <ChevronDown size={14} className="ml-auto transition-transform group-open:rotate-180"/>
     </summary>
-    {open && <div className="space-y-3 border-t border-border p-3">
-      {entries.slice(0, limit).map((row, index) =>
-        <div key={row.reference + (row.end || '')} className="space-y-1">
-          {index === firstIndexed && <p className="pb-1 text-xs font-semibold text-muted">
-            Cross-references · <a className="underline" href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">OpenBible.info</a>
-            {' · '}<a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
-          </p>}
-          {row.context && <p className="text-sm leading-relaxed text-ink">{row.context}</p>}
-          <PassageLink reference={row.reference} end={row.end} kind={row.kind} onNavigate={onNavigate}/>
-        </div>
-      )}
-      {limit < entries.length && <button type="button" className="w-full rounded-lg border border-border px-3 py-2 text-sm font-semibold text-brass"
-        onClick={() => setLimit(current => current + 10)}>
-        Show {Math.min(10, entries.length - limit)} more
-      </button>}
-    </div>}
+    {open && <ThreadList key={key} entries={entries} onNavigate={onNavigate}/>}
   </details>;
 }
 
