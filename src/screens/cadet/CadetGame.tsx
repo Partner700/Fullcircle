@@ -933,30 +933,23 @@ function GamePlay({ level, mode, narrative, userId, denariiBalance, onExit, onCo
         <h3 className="font-display font-medium text-ink text-lg mb-4">{q.question}</h3>
 
         {/* Scriptorium / First Letter */}
-        {q.type === 'scriptorium' && q.blanked_text && (
+        {q.type === 'scriptorium' && (
           <div className="mb-4">
             <div className="p-4 rounded-lg bg-surface-2 font-serif text-ink text-center text-lg tracking-wider mb-3 border border-border">
               {q.blanked_text}
             </div>
             {!showFeedback ? (
-              <div>
-                <input
-                  className="input-field font-serif"
-                  placeholder="Type the full verse…"
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      const val = (e.target as HTMLInputElement).value.trim();
-                      if (val) handleAnswer(val);
-                    }
-                  }}
-                />
-                <button className="btn-primary mt-2 w-full" onClick={() => {
-                  const el = document.querySelector('input[type="text"]') as HTMLInputElement;
-                  const val = el?.value?.trim();
-                  if (val) handleAnswer(val);
-                }} disabled={submittingAnswer}>Submit Answer</button>
-              </div>
+              <form key={q.id} onSubmit={(event) => {
+                event.preventDefault();
+                const input = event.currentTarget.elements.namedItem('answer') as HTMLInputElement;
+                const answer = input.value.trim();
+                if (answer) void handleAnswer(answer);
+                else input.focus();
+              }}>
+                <input name="answer" type="text" required pattern=".*\S.*" className="input-field font-serif"
+                  placeholder="Type the full verse…" autoFocus />
+                <button type="submit" className="btn-primary mt-2 w-full" disabled={submittingAnswer}>Submit Answer</button>
+              </form>
             ) : (
               <div className="p-3 rounded-lg bg-surface-2 font-serif text-ink text-center border border-border">
                 {q.correct_answer}
@@ -974,24 +967,17 @@ function GamePlay({ level, mode, narrative, userId, denariiBalance, onExit, onCo
               </div>
             )}
             {!showFeedback ? (
-              <div>
-                <input
-                  className="input-field font-serif"
-                  placeholder="Type the exact answer..."
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      const val = (e.target as HTMLInputElement).value.trim();
-                      if (val) handleAnswer(val);
-                    }
-                  }}
-                />
-                <button className="btn-primary mt-2 w-full" onClick={() => {
-                  const el = document.querySelector('input[type="text"]') as HTMLInputElement;
-                  const val = el?.value?.trim();
-                  if (val) handleAnswer(val);
-                }} disabled={submittingAnswer}>Submit Answer</button>
-              </div>
+              <form key={q.id} onSubmit={(event) => {
+                event.preventDefault();
+                const input = event.currentTarget.elements.namedItem('answer') as HTMLInputElement;
+                const answer = input.value.trim();
+                if (answer) void handleAnswer(answer);
+                else input.focus();
+              }}>
+                <input name="answer" type="text" required pattern=".*\S.*" className="input-field font-serif"
+                  placeholder="Type the exact answer..." autoFocus />
+                <button type="submit" className="btn-primary mt-2 w-full" disabled={submittingAnswer}>Submit Answer</button>
+              </form>
             ) : (
               <div className="p-3 rounded-lg bg-surface-2 font-serif text-ink text-center border border-border">
                 {q.correct_answer}
@@ -1002,7 +988,7 @@ function GamePlay({ level, mode, narrative, userId, denariiBalance, onExit, onCo
 
         {/* Cloze / Fill Blank — drag-and-drop word bank */}
         {q.type === 'cloze' && (
-          <FillBlankDragDrop
+          <FillBlankDragDrop key={q.id}
             blankedText={q.blanked_text || ''}
             blanks={q.blanks || []}
             wordBank={q.items || []}
@@ -1168,30 +1154,21 @@ function FillBlankDragDrop({ blankedText, blanks, wordBank, showFeedback, onAnsw
   onAnswer: (a: string) => void;
 }) {
   const [placed, setPlaced] = useState<Record<number, string>>({});
-  const [usedWords, setUsedWords] = useState<Set<string>>(new Set());
-
   const blankSlots = blanks.map((_, i) => i);
+  const isTaken = (word: string, index: number) =>
+    Object.values(placed).filter(value => value === word).length >
+    wordBank.slice(0, index).filter(value => value === word).length;
 
   const placeWord = (word: string, slot: number) => {
-    if (showFeedback) return;
-    if (usedWords.has(word)) return;
-    // Remove any word already in this slot
-    const existing = placed[slot];
-    if (existing) setUsedWords((prev) => { const n = new Set(prev); n.delete(existing); return n; });
-    setPlaced({ ...placed, [slot]: word });
-    setUsedWords((prev) => new Set(prev).add(word));
+    if (!showFeedback) setPlaced({ ...placed, [slot]: word });
   };
 
   const removeWord = (slot: number) => {
     if (showFeedback) return;
-    const word = placed[slot];
-    if (word) {
-      setUsedWords((prev) => { const n = new Set(prev); n.delete(word); return n; });
-      setPlaced((prev) => { const n = { ...prev }; delete n[slot]; return n; });
-    }
+    setPlaced(prev => { const next = {...prev}; delete next[slot]; return next; });
   };
 
-  const allFilled = blankSlots.every((s) => placed[s]);
+  const allFilled = blankSlots.length > 0 && blankSlots.every((s) => placed[s]);
 
   const renderBlankedText = () => {
     const parts = blankedText.split(/(___\d+___)/);
@@ -1235,7 +1212,7 @@ function FillBlankDragDrop({ blankedText, blanks, wordBank, showFeedback, onAnsw
       {/* Word bank */}
       <div className="flex flex-wrap gap-2">
         {wordBank.map((word, i) => {
-          const isUsed = usedWords.has(word);
+          const isUsed = isTaken(word, i);
           return (
             <button
               key={i}
@@ -1281,9 +1258,9 @@ function FillBlankDragDrop({ blankedText, blanks, wordBank, showFeedback, onAnsw
 function OrderSequenceQuestion({ items, correctOrder, showFeedback, onAnswer }: {
   items: string[]; correctOrder: string[]; showFeedback: boolean; onAnswer: (a: string) => void;
 }) {
-  const [order, setOrder] = useState<string[]>([]);
+  const [order, setOrder] = useState<number[]>([]);
 
-  const toggle = (item: string) => {
+  const toggle = (item: number) => {
     if (showFeedback) return;
     if (order.includes(item)) setOrder(order.filter((x) => x !== item));
     else setOrder([...order, item]);
@@ -1293,28 +1270,28 @@ function OrderSequenceQuestion({ items, correctOrder, showFeedback, onAnswer }: 
     <div className="space-y-2">
       <p className="text-xs text-stone">Click words in the correct order to build the verse:</p>
       <div className="flex flex-wrap gap-2 mb-3">
-        {items.map((item) => {
-          const idx = order.indexOf(item);
-          const correctIdx = correctOrder.indexOf(item);
+        {items.map((item, index) => {
+          const idx = order.indexOf(index);
+          const correctIdx = idx >= 0 && correctOrder[idx] === item ? idx : -2;
           return (
-            <button key={item} onClick={() => toggle(item)} disabled={showFeedback}
+            <button key={index} onClick={() => toggle(index)} disabled={showFeedback}
               className={cn(
                 'px-3 py-2 rounded-lg border text-sm font-medium transition-all',
-                !showFeedback && order.includes(item) && 'border-gold bg-gold-soft text-ink',
-                !showFeedback && !order.includes(item) && 'border-border hover:border-gold text-ink',
+                !showFeedback && order.includes(index) && 'border-gold bg-gold-soft text-ink',
+                !showFeedback && !order.includes(index) && 'border-border hover:border-gold text-ink',
                 showFeedback && idx === correctIdx && 'border-sage bg-sage-soft text-sage',
-                showFeedback && idx !== correctIdx && order.includes(item) && 'border-coral bg-coral-soft text-coral',
-                showFeedback && !order.includes(item) && 'border-border opacity-50',
+                showFeedback && idx !== correctIdx && order.includes(index) && 'border-coral bg-coral-soft text-coral',
+                showFeedback && !order.includes(index) && 'border-border opacity-50',
               )}>
               <span>{item}</span>
-              {order.includes(item) && <span className="ml-1.5 font-bold text-gold">{idx + 1}</span>}
+              {order.includes(index) && <span className="ml-1.5 font-bold text-gold">{idx + 1}</span>}
             </button>
           );
         })}
       </div>
       {!showFeedback && (
         <button className="btn-primary w-full" disabled={order.length !== items.length}
-          onClick={() => onAnswer(order.join('|'))}>
+          onClick={() => onAnswer(order.map(index => items[index]).join('|'))}>
           Submit Verse
         </button>
       )}
