@@ -1,3 +1,4 @@
+import { TentInvitationGate } from './TentInvitationGate';
 import { interfaceLanguage } from './lib/regionalPreferences';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './context/AuthContext';
@@ -333,7 +334,8 @@ export default function App() {
     return <>{overlays}<ProfileOnboarding /></>;
   }
 
-  if (shareTarget) return <>{overlays}<Suspense fallback={<ScreenLoader />}><MemberShareDestination target={shareTarget} onHome={closeSharedDestination} /></Suspense></>;
+  const guard = (content: React.ReactElement) => role === 'sentry' || role === 'instructor' ? content : <TentInvitationGate key={session.user.id} signOut={signOut} fr={language === 'fr'}>{content}</TentInvitationGate>;
+  if (shareTarget) return guard(<>{overlays}<Suspense fallback={<ScreenLoader />}><MemberShareDestination target={shareTarget} onHome={closeSharedDestination} /></Suspense></>);
 
   const app = role === 'instructor'
     ? <InstructorApp />
@@ -341,5 +343,5 @@ export default function App() {
       ? <SentryApp />
       : <CadetApp />;
 
-  return <>{overlays}<Suspense fallback={<ScreenLoader />}>{app}</Suspense></>;
+  return guard(<>{overlays}<Suspense fallback={<ScreenLoader />}>{app}</Suspense></>);
 }
