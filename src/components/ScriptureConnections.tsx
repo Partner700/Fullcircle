@@ -1373,7 +1373,8 @@ function PassageLink({ reference, end, onNavigate, kind }: { reference: string; 
   if (!location) return null;
   const text = end ? reference + ' – ' + end : reference;
   return <button type="button" disabled={!onNavigate} onClick={() => onNavigate?.(location)} className="flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-sm font-semibold text-ink hover:border-brass/60">
-    <span className="min-w-0">{kind&&<span className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide" style={{color:THREAD_TYPES[kind][1]}}><span className="h-2 w-2 rounded-full" style={{backgroundColor:THREAD_TYPES[kind][1]}}/>{THREAD_TYPES[kind][0]}</span>}{text}</span><ArrowUpRight size={14} className="shrink-0 text-brass"/>
+    <span className="min-w-0" style={kind ? { color: THREAD_TYPES[kind][1] } : undefined}>{text}</span>
+    <ArrowUpRight size={14} className="shrink-0 text-brass" style={kind ? { color: THREAD_TYPES[kind][1] } : undefined}/>
   </button>;
 }
 type Exploration = { question: string; answer?: string; references: string[]; source?: string };
@@ -3645,23 +3646,7 @@ for(const [a,b,context,kind] of definedThreads){
 
  }
 }
-const threadDefinitions: Record<ThreadType, string> = {
-  creation: "These passages describe God's work in making or sustaining the world.",
-  praise: "The passages show people praising God for who he is or what he has done.",
-  prophecy: "The linked passage gives the earlier prophetic message.",
-  fulfillment: "The linked passage shows how the earlier message came to pass.",
-  history: "These passages trace people, places or events through different moments in the story.",
-  kingdom: "One passage teaches a principle of life under God's rule. The other shows or develops it.",
-  strategy: "Compare how people respond to danger, opposition or a difficult decision.",
-  symbol: "An image, object or earlier pattern helps explain the other passage.",
-  parallel: "Two accounts describe the same event or teaching, often with different details.",
-  covenant: "The passages connect a promise with the people, obligations or inheritance it concerns.",
-  law: "A command or instruction is repeated, explained or put into practice.",
-  quotation: "One writer directly uses words from the other passage.",
-  related: "The passages share a subject or idea.",
-};
-
-type ThreadEntry = { reference: string; end?: string; kind?: ThreadType; context?: string };
+type ThreadEntry = { reference: string; end?: string; kind: ThreadType };
 
 function collectThreads(key: string, links: LinkRow[] = []): ThreadEntry[] {
   const entries: ThreadEntry[] = [];
@@ -3687,64 +3672,47 @@ function collectThreads(key: string, links: LinkRow[] = []): ThreadEntry[] {
     const id = range ? reference + '–' + range : reference;
     if (seen.has(id)) continue;
     seen.add(id);
-    entries.push({ reference, end: range });
+    entries.push({ reference, end: range, kind: 'related' });
   }
   return entries;
 }
 
-type ThreadFilter = ThreadType | 'all' | 'unclassified';
-
-function ThreadList({ entries, onNavigate }: { entries: ThreadEntry[]; onNavigate?: Navigate }) {
-  const [filter, setFilter] = useState<ThreadFilter>('all');
+function ThreadGroup({kind, rows, onNavigate}: {
+  kind: ThreadType;
+  rows: ThreadEntry[];
+  onNavigate?: Navigate;
+}) {
   const [limit, setLimit] = useState(10);
-  const counts = new Map<ThreadFilter, number>([['all', entries.length]]);
-  for (const row of entries) {
-    const type = row.kind ?? 'unclassified';
-    counts.set(type, (counts.get(type) ?? 0) + 1);
-  }
-  const visible = filter === 'all' ? entries : entries.filter(row => (row.kind ?? 'unclassified') === filter);
-  const firstIndexed = visible.findIndex(row => !row.kind);
-  return <div className="space-y-3 border-t border-border p-3">
-    <details>
-      <summary className="cursor-pointer text-xs font-semibold text-ink">What do the Thread colors mean?</summary>
-      <dl className="mt-2 space-y-2 text-sm text-ink">
-        {(Object.keys(THREAD_TYPES) as ThreadType[]).map(type =>
-          <div key={type} className="border-l-4 pl-2" style={{borderColor: THREAD_TYPES[type][1]}}>
-            <dt className="font-bold">{THREAD_TYPES[type][0]}</dt>
-            <dd>{threadDefinitions[type]}</dd>
-          </div>
-        )}
-      </dl>
-    </details>
-    {counts.size > 2 && <div className="flex flex-wrap gap-2" role="group" aria-label="Filter Threads">
-      {Array.from(counts, ([type, count]) => {
-        const [label, color] = type === 'all' ? ['All', 'currentColor']
-          : type === 'unclassified' ? ['Unclassified', '#94A3B8'] : THREAD_TYPES[type];
-        return <button key={type} type="button" aria-pressed={filter === type}
-          className="rounded-full border px-3 py-1.5 text-xs font-semibold text-ink aria-pressed:ring-2 aria-pressed:ring-brass"
-          style={{borderColor: color}} onClick={() => { setFilter(type); setLimit(10); }}>
-          {label} ({count})
-        </button>;
-      })}
-    </div>}
-    {visible.slice(0, limit).map((row, index) =>
-      <div key={row.reference + (row.end || '')} className="space-y-1">
-        {index === firstIndexed && <p className="pb-1 text-xs font-semibold text-muted">
-          Unclassified cross-references · <a className="underline" href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">OpenBible.info</a>
-          {' · '}<a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
-        </p>}
-        <div className={row.kind ? 'space-y-1 border-l-4 pl-2' : undefined}
-          style={row.kind ? {borderColor: THREAD_TYPES[row.kind][1]} : undefined}>
-          {row.kind && <div className="text-xs font-bold text-ink">{THREAD_TYPES[row.kind][0]}</div>}
-          {row.kind && <p className="text-sm leading-relaxed text-ink">{row.context || threadDefinitions[row.kind]}</p>}
-          <PassageLink reference={row.reference} end={row.end} onNavigate={onNavigate}/>
-        </div>
-      </div>
+  const [label, color] = THREAD_TYPES[kind];
+  return <section aria-label={label} className="space-y-1.5">
+    <h4 className="text-xs font-bold" style={{color}}>{label} ({rows.length})</h4>
+    {rows.slice(0, limit).map(row =>
+      <PassageLink key={row.reference + (row.end || '')} reference={row.reference}
+        end={row.end} kind={kind} onNavigate={onNavigate}/>
     )}
-    {limit < visible.length && <button type="button" className="w-full rounded-lg border border-border px-3 py-2 text-sm font-semibold text-brass"
-      onClick={() => setLimit(current => current + 10)}>
-      Show {Math.min(10, visible.length - limit)} more
+    {limit < rows.length && <button type="button" className="w-full rounded-lg border border-border px-3 py-2 text-sm font-semibold"
+      style={{color}} onClick={() => setLimit(current => current + 10)}>
+      Show {Math.min(10, rows.length - limit)} more
     </button>}
+  </section>;
+}
+
+function ThreadList({entries, onNavigate}: {entries: ThreadEntry[]; onNavigate?: Navigate}) {
+  const groups = new Map<ThreadType, ThreadEntry[]>();
+  for (const row of entries) {
+    const group = groups.get(row.kind);
+    if (group) group.push(row);
+    else groups.set(row.kind, [row]);
+  }
+  return <div className="space-y-4 border-t border-border p-3">
+    {(Object.keys(THREAD_TYPES) as ThreadType[]).map(kind => {
+      const rows = groups.get(kind);
+      return rows && <ThreadGroup key={kind} kind={kind} rows={rows} onNavigate={onNavigate}/>;
+    })}
+    {groups.has('related') && <div className="text-xs text-muted">
+      <a className="underline" href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">OpenBible.info</a>
+      {' · '}<a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+    </div>}
   </div>;
 }
 
@@ -3757,7 +3725,7 @@ export function VerseThreads({reference, links, onNavigate}: {
   const entries = useMemo(() => collectThreads(key, links), [key, links]);
   const [open, setOpen] = useState(false);
   if (!entries.length) return null;
-  const kinds = [...new Set(entries.flatMap(row => row.kind ? [row.kind] : []))];
+  const kinds = [...new Set(entries.map(row => row.kind))];
   return <details className="group my-1 rounded-xl border border-border bg-surface/80"
     onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 text-xs font-bold text-brass [&::-webkit-details-marker]:hidden">
