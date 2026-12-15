@@ -1,3 +1,4 @@
+import { ChapterDiscoveryPanel } from './ChapterDiscoveryPanel';
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, ChevronDown, GitBranch, ArrowUpRight } from 'lucide-react';
 import { BIBLE_BOOKS, canonicalBibleVerseReference, parseBibleReadingReference, type BibleReadingLocation } from '../lib/bibleBooks';
@@ -43,13 +44,16 @@ export function useScriptureThreads(references: string[]) {
   };
 }
 export const THREAD_TYPES = {
- creation: ['Creation','#0EA5E9'], praise: ['Praise and thanksgiving','#D946EF'],
- prophecy: ['Prophecy','#A855F7'], fulfillment: ['Prophetic fulfilment','#22C55E'],
- history: ['Historical continuity','#3B82F6'], kingdom: ['Kingdom principle','#EAB308'],
- strategy: ['Conflict and strategy','#EF4444'], symbol: ['Types and symbols','#F97316'],
- parallel: ['Parallel accounts','#14B8A6'], covenant: ['Covenant and promise','#EC4899'],
- law: ['Law and instruction','#6366F1'], quotation: ['Quotation','#06B6D4'],
- related: ['Related passage','#9CA3AF'],
+  prophecy: ['Prophecy and promises', '#A855F7'],
+  fulfillment: ['Prophetic fulfilment', '#22C55E'],
+  history: ['Historical continuity', '#3B82F6'],
+  kingdom: ['Kingdom principles', '#EAB308'],
+  quotation: ['Quotations', '#EF4444'],
+  symbol: ['Types and symbols', '#F97316'],
+  parallel: ['Parallel accounts', '#14B8A6'],
+  law: ['Laws / instructions and covenants', '#6366F1'],
+  mention: ['First mention / last mention', '#EC4899'],
+  related: ['Related passages', '#9CA3AF'],
 } as const;
 type ThreadType=keyof typeof THREAD_TYPES;
 const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
@@ -276,7 +280,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Titus 2:10","Colossians 3:23","related","related"],
  ["Titus 2:12","1 Timothy 4:7","kingdom","kingdom"],
  ["Titus 2:13","Philippians 3:20","parallel","parallel"],
- ["Titus 2:14","Exodus 19:5","covenant","covenant"],
+ ["Titus 2:14","Exodus 19:5","law","law"],
  ["Titus 2:14","Ephesians 2:10","parallel","parallel"],
  ["Titus 3:1","Romans 13:1","parallel","parallel"],
  ["Titus 3:5","John 3:5","related","related"],
@@ -417,7 +421,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Ephesians 2:20","Isaiah 28:16","symbol","symbol"],
  ["Ephesians 2:21","1 Peter 2:5","symbol","symbol"],
  ["Ephesians 3:2","Colossians 1:25","parallel","parallel"],
- ["Ephesians 3:6","Romans 8:17","covenant","covenant"],
+ ["Ephesians 3:6","Romans 8:17","prophecy","prophecy"],
  ["Ephesians 3:17","Colossians 2:7","parallel","parallel"],
  ["Ephesians 4:12","2 Timothy 3:17","kingdom","kingdom"],
  ["Ephesians 4:16","Romans 12:5","parallel","parallel"],
@@ -441,7 +445,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Galatians 3:8","Genesis 12:3","quotation","quotation"],
  ["Galatians 3:10","Deuteronomy 27:26","quotation","quotation"],
  ["Galatians 3:13","Deuteronomy 21:23","quotation","quotation"],
- ["Galatians 3:29","Romans 4:13","covenant","covenant"],
+ ["Galatians 3:29","Romans 4:13","prophecy","prophecy"],
  ["Galatians 4:7","Romans 8:17","parallel","parallel"],
  ["Galatians 4:30","Genesis 21:10","quotation","quotation"],
  ["Galatians 5:13","Romans 6:18","kingdom","kingdom"],
@@ -454,7 +458,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["2 Corinthians 1:24","1 Peter 5:3","kingdom","kingdom"],
  ["2 Corinthians 2:7","Galatians 6:1","kingdom","kingdom"],
  ["2 Corinthians 2:17","1 Thessalonians 2:5","parallel","parallel"],
- ["2 Corinthians 3:3","Jeremiah 31:33","covenant","covenant"],
+ ["2 Corinthians 3:3","Jeremiah 31:33","law","law"],
  ["2 Corinthians 3:3","Ezekiel 36:26","parallel","parallel"],
  ["2 Corinthians 3:7","Exodus 34:29","history","history"],
  ["2 Corinthians 3:18","Romans 12:2","parallel","parallel"],
@@ -562,7 +566,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Acts 2:25","Psalm 16:8","quotation","quotation"],
  ["Acts 2:42","Hebrews 10:25","kingdom","kingdom"],
  ["Acts 3:22","Deuteronomy 18:15","quotation","quotation"],
- ["Acts 3:25","Genesis 22:18","covenant","covenant"],
+ ["Acts 3:25","Genesis 22:18","prophecy","prophecy"],
  ["Acts 4:25","Psalm 2:1","quotation","quotation"],
  ["Acts 4:32","Acts 2:44","parallel","parallel"],
  ["Acts 5:4","Acts 4:37","related","related"],
@@ -645,7 +649,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["John 21:17","John 13:38","related","related"],
  ["John 21:17","1 Peter 5:2","kingdom","kingdom"],
  ["Luke 1:1","Acts 1:1","history","history"],
- ["Luke 1:32","2 Samuel 7:12","covenant","covenant"],
+ ["Luke 1:32","2 Samuel 7:12","prophecy","prophecy"],
  ["Luke 2:24","Leviticus 12:8","law","law"],
  ["Luke 2:52","1 Samuel 2:26","parallel","parallel"],
  ["Luke 3:4","Isaiah 40:3","quotation","quotation"],
@@ -686,7 +690,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Luke 20:17","Psalm 118:22","quotation","quotation"],
  ["Luke 20:25","Matthew 22:21","parallel","parallel"],
  ["Luke 21:36","Mark 13:33","parallel","parallel"],
- ["Luke 22:20","Jeremiah 31:31","covenant","covenant"],
+ ["Luke 22:20","Jeremiah 31:31","law","law"],
  ["Luke 22:26","Mark 10:43","parallel","parallel"],
  ["Luke 22:32","John 21:17","related","related"],
  ["Luke 23:24","Matthew 27:26","parallel","parallel"],
@@ -725,7 +729,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Mark 12:40","Isaiah 10:2","kingdom","kingdom"],
  ["Mark 13:14","Daniel 12:11","related","related"],
  ["Mark 13:34","Matthew 24:45","parallel","parallel"],
- ["Mark 14:24","Exodus 24:8","covenant","covenant"],
+ ["Mark 14:24","Exodus 24:8","law","law"],
  ["Mark 14:38","Matthew 26:41","parallel","parallel"],
  ["Mark 15:34","Psalm 22:1","quotation","quotation"],
  ["Mark 15:39","Matthew 27:54","parallel","parallel"],
@@ -783,7 +787,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Malachi 1:2","Romans 9:13","quotation","quotation"],
  ["Malachi 1:8","Leviticus 22:20","law","law"],
  ["Malachi 1:6","Isaiah 29:13","parallel","parallel"],
- ["Malachi 2:5","Numbers 25:12","covenant","covenant"],
+ ["Malachi 2:5","Numbers 25:12","law","law"],
  ["Malachi 2:7","Deuteronomy 33:10","law","law"],
  ["Malachi 2:8","James 3:1","kingdom","kingdom"],
  ["Malachi 3:1","Mark 1:2","fulfillment","prophecy"],
@@ -833,7 +837,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Haggai 1:6","Deuteronomy 28:38","related","related"],
  ["Haggai 2:3","Ezra 3:12","history","history"],
  ["Haggai 2:4","Joshua 1:9","kingdom","kingdom"],
- ["Haggai 2:5","Exodus 29:45","covenant","covenant"],
+ ["Haggai 2:5","Exodus 29:45","law","law"],
  ["Haggai 2:6","Hebrews 12:26","quotation","quotation"],
  ["Haggai 2:13","Numbers 19:22","law","law"],
  ["Haggai 2:23","Jeremiah 22:24","symbol","symbol"],
@@ -879,7 +883,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Micah 6:11","Leviticus 19:36","law","law"],
  ["Micah 7:6","Matthew 10:36","quotation","quotation"],
  ["Micah 7:18","Exodus 34:6","parallel","parallel"],
- ["Micah 7:20","Genesis 28:14","covenant","covenant"],
+ ["Micah 7:20","Genesis 28:14","prophecy","prophecy"],
  ["Jonah 1:1","2 Kings 14:25","history","history"],
  ["Jonah 1:9","Psalm 95:5","parallel","parallel"],
  ["Jonah 1:17","Matthew 12:40","symbol","symbol"],
@@ -903,7 +907,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Amos 2:6","Amos 8:6","parallel","parallel"],
  ["Amos 2:8","Exodus 22:26","law","law"],
  ["Amos 2:10","Deuteronomy 8:2","history","history"],
- ["Amos 3:2","Deuteronomy 7:6","covenant","covenant"],
+ ["Amos 3:2","Deuteronomy 7:6","law","law"],
  ["Amos 3:7","Jeremiah 23:22","related","related"],
  ["Amos 4:6","Leviticus 26:26","parallel","parallel"],
  ["Amos 5:12","Isaiah 1:23","parallel","parallel"],
@@ -1009,7 +1013,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Ezekiel 17:15","2 Chronicles 36:13","history","history"],
  ["Ezekiel 17:22","Isaiah 11:1","symbol","symbol"],
  ["Ezekiel 18:20","Deuteronomy 24:16","parallel","parallel"],
- ["Ezekiel 20:12","Exodus 31:13","covenant","covenant"],
+ ["Ezekiel 20:12","Exodus 31:13","law","law"],
  ["Ezekiel 21:27","Genesis 49:10","related","related"],
  ["Ezekiel 22:12","Micah 3:11","parallel","parallel"],
  ["Ezekiel 23:11","Jeremiah 3:8","parallel","parallel"],
@@ -1073,7 +1077,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Jeremiah 24:1","2 Kings 24:15","history","history"],
  ["Jeremiah 26:19","2 Kings 18:3","history","history"],
  ["Isaiah 40:3","Matthew 3:3","fulfillment","prophecy"],
- ["Isaiah 41:8","Genesis 12:2","covenant","covenant"],
+ ["Isaiah 41:8","Genesis 12:2","prophecy","prophecy"],
  ["Isaiah 42:1","Matthew 12:18","fulfillment","prophecy"],
  ["Isaiah 43:16","Exodus 14:21","history","history"],
  ["Isaiah 44:28","Ezra 1:1","fulfillment","prophecy"],
@@ -1083,7 +1087,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Isaiah 48:21","Exodus 17:6","history","history"],
  ["Isaiah 49:6","Acts 13:47","quotation","quotation"],
  ["Isaiah 50:6","Matthew 26:67","related","related"],
- ["Isaiah 51:2","Genesis 17:15","covenant","covenant"],
+ ["Isaiah 51:2","Genesis 17:15","prophecy","prophecy"],
  ["Isaiah 52:7","Romans 10:15","quotation","quotation"],
  ["Isaiah 52:15","Romans 15:21","quotation","quotation"],
  ["Isaiah 53:4","Matthew 8:17","fulfillment","prophecy"],
@@ -1166,7 +1170,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Psalm 117:1","Romans 15:11","quotation","quotation"],
  ["Psalm 118:22","Matthew 21:42","fulfillment","prophecy"],
  ["Psalm 118:26","Matthew 21:9","quotation","quotation"],
- ["Psalm 132:11","Acts 2:30","covenant","covenant"],
+ ["Psalm 132:11","Acts 2:30","prophecy","prophecy"],
  ["Psalm 135:15","Psalm 115:4","parallel","parallel"],
  ["Psalm 136:13","Exodus 14:21","history","history"],
  ["Psalm 137:1","Lamentations 1:3","history","history"],
@@ -1201,7 +1205,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Psalm 82:6","John 10:34","quotation","quotation"],
  ["Psalm 83:9","Judges 4:15","history","history"],
  ["Psalm 86:15","Exodus 34:6","quotation","quotation"],
- ["Psalm 89:35","2 Samuel 7:16","covenant","covenant"],
+ ["Psalm 89:35","2 Samuel 7:16","prophecy","prophecy"],
  ["Psalm 89:36","Luke 1:33","fulfillment","prophecy"],
  ["Psalm 42:5","Psalm 43:5","parallel","parallel"],
  ["Psalm 44:22","Romans 8:36","quotation","quotation"],
@@ -1215,7 +1219,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Psalm 69:9","John 2:17","quotation","quotation"],
  ["Psalm 69:9","Romans 15:3","quotation","quotation"],
  ["Psalm 70:1","Psalm 40:13","parallel","parallel"],
- ["Psalm 72:17","Genesis 22:18","covenant","covenant"],
+ ["Psalm 72:17","Genesis 22:18","prophecy","prophecy"],
  ["Psalm 2:7","Hebrews 1:5","fulfillment","prophecy"],
  ["Psalm 4:4","Ephesians 4:26","quotation","quotation"],
  ["Psalm 8:5","Hebrews 2:7","quotation","quotation"],
@@ -1252,7 +1256,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Esther 8:8","Esther 3:12","law","law"],
  ["Esther 9:22","Nehemiah 8:10","parallel","parallel"],
  ["Esther 10:3","Proverbs 31:8","kingdom","kingdom"],
- ["Nehemiah 1:8","Deuteronomy 30:3","covenant","covenant"],
+ ["Nehemiah 1:8","Deuteronomy 30:3","law","law"],
  ["Nehemiah 2:8","Ezra 7:27","parallel","parallel"],
  ["Nehemiah 5:7","Leviticus 25:36","law","law"],
  ["Nehemiah 7:6","Ezra 2:1","parallel","parallel"],
@@ -1260,7 +1264,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Nehemiah 9:7","Genesis 12:1","history","history"],
  ["Nehemiah 9:15","Exodus 16:4","history","history"],
  ["Nehemiah 10:31","Exodus 20:10","law","law"],
- ["Nehemiah 10:39","Nehemiah 13:11","covenant","covenant"],
+ ["Nehemiah 10:39","Nehemiah 13:11","law","law"],
  ["Nehemiah 12:44","Nehemiah 13:12","history","history"],
  ["Ezra 1:1","2 Chronicles 36:22","parallel","parallel"],
  ["Ezra 1:2","Isaiah 44:28","prophecy","fulfillment"],
@@ -1320,7 +1324,7 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["1 Kings 22:8","2 Chronicles 18:7","parallel","parallel"],
  ["2 Samuel 6:7","1 Chronicles 15:13","history","history"],
  ["2 Samuel 7:16","Luke 1:33","fulfillment","prophecy"],
- ["2 Samuel 9:7","1 Samuel 20:15","covenant","covenant"],
+ ["2 Samuel 9:7","1 Samuel 20:15","law","law"],
  ["2 Samuel 16:3","2 Samuel 19:26","history","history"],
  ["2 Samuel 24:1","1 Chronicles 21:1","parallel","parallel"],
  ["2 Samuel 24:24","1 Chronicles 21:24","parallel","parallel"],
@@ -1336,23 +1340,23 @@ const reviewedConnections: Array<[string,string,ThreadType,ThreadType]> = [
  ["Ruth 2:12","Ruth 3:9","symbol","symbol"],
  ["Ruth 3:12","Ruth 4:1","history","history"],
  ["Ruth 4:17","Matthew 1:5","history","history"],
- ["Genesis 14:14","Genesis 14:20","strategy","strategy"],
+ ["Genesis 14:14","Genesis 14:20","history","history"],
  ["Genesis 41:34","Proverbs 6:8","kingdom","kingdom"],
- ["Exodus 17:12","Ecclesiastes 4:9","strategy","strategy"],
- ["Numbers 13:17","Joshua 2:1","strategy","strategy"],
+ ["Exodus 17:12","Ecclesiastes 4:9","kingdom","kingdom"],
+ ["Numbers 13:17","Joshua 2:1","history","history"],
  ["Joshua 1:8","Psalm 1:2","kingdom","kingdom"],
- ["Joshua 9:14","Proverbs 15:22","strategy","strategy"],
- ["Judges 7:2","1 Samuel 14:6","strategy","strategy"],
- ["1 Samuel 17:47","Zechariah 4:6","strategy","strategy"],
- ["Nehemiah 4:9","Matthew 26:41","strategy","strategy"],
+ ["Joshua 9:14","Proverbs 15:22","kingdom","kingdom"],
+ ["Judges 7:2","1 Samuel 14:6","kingdom","kingdom"],
+ ["1 Samuel 17:47","Zechariah 4:6","kingdom","kingdom"],
+ ["Nehemiah 4:9","Matthew 26:41","kingdom","kingdom"],
  ["Nehemiah 2:17","Proverbs 24:3","kingdom","kingdom"],
- ["Proverbs 24:6","Luke 14:31","strategy","strategy"],
- ["Proverbs 21:31","Psalm 20:7","strategy","strategy"],
+ ["Proverbs 24:6","Luke 14:31","kingdom","kingdom"],
+ ["Proverbs 21:31","Psalm 20:7","kingdom","kingdom"],
  ["Luke 14:28","Proverbs 21:5","kingdom","kingdom"],
- ["Matthew 10:16","Romans 16:19","strategy","strategy"],
- ["Ephesians 6:18","Colossians 4:2","strategy","strategy"],
- ["1 Peter 5:8","1 Thessalonians 5:6","strategy","strategy"],
- ["Revelation 12:11","Romans 12:21","strategy","strategy"],
+ ["Matthew 10:16","Romans 16:19","kingdom","kingdom"],
+ ["Ephesians 6:18","Colossians 4:2","kingdom","kingdom"],
+ ["1 Peter 5:8","1 Thessalonians 5:6","kingdom","kingdom"],
+ ["Revelation 12:11","Romans 12:21","kingdom","kingdom"],
 ];
 const reviewedThreadIndex = new Map<string, Map<string, ThreadType>>();
 const threadKey = (reference: string) => canonicalBibleVerseReference(reference) ?? reference;
@@ -2635,7 +2639,7 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ['Genesis 1:1','John 1:1','John deliberately echoes the opening of Genesis and identifies the Word as present in the beginning.','parallel'],
  ['Genesis 2:24','Matthew 19:5','Jesus quotes the creation account when explaining marriage.','quotation'],
  ['Genesis 15:6','Romans 4:3','Paul quotes Abraham being counted righteous through faith.','quotation'],
- ['Genesis 22:18','Galatians 3:16','Paul discusses the promise to Abraham and his offspring in relation to Christ.','covenant'],
+ ['Genesis 22:18','Galatians 3:16','Paul discusses the promise to Abraham and his offspring in relation to Christ.','prophecy'],
  ['Exodus 12:46','John 19:36','John connects the unbroken bones of Jesus with the rule for the Passover lamb.','symbol'],
  ['Numbers 21:9','John 3:14','Jesus explicitly compares the lifting up of the bronze serpent with the lifting up of the Son of Man.','symbol'],
  ['Judges 7:24','Judges 8:1','Ephraim was summoned during the pursuit; its subsequent complaint concerns not being called at the outset.','history'],
@@ -2665,7 +2669,7 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ["1 Chronicles 3:5","Luke 3:31","Chronicles names Nathan among David's sons; Luke traces Jesus' ancestry through Nathan.","history"],
  ["1 Chronicles 8:33","2 Samuel 2:8","The son of Saul named Esh-baal in Chronicles is called Ish-bosheth in Samuel.","history"],
  ["1 Chronicles 21:26","2 Chronicles 7:1","Both passages report fire from heaven answering an offering, first at David's altar and later at the temple dedication.","parallel"],
- ["Revelation 1:6","Exodus 19:6","Exodus describes Israel's calling as a priestly kingdom; Revelation applies kingdom and priesthood language to Christ's redeemed people.","covenant"],
+ ["Revelation 1:6","Exodus 19:6","Exodus describes Israel's calling as a priestly kingdom; Revelation applies kingdom and priesthood language to Christ's redeemed people.","law"],
  ["Revelation 1:7","Daniel 7:13","The coming with clouds recalls Daniel's vision of one like a son of man.","parallel"],
  ["Revelation 1:7","Zechariah 12:10","Revelation recalls the pierced figure and the mourning described by Zechariah.","parallel"],
  ["Revelation 4:8","Isaiah 6:3","Both visions include heavenly beings declaring God's holiness three times.","parallel"],
@@ -2927,8 +2931,8 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ["1 Samuel 2:19","1 Samuel 1:24","Hannah brings the young Samuel to Shiloh after weaning him. The later account of the small robe she brings each year shows how she continues to care for him there.","history"],
  ["1 Samuel 3:10","1 Samuel 3:9","Eli tells Samuel what to say if the voice calls again. The next verse lets the reader hear Samuel answer the renewed call in the words he has learned.","history"],
  ["1 Samuel 7:12","1 Samuel 7:10","Samuel names a stone to remember the Lord's help. The thunder during Israel's confrontation with the Philistines explains the particular deliverance the stone commemorates.","history"],
- ["1 Samuel 18:3","1 Samuel 20:42","David and Jonathan make a covenant grounded in their affection. At their parting Jonathan recalls its lasting reach by including both men's descendants in the oath.","covenant"],
- ["1 Samuel 20:15","2 Samuel 9:1","Jonathan asks that kindness continue toward his house. After becoming king, David asks whether anyone from Saul's family survives to whom he can show kindness for Jonathan's sake.","covenant"],
+ ["1 Samuel 18:3","1 Samuel 20:42","David and Jonathan make a covenant grounded in their affection. At their parting Jonathan recalls its lasting reach by including both men's descendants in the oath.","law"],
+ ["1 Samuel 20:15","2 Samuel 9:1","Jonathan asks that kindness continue toward his house. After becoming king, David asks whether anyone from Saul's family survives to whom he can show kindness for Jonathan's sake.","law"],
  ["2 Samuel 4:4","2 Samuel 9:13","Samuel first introduces Mephibosheth through the childhood injury that affected both feet. The later account names the same disability as it describes his regular place at David's table.","history"],
  ["2 Samuel 5:3","1 Chronicles 11:3","At Hebron, Israel's elders make a covenant with David and anoint him king. Chronicles explicitly connects that public act with the Lord's word through Samuel.","parallel"],
  ["2 Samuel 5:11","1 Chronicles 14:1","Hiram of Tyre sends cedar, carpenters and stoneworkers. The materials and the workers in both accounts identify their task as building David's house.","parallel"],
@@ -2936,7 +2940,7 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ["2 Samuel 6:17","1 Chronicles 16:1","The ark is placed inside the tent David prepared. Both accounts mark its arrival with burnt offerings and peace offerings.","parallel"],
  ["2 Samuel 7:2","1 Chronicles 17:1","David draws Nathan's attention to a contrast in their surroundings. The king lives in a cedar house while the ark remains under tent curtains.","parallel"],
  ["2 Samuel 7:7","1 Chronicles 17:6","God asks whether he ever required Israel's leaders to build him a cedar house. The question answers David's assumption about what God needs.","parallel"],
- ["2 Samuel 7:12","1 Chronicles 17:11","God's promise looks beyond David's death to a descendant whose kingdom he will establish. Both passages place the succession within God's promise to David.","covenant"],
+ ["2 Samuel 7:12","1 Chronicles 17:11","God's promise looks beyond David's death to a descendant whose kingdom he will establish. Both passages place the succession within God's promise to David.","prophecy"],
  ["2 Samuel 7:18","1 Chronicles 17:16","After receiving the promise, David sits before God and asks why he and his house have been brought so far. Both histories preserve this opening of his prayer.","parallel"],
  ["2 Samuel 8:15","1 Chronicles 18:14","Both histories summarize David's reign by mentioning the justice he administered to all his people. The summary turns from victories abroad to responsibilities at home.","parallel"],
  ["2 Samuel 23:16","1 Chronicles 11:18","Three warriors bring David water from Bethlehem. Both accounts preserve his unexpected response to a drink gained at such risk: he pours it out before the Lord.","parallel"],
@@ -3571,24 +3575,24 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ["Jonah 1:12","Jonah 1:15","Jonah tells the sailors the sea will grow calm if they throw him overboard. When they finally do, the raging sea grows still.","history"],
  ["Jonah 3:9","Jonah 3:10","Nineveh's king hopes God will see the people turn from violence and spare them. The narrator says God saw their change and spared the city.","history"],
  ["Jonah 4:6","Jonah 4:10","Jonah is delighted when a plant shades him. God later draws attention to Jonah's concern for that plant, which grew without his labor.","history"],
- ["Genesis 1:1","Hebrews 11:3","Genesis opens with God creating the heavens and the earth. Hebrews asks how we know this and points to faith in God's word.","creation"],
- ["Genesis 1:1","Isaiah 45:18","Genesis names the Creator of heaven and earth. Isaiah adds why God shaped the earth so carefully. He made it for people to live on.","creation"],
- ["Genesis 1:1","Revelation 4:11","Genesis describes what God made. In Revelation the worshippers give that same act of creation as their reason for honoring him.","creation"],
- ["Genesis 1:1","Hebrews 1:10","Genesis puts the creation of heaven and earth at the beginning. Hebrews uses the picture of laying a foundation to describe that beginning.","creation"],
- ["Genesis 1:1","Colossians 1:16","Genesis names heaven and earth. Paul includes everything in both places, even the powers we cannot see, and says all were created through Christ and for him.","creation"],
- ["Genesis 1:1","Isaiah 42:5","Isaiah starts with the heavens and the earth just as Genesis does, then brings creation close to home. The same God gives breath to the people walking on the earth.","creation"],
- ["Genesis 1:1","Exodus 20:11","The command to rest one day each week looks back to God's work of creation. Exodus counts six days of making the world and a seventh day of rest.","creation"],
- ["Genesis 1:1","Job 38:4","Genesis tells readers who made the earth. In Job, God asks where Job was when its foundations were laid, reminding him how much happened before he was there.","creation"],
- ["Genesis 1:1","Acts 17:24","Paul tells the Athenians that the Maker of heaven and earth cannot be housed in a temple people have built. His argument begins with the opening claim of Genesis.","creation"],
- ["Genesis 1:1","Nehemiah 9:6","In prayer the people expand the opening words of Genesis into a list of the heavens, the earth, the seas and everything in them. They thank God for keeping it all alive.","creation"],
- ["Genesis 1:1","Psalms 33:6","Genesis names the Maker of the heavens. The psalm describes how he made them, picturing the whole host of heaven coming into being at his word.","creation"],
- ["Genesis 1:1","Proverbs 3:19","Genesis tells us who made the earth and the heavens. Proverbs draws attention to the wisdom God used as he laid out both.","creation"],
- ["Exodus 17:12","Ecclesiastes 4:9","Moses grows tired, so Aaron and Hur hold up his hands. Their help shows why Ecclesiastes says two people can accomplish more together.","strategy"],
- ["Numbers 13:17","Joshua 2:1","Moses sends men to examine Canaan. Years later Joshua sends two men to look closely at Jericho, the city ahead of Israel.","strategy"],
- ["Joshua 9:14","Proverbs 15:22","Israel's leaders examine the visitors' supplies but leave God out of their decision. Proverbs explains why plans suffer when people skip counsel.","strategy"],
- ["Judges 7:2","1 Samuel 14:6","God reduces Gideon's army so Israel cannot take credit for the victory. Jonathan expresses the same confidence when he says the Lord can save through many or through few.","strategy"],
- ["1 Samuel 17:47","Zechariah 4:6","David tells the crowd that the battle belongs to the Lord. Zechariah tells Zerubbabel that the work depends on God's Spirit even when human strength falls short.","strategy"],
- ["1 Peter 5:8","1 Thessalonians 5:6","Peter pictures danger as a prowling lion. Paul pictures people asleep when they should be awake. Both images call believers to stay alert.","strategy"],
+ ["Genesis 1:1","Hebrews 11:3","Genesis opens with God creating the heavens and the earth. Hebrews asks how we know this and points to faith in God's word.","related"],
+ ["Genesis 1:1","Isaiah 45:18","Genesis names the Creator of heaven and earth. Isaiah adds why God shaped the earth so carefully. He made it for people to live on.","related"],
+ ["Genesis 1:1","Revelation 4:11","Genesis describes what God made. In Revelation the worshippers give that same act of creation as their reason for honoring him.","related"],
+ ["Genesis 1:1","Hebrews 1:10","Genesis puts the creation of heaven and earth at the beginning. Hebrews uses the picture of laying a foundation to describe that beginning.","related"],
+ ["Genesis 1:1","Colossians 1:16","Genesis names heaven and earth. Paul includes everything in both places, even the powers we cannot see, and says all were created through Christ and for him.","related"],
+ ["Genesis 1:1","Isaiah 42:5","Isaiah starts with the heavens and the earth just as Genesis does, then brings creation close to home. The same God gives breath to the people walking on the earth.","related"],
+ ["Genesis 1:1","Exodus 20:11","The command to rest one day each week looks back to God's work of creation. Exodus counts six days of making the world and a seventh day of rest.","related"],
+ ["Genesis 1:1","Job 38:4","Genesis tells readers who made the earth. In Job, God asks where Job was when its foundations were laid, reminding him how much happened before he was there.","related"],
+ ["Genesis 1:1","Acts 17:24","Paul tells the Athenians that the Maker of heaven and earth cannot be housed in a temple people have built. His argument begins with the opening claim of Genesis.","related"],
+ ["Genesis 1:1","Nehemiah 9:6","In prayer the people expand the opening words of Genesis into a list of the heavens, the earth, the seas and everything in them. They thank God for keeping it all alive.","related"],
+ ["Genesis 1:1","Psalms 33:6","Genesis names the Maker of the heavens. The psalm describes how he made them, picturing the whole host of heaven coming into being at his word.","related"],
+ ["Genesis 1:1","Proverbs 3:19","Genesis tells us who made the earth and the heavens. Proverbs draws attention to the wisdom God used as he laid out both.","related"],
+ ["Exodus 17:12","Ecclesiastes 4:9","Moses grows tired, so Aaron and Hur hold up his hands. Their help shows why Ecclesiastes says two people can accomplish more together.","kingdom"],
+ ["Numbers 13:17","Joshua 2:1","Moses sends men to examine Canaan. Years later Joshua sends two men to look closely at Jericho, the city ahead of Israel.","history"],
+ ["Joshua 9:14","Proverbs 15:22","Israel's leaders examine the visitors' supplies but leave God out of their decision. Proverbs explains why plans suffer when people skip counsel.","kingdom"],
+ ["Judges 7:2","1 Samuel 14:6","God reduces Gideon's army so Israel cannot take credit for the victory. Jonathan expresses the same confidence when he says the Lord can save through many or through few.","kingdom"],
+ ["1 Samuel 17:47","Zechariah 4:6","David tells the crowd that the battle belongs to the Lord. Zechariah tells Zerubbabel that the work depends on God's Spirit even when human strength falls short.","kingdom"],
+ ["1 Peter 5:8","1 Thessalonians 5:6","Peter pictures danger as a prowling lion. Paul pictures people asleep when they should be awake. Both images call believers to stay alert.","kingdom"],
  ["Revelation 6:10","Romans 12:19","The slain witnesses ask God to judge those who shed their blood. Paul explains why believers can leave judgment in God's hands.","kingdom"],
  ["Jude 1:3","Philippians 1:27","Jude urges believers to defend the faith entrusted to them. Paul describes how to do it together, standing firm with one purpose.","kingdom"],
  ["Jude 1:20","Ephesians 6:18","Jude connects growing in faith with praying in the Holy Spirit. Paul adds whom to remember in those prayers, including all God's people.","kingdom"],
@@ -3598,11 +3602,11 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ["Ezekiel 9:4","Revelation 7:3","In Ezekiel a mark identifies people who grieve over Jerusalem's evil. In Revelation a seal on the forehead identifies God's servants before judgment.","symbol"],
  ["Ezekiel 48:31","Revelation 21:12","Ezekiel describes city gates named after Israel's tribes. John sees those tribal names again on the twelve gates of the new Jerusalem.","symbol"],
  ["Hebrews 6:19","Hebrews 10:19","Hope reaches behind the sanctuary curtain like an anchor. Later the writer explains why believers can enter the holy place with confidence through Jesus.","symbol"],
- ["Titus 2:14","Exodus 19:5","At Sinai God calls Israel his treasured possession. Titus uses the language of belonging to describe the people Christ gave himself to redeem.","covenant"],
- ["Ephesians 3:6","Romans 8:17","Romans describes God's children as heirs with Christ. Ephesians makes clear that Gentile believers share that inheritance too.","covenant"],
- ["Galatians 3:29","Romans 4:13","Romans identifies the promise made to Abraham and his descendants. Galatians explains why people who belong to Christ can call themselves heirs of that promise.","covenant"],
- ["2 Corinthians 3:3","Jeremiah 31:33","Jeremiah says God will write his law on people's hearts. Paul describes the Corinthian believers as a letter written by God's Spirit on human hearts.","covenant"],
- ["Luke 1:32","2 Samuel 7:12","God promises David that a descendant will reign after him. Gabriel tells Mary that her son will receive David's throne.","covenant"],
+ ["Titus 2:14","Exodus 19:5","At Sinai God calls Israel his treasured possession. Titus uses the language of belonging to describe the people Christ gave himself to redeem.","law"],
+ ["Ephesians 3:6","Romans 8:17","Romans describes God's children as heirs with Christ. Ephesians makes clear that Gentile believers share that inheritance too.","prophecy"],
+ ["Galatians 3:29","Romans 4:13","Romans identifies the promise made to Abraham and his descendants. Galatians explains why people who belong to Christ can call themselves heirs of that promise.","prophecy"],
+ ["2 Corinthians 3:3","Jeremiah 31:33","Jeremiah says God will write his law on people's hearts. Paul describes the Corinthian believers as a letter written by God's Spirit on human hearts.","law"],
+ ["Luke 1:32","2 Samuel 7:12","God promises David that a descendant will reign after him. Gabriel tells Mary that her son will receive David's throne.","prophecy"],
  ["James 5:4","Deuteronomy 24:15","Deuteronomy requires payment before sunset because a poor worker depends on it. James says God hears the cries of harvesters whose employers kept their wages.","law"],
  ["1 Timothy 5:19","Deuteronomy 19:15","Deuteronomy requires more than one witness to establish a charge. Paul applies that safeguard when someone accuses a church elder.","law"],
  ["John 7:51","Deuteronomy 1:16","Moses instructs judges to hear both sides fairly. Nicodemus asks whether the leaders can judge Jesus before hearing him.","law"],
@@ -3618,20 +3622,20 @@ const definedThreads: Array<[string,string,string,ThreadType]> = [
  ["Isaiah 35:5","Matthew 11:5","Isaiah pictures blind eyes opening and deaf ears hearing. Jesus tells John's messengers to report those very changes to him.","fulfillment"],
  ["Isaiah 44:28","Ezra 1:1","Isaiah names Cyrus in connection with rebuilding Jerusalem. Ezra describes the Lord moving that king to issue a public decree.","fulfillment"],
  ["Joel 2:29","Acts 2:18","Joel includes both male and female servants in the promise of the Spirit. Peter repeats that detail when explaining Pentecost.","fulfillment"],
- ["Judges 5:1","Exodus 15:1","After crossing the sea, Moses and Israel sing about the Lord's victory. Deborah and Barak also turn a victory into a song the people can remember.","praise"],
- ["Judges 5:1","Psalms 28:7","The psalmist says that help from God has turned his trust into a song of thanks. Deborah and Barak sing after seeing that help in battle.","praise"],
- ["Judges 5:1","Psalms 32:7","The psalmist describes being surrounded by songs of deliverance. Judges gives an example of such a song and names the two people who sing it.","praise"],
- ["Judges 5:1","2 Samuel 22:1","David sings after the Lord rescues him from his enemies. The opening of Deborah's song also tells us who sang and when the song began.","praise"],
- ["Judges 5:1","1 Samuel 2:1","Hannah celebrates God's deliverance in a prayer of joy. Deborah celebrates with Barak in song. Both women speak publicly of what God has done.","praise"],
- ["Judges 5:1","Exodus 15:21","Miriam leads a refrain celebrating the Lord's victory at the sea. Deborah also helps lead Israel's response in song after a victory.","praise"],
- ["Judges 5:1","Numbers 21:17","Israel sings when the people come to a well. Judges records another moment when the community's story is preserved in song, this time after battle.","praise"],
- ["Judges 5:1","2 Chronicles 20:21","Deborah and Barak sing after victory. Jehoshaphat sends singers ahead of the army, thanking God while the outcome is still unseen.","praise"],
- ["Judges 5:1","Luke 1:46","Mary begins her praise by declaring the Lord's greatness. Deborah's song also gives a woman a leading voice in telling what God has done.","praise"],
- ["Judges 5:1","Luke 19:37","The disciples praise God aloud for the mighty works they have seen. Deborah and Barak also respond to a public act of deliverance with public praise.","praise"],
- ["Judges 5:1","Isaiah 26:1","Deborah and Barak sing on the day of Israel's victory. Isaiah looks ahead to a day when Judah will sing about the safety God provides.","praise"],
- ["Judges 5:1","Revelation 15:3","Deborah and Barak sing after deliverance from Sisera. In Revelation the victors sing the song of Moses and the Lamb, praising God's works and ways.","praise"],
- ["Genesis 1:1","Psalms 124:8","Genesis introduces God as the Maker of heaven and earth. The psalm ends by naming that same Maker as the one Israel can call on for help.","creation"],
- ["Genesis 1:1","Jeremiah 32:17","Jeremiah remembers that God made heaven and earth when he begins his prayer. That is why he can say that nothing is too hard for God.","creation"],
+ ["Judges 5:1","Exodus 15:1","After crossing the sea, Moses and Israel sing about the Lord's victory. Deborah and Barak also turn a victory into a song the people can remember.","related"],
+ ["Judges 5:1","Psalms 28:7","The psalmist says that help from God has turned his trust into a song of thanks. Deborah and Barak sing after seeing that help in battle.","related"],
+ ["Judges 5:1","Psalms 32:7","The psalmist describes being surrounded by songs of deliverance. Judges gives an example of such a song and names the two people who sing it.","related"],
+ ["Judges 5:1","2 Samuel 22:1","David sings after the Lord rescues him from his enemies. The opening of Deborah's song also tells us who sang and when the song began.","related"],
+ ["Judges 5:1","1 Samuel 2:1","Hannah celebrates God's deliverance in a prayer of joy. Deborah celebrates with Barak in song. Both women speak publicly of what God has done.","related"],
+ ["Judges 5:1","Exodus 15:21","Miriam leads a refrain celebrating the Lord's victory at the sea. Deborah also helps lead Israel's response in song after a victory.","related"],
+ ["Judges 5:1","Numbers 21:17","Israel sings when the people come to a well. Judges records another moment when the community's story is preserved in song, this time after battle.","related"],
+ ["Judges 5:1","2 Chronicles 20:21","Deborah and Barak sing after victory. Jehoshaphat sends singers ahead of the army, thanking God while the outcome is still unseen.","related"],
+ ["Judges 5:1","Luke 1:46","Mary begins her praise by declaring the Lord's greatness. Deborah's song also gives a woman a leading voice in telling what God has done.","related"],
+ ["Judges 5:1","Luke 19:37","The disciples praise God aloud for the mighty works they have seen. Deborah and Barak also respond to a public act of deliverance with public praise.","related"],
+ ["Judges 5:1","Isaiah 26:1","Deborah and Barak sing on the day of Israel's victory. Isaiah looks ahead to a day when Judah will sing about the safety God provides.","related"],
+ ["Judges 5:1","Revelation 15:3","Deborah and Barak sing after deliverance from Sisera. In Revelation the victors sing the song of Moses and the Lamb, praising God's works and ways.","related"],
+ ["Genesis 1:1","Psalms 124:8","Genesis introduces God as the Maker of heaven and earth. The psalm ends by naming that same Maker as the one Israel can call on for help.","related"],
+ ["Genesis 1:1","Jeremiah 32:17","Jeremiah remembers that God made heaven and earth when he begins his prayer. That is why he can say that nothing is too hard for God.","related"],
 ];
 type ExplainedThread = {reference:string; context:string; kind:ThreadType};
 const explainedThreadIndex = new Map<string,Map<string,ExplainedThread>>();
@@ -3646,12 +3650,69 @@ for(const [a,b,context,kind] of definedThreads){
 
  }
 }
+// Exact words and phrases in the 66-book KJV, in canonical reading order.
+type MentionPair = [term: string, first: string, last: string, firstFact: string, lastFact: string];
+const mentionPairs: MentionPair[] = [
+  ["light","Genesis 1:3","Revelation 22:5","God speaks and light appears.","The city needs no lamp or sunlight because God gives its people light."],
+  ["tree of life","Genesis 2:9","Revelation 22:14","The tree stands in the middle of the garden in Eden.","John describes people entering the city gates with the right to eat from the tree."],
+  ["sin","Genesis 4:7","1 John 5:17","God warns Cain that sin is waiting at his door.","John calls all wrongdoing sin as he teaches believers to pray for one another."],
+  ["blood","Genesis 4:10","Revelation 19:13","God tells Cain that Abel’s blood cries out from the ground.","The rider called the Word of God wears a robe dipped in blood."],
+  ["grace","Genesis 6:8","Revelation 22:21","Noah finds grace in God’s eyes before receiving instructions for the ark.","The Bible closes with a blessing of grace from Jesus Christ."],
+  ["covenant","Genesis 6:18","Hebrews 13:20","God promises Noah a covenant and tells him to bring his family into the ark.","Hebrews calls the covenant everlasting in a blessing that names Jesus as the great shepherd."],
+  ["altar","Genesis 8:20","Revelation 16:7","After leaving the ark, Noah builds an altar and offers sacrifices.","John hears a voice from the altar affirming that God’s judgments are right."],
+  ["righteousness","Genesis 15:6","Revelation 19:11","Abram believes God’s promise, and God counts his trust as righteousness.","The rider called Faithful and True judges in righteousness."],
+  ["Abraham","Genesis 17:5","1 Peter 3:6","God changes Abram’s name to Abraham as he promises to make him the father of many nations.","Peter recalls Sarah’s relationship with Abraham while encouraging his readers to do good without fear."],
+  ["Israel","Genesis 32:28","Revelation 21:12","Jacob receives the name Israel after wrestling through the night.","The name now belongs to a whole people. The city gates bear the names of Israel’s twelve tribes."],
+  ["salvation","Genesis 49:18","Revelation 19:1","Jacob pauses while blessing his sons to say that he has waited for the Lord’s salvation.","A great crowd in heaven praises God for salvation, glory and power."],
+  ["Moses","Exodus 2:10","Revelation 15:3","Pharaoh’s daughter names the child Moses after drawing him out of the water.","John hears the song of Moses, God’s servant, alongside the song of the Lamb."],
+  ["Passover","Exodus 12:11","Hebrews 11:28","Israel is told to eat the meal dressed and ready to leave Egypt.","Hebrews remembers the faith behind keeping the Passover and applying the blood."],
+  ["manna","Exodus 16:15","Revelation 2:17","The Israelites see unfamiliar food on the ground. Moses tells them the Lord has given them bread.","Jesus promises hidden manna to those who overcome in his message to Pergamum."],
+  ["ark of the covenant","Numbers 10:33","Hebrews 9:4","The ark goes ahead of Israel as the people leave Sinai to find a resting place.","Hebrews describes the gold-covered ark and recalls the covenant tablets."],
+  ["faith","Deuteronomy 32:20","Revelation 14:12","In Moses’ song God describes children who lack faith.","John places faith alongside the endurance and obedience of God’s people."],
+  ["Jerusalem","Joshua 10:1","Revelation 21:10","The city enters the account through its king, who has heard what happened at Ai.","John sees the holy city descending from heaven, from God."],
+  ["David","Ruth 4:17","Revelation 22:16","David’s name appears in Ruth’s story when the narrator traces the family from Obed to Jesse and then to David.","Jesus calls himself both the root and the offspring of David."],
+  ["temple","1 Samuel 1:9","Revelation 21:22","The KJV uses this word for the sanctuary at Shiloh, where Eli sits near the doorway as Hannah comes to pray.","John sees no temple building in the city because God and the Lamb are its temple."],
+  ["Holy Spirit","Psalms 51:11","1 Thessalonians 4:8","The psalmist pleads with God to let the Holy Spirit remain with him.","Paul reminds the Thessalonians that God gives them his Holy Spirit."],
+  ["new covenant","Jeremiah 31:31","Hebrews 12:24","Jeremiah announces that God will make a new covenant with Israel and Judah.","Hebrews names Jesus as the mediator of that covenant."],
+  ["Jesus Christ","Matthew 1:1","Revelation 22:21","Matthew opens his family record by linking Jesus Christ to David and Abraham.","The final verse of Revelation closes with a blessing in the name of Jesus Christ."],
+  ["gospel","Matthew 4:23","Revelation 14:6","Jesus travels through Galilee preaching the good news of the kingdom and healing people.","An angel carries the everlasting gospel to every nation, tribe, language and people."],
+  ["kingdom of God","Matthew 6:33","2 Thessalonians 1:5","Jesus tells his listeners what to seek first while they are worrying about food and clothing.","Paul writes to a church enduring suffering for the kingdom of God."],
+  ["cross","Matthew 10:38","Hebrews 12:2","Jesus asks his followers to take up their cross before the account of his own crucifixion.","Hebrews directs readers to Jesus, who endured the cross for the joy ahead of him."],
+  ["church","Matthew 16:18","Revelation 3:14","Jesus tells Peter that he will build his church.","The last use of the singular word opens the message to the church in Laodicea."],
+  ["eternal life","Matthew 19:16","Jude 1:21","A man asks Jesus what good thing he must do to receive eternal life.","Jude urges believers to look to the mercy of Jesus Christ for eternal life."],
+  ["resurrection","Matthew 22:23","Revelation 20:6","The Sadducees approach Jesus with a question even though they deny the resurrection.","John calls those who share in the first resurrection blessed and holy."],
+  ["Lamb of God","John 1:29","John 1:36","John the Baptist points to Jesus and says that he takes away the sin of the world.","John uses the title again as Jesus walks by. Two disciples hear him and follow Jesus."],
+  ["living water","John 4:10","John 7:38","Jesus offers living water to a Samaritan woman who has come to draw from a well.","Jesus speaks of rivers of living water flowing from believers. The next verse identifies the Spirit."],
+  ["new Jerusalem","Revelation 3:12","Revelation 21:2","Jesus promises to write the name of God’s city on the one who overcomes.","John sees the city come down from heaven, prepared like a bride."],
+  ["Alpha and Omega","Revelation 1:8","Revelation 22:13","The title appears alongside the words “the beginning and the ending.”","The title returns with two matching expressions, “the beginning and the end” and “the first and the last.”"],
+];
+
+type Mention = { term: string; other: string; position: 'First' | 'Last'; fact: string };
+const mentionsByVerse = new Map<string, Mention[]>();
+for (const [term, first, last, firstFact, lastFact] of mentionPairs) {
+  for (const [reference, other, position, fact] of [
+    [first, last, 'First', firstFact],
+    [last, first, 'Last', lastFact],
+  ] as const) {
+    const key = threadKey(reference);
+    const mentions = mentionsByVerse.get(key) ?? [];
+    mentions.push({ term, other: threadKey(other), position, fact });
+    mentionsByVerse.set(key, mentions);
+  }
+}
+
 type ThreadEntry = { reference: string; end?: string; kind: ThreadType };
 
 function collectThreads(key: string, links: LinkRow[] = []): ThreadEntry[] {
   const entries: ThreadEntry[] = [];
   const seen = new Set<string>([key]);
+  for (const { other } of mentionsByVerse.get(key) ?? []) {
+    if (seen.has(other)) continue;
+    entries.push({ reference: other, kind: 'mention' });
+    seen.add(other);
+  }
   for (const row of explainedThreadIndex.get(key)?.values() ?? []) {
+    if (seen.has(row.reference)) continue;
     if (!row.context.trim()) continue;
     entries.push(row);
     seen.add(row.reference);
@@ -3726,7 +3787,18 @@ export function VerseThreads({reference, links, onNavigate}: {
   const [open, setOpen] = useState(false);
   if (!entries.length) return null;
   const kinds = [...new Set(entries.map(row => row.kind))];
-  return <details className="group my-1 rounded-xl border border-border bg-surface/80"
+  const mentions = mentionsByVerse.get(key);
+  return <>
+    {mentions && <ChapterDiscoveryPanel
+      title={`Did You Know? · ${mentions[0].position} mention`}
+      facts={mentions.map(({term, position, fact, other}) => ({
+        reference: key,
+        category: 'textual_connection' as const,
+        fact: `This is the ${position.toLowerCase()} mention of “${term}” in the KJV. ${fact}`,
+        source_note: `King James Version · ${position === 'First' ? 'Last' : 'First'} mention: ${other}`,
+      }))}
+    />}
+    <details className="group my-1 rounded-xl border border-border bg-surface/80"
     onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 text-xs font-bold text-brass [&::-webkit-details-marker]:hidden">
       <GitBranch size={16}/> Threads <span>{entries.length}</span>
@@ -3735,7 +3807,8 @@ export function VerseThreads({reference, links, onNavigate}: {
       <ChevronDown size={14} className="ml-auto transition-transform group-open:rotate-180"/>
     </summary>
     {open && <ThreadList key={key} entries={entries} onNavigate={onNavigate}/>}
-  </details>;
+    </details>
+  </>;
 }
 
 type ContextEntry={summary:string; links:string[]};
