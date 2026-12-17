@@ -2834,3 +2834,12 @@ Live coverage: 2401 discoveries, 1189/1189 chapters at minimum, zero deficit, 27
 | Reference | Verdict | Source / limitation |
 |---|---|---|
 | 1 Chronicles 1:43 | Revised; editorial plain-language pass | Genesis 36:31–43 and 1 Chronicles 1:43–54, NIV comparative primary passages retrieved: https://www.biblegateway.com/passage/?search=1Chron+1%3A43-54%3B+Gen+36%3A31-43&version=KJV%3BNIV ; eight rulers counted; manuscript spelling variants noted in translation footnotes. External historical corroboration, child-reader testing and production rendering not assessed. |
+
+
+### 17 December 2026 — Elijah textual connection reconciliation
+
+One existing fact and source note revised and independently read back. Live coverage at start: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Separate reconciliation; Batch 99 completion not asserted.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Kings 18:31 | Revised; editorial readability pass | Exodus 24:3–8 and 1 Kings 18:31–32 compared in retrieved primary text: https://www.biblegateway.com/passage/?search=Deuteronomy+27%3A5%2CExodus+20%3A25%2CExodus+24%3A4%2C1+Kings+18%3A31-32%2CJoshua+8%3A30-31&version=NRSVUE%3BNIV%3BESV ; https://www.biblegateway.com/passage/?search=Exodus+24&version=KJV%3BNABRE%3BNIV%3BNKJV . Thematic parallel, not direct quotation. No child-reader testing or production rendering verification. |
