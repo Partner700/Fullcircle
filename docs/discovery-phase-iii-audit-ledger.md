@@ -2825,3 +2825,12 @@ Two substantive rewrites and source notes updated and independently read back. T
 |---|---|---|
 | Deuteronomy 21:23 | Revised; plain-language pass | https://www.biblegateway.com/passage/?search=Deuteronomy+21%3A23%2CGalatians+3%3A13&version=NIV ; both verses retrieved; John 19:31 not independently retrieved, omitted from revised fact. |
 | Deuteronomy 29:5 | Revised; plain-language pass | https://www.biblegateway.com/passage/?search=Deuteronomy+8%3A4%2CDeuteronomy+29%3A5%2CNehemiah+9%3A21&version=NIV ; all three verses retrieved. |
+
+
+### 17 December 2026 — textual connection and readability checkpoint
+
+Live coverage: 2401 discoveries, 1189/1189 chapters at minimum, zero deficit, 273 archived originals. One existing fact and source note revised and independently read back. This is a separate reconciliation of an unmarked earlier reference, not a claim that Batch 99 is complete.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Chronicles 1:43 | Revised; editorial plain-language pass | Genesis 36:31–43 and 1 Chronicles 1:43–54, NIV comparative primary passages retrieved: https://www.biblegateway.com/passage/?search=1Chron+1%3A43-54%3B+Gen+36%3A31-43&version=KJV%3BNIV ; eight rulers counted; manuscript spelling variants noted in translation footnotes. External historical corroboration, child-reader testing and production rendering not assessed. |
