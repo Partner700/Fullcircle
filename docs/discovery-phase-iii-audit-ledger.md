@@ -2843,3 +2843,17 @@ One existing fact and source note revised and independently read back. Live cove
 | Reference | Verdict | Source / limitation |
 |---|---|---|
 | 1 Kings 18:31 | Revised; editorial readability pass | Exodus 24:3–8 and 1 Kings 18:31–32 compared in retrieved primary text: https://www.biblegateway.com/passage/?search=Deuteronomy+27%3A5%2CExodus+20%3A25%2CExodus+24%3A4%2C1+Kings+18%3A31-32%2CJoshua+8%3A30-31&version=NRSVUE%3BNIV%3BESV ; https://www.biblegateway.com/passage/?search=Exodus+24&version=KJV%3BNABRE%3BNIV%3BNKJV . Thematic parallel, not direct quotation. No child-reader testing or production rendering verification. |
+
+
+### 17 December 2026 — Deuteronomy readability reconciliation
+
+Live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. One new rewrite saved and independently read back; five earlier revisions read back and reconciled, not independently source-checked again today. Separate checkpoint; Batch 99 completion not asserted. Editorial readability only; no child-reader or production rendering test.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| Deuteronomy 5:15 | Prior revision reconciled | Exodus 20:8–11; Deuteronomy 5:12–15; existing source note retained |
+| Deuteronomy 7:7 | Prior revision reconciled | Deuteronomy 7:7–9; 9:4–6; existing source note retained |
+| Deuteronomy 8:3 | Revised; editorial plain-language pass | https://www.biblegateway.com/passage/?search=Matthew+4%3A1-11%2CDeuteronomy+8&version=NIV ; https://www.biblegateway.com/passage/?search=Deuteronomy+6%3A13-16%2CMatthew+4%3A1-11&version=NKJV%3BNIV%3BESV%3BNASB ; comparative primary passages retrieved |
+| Deuteronomy 13:2 | Prior revision reconciled | Deuteronomy 13:1–4; Matthew 24:24; existing source note retained |
+| Deuteronomy 18:15 | Prior revision reconciled | Deuteronomy 18:9–22; Acts 3:22–23; 7:37; existing source note retained |
+| Deuteronomy 30:6 | Prior revision reconciled | Deuteronomy 10:16; 30:6; Jeremiah 31:33; existing source note retained |
