@@ -2881,3 +2881,14 @@ Live coverage at start: 2401 discoveries, 1189 chapters at minimum, zero deficit
 | Amos 9:11 | Prior revision reconciled | Amos 9:11–12; Acts 15:13–18; existing comparative and translation notes retained |
 | Daniel 11:31 | Prior revision reconciled | Daniel 11:31; Matthew 24:15; existing comparative source note retained; historical identification not asserted |
 | Daniel 12:3 | Revised; editorial readability pass | https://www.biblegateway.com/passage/?search=Daniel+12%3A1-4&version=ESV%3BNIV and https://www.biblegateway.com/passage/?search=Daniel+12%3A3%2CMatthew+13%3A43&version=NIV ; resurrection context and both verses retrieved; thematic echo, not direct quotation claim |
+
+
+### 18 December 2026 — Deuteronomy source-gap reconciliation
+
+Live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. One new rewrite independently read back; two prior revisions read back and reconciled. Editorial readability assessment only; no child-reader or production rendering test. Batch 99 completion not asserted.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| Deuteronomy 17:16 | Prior revision reconciled | Existing live note records Deuteronomy 17:16–17 and 1 Kings 10:14–29; 11:1–3 retrieved; not independently repeated today. |
+| Deuteronomy 30:12 | Prior revision reconciled | Existing live note records Deuteronomy 30:11–14 and Romans 10:5–13 KJV retrieved, including verse 8; not independently repeated today. |
+| Deuteronomy 34:10 | Revised; editorial readability pass | Exodus 33:7–23 NABRE https://bible.usccb.org/bible/exodus/33 ; Numbers 12:6–8, Exodus 33:11 and Deuteronomy 34:10 NRSVUE https://www.biblegateway.com/passage/?search=Num.+12%3A6%E2%80%938%3B+Ex.+33%3A11%3B+Deut.+34%3A10&version=NRSVUE ; prior verse 20 gap resolved; final sentence contextual interpretation. |
