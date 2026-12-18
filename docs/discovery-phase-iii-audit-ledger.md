@@ -2857,3 +2857,15 @@ Live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 arc
 | Deuteronomy 13:2 | Prior revision reconciled | Deuteronomy 13:1–4; Matthew 24:24; existing source note retained |
 | Deuteronomy 18:15 | Prior revision reconciled | Deuteronomy 18:9–22; Acts 3:22–23; 7:37; existing source note retained |
 | Deuteronomy 30:6 | Prior revision reconciled | Deuteronomy 10:16; 30:6; Jeremiah 31:33; existing source note retained |
+
+
+### 18 December 2026 — four prior readability revisions reconciled
+
+Live query: 2401 discoveries, 1189/1189 chapters at minimum, zero deficit, 273 archived originals. Four previously saved facts read back; no new database edits. Editorial readability pass; no child-reader or production rendering test. Batch 99 completion not asserted.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| Deuteronomy 8:17 | Prior revision reconciled | https://bible.usccb.org/bible/deuteronomy/8 (7–18 retrieved today) |
+| Deuteronomy 25:4 | Prior revision reconciled | https://bible.usccb.org/bible/1corinthians/9 (7–18 retrieved today); Deuteronomy and 1 Timothy prior checks retained |
+| Leviticus 5:11 | Prior revision reconciled | https://bible.usccb.org/bible/leviticus/5 (7–13 retrieved today); Leviticus 2 prior check retained |
+| Leviticus 5:16 | Prior revision reconciled | https://bible.usccb.org/bible/leviticus/5 (14–16 retrieved today); 20 percent calculation confirmed |
