@@ -2869,3 +2869,15 @@ Live query: 2401 discoveries, 1189/1189 chapters at minimum, zero deficit, 273 a
 | Deuteronomy 25:4 | Prior revision reconciled | https://bible.usccb.org/bible/1corinthians/9 (7–18 retrieved today); Deuteronomy and 1 Timothy prior checks retained |
 | Leviticus 5:11 | Prior revision reconciled | https://bible.usccb.org/bible/leviticus/5 (7–13 retrieved today); Leviticus 2 prior check retained |
 | Leviticus 5:16 | Prior revision reconciled | https://bible.usccb.org/bible/leviticus/5 (14–16 retrieved today); 20 percent calculation confirmed |
+
+
+### 18 December 2026 — textual connection reconciliation and Daniel revision
+
+Live coverage at start: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. One new rewrite and source note saved; four records independently read back. Three prior revisions reconciled from live notes, not independently source-checked again in this run. Editorial readability assessment only; no child-reader or production rendering test. Batch 99 completion not asserted.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| Acts 26:22 | Prior revision reconciled | Acts 26:22–23; Isaiah 49:6; Luke 24:44–47; existing comparative source notes retained |
+| Amos 9:11 | Prior revision reconciled | Amos 9:11–12; Acts 15:13–18; existing comparative and translation notes retained |
+| Daniel 11:31 | Prior revision reconciled | Daniel 11:31; Matthew 24:15; existing comparative source note retained; historical identification not asserted |
+| Daniel 12:3 | Revised; editorial readability pass | https://www.biblegateway.com/passage/?search=Daniel+12%3A1-4&version=ESV%3BNIV and https://www.biblegateway.com/passage/?search=Daniel+12%3A3%2CMatthew+13%3A43&version=NIV ; resurrection context and both verses retrieved; thematic echo, not direct quotation claim |
