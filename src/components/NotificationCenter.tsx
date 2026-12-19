@@ -13,6 +13,21 @@ import { isDoveArrival } from '../lib/notificationArrival';
 import { openAudioCall } from '../lib/audioCalls';
 import { safeStorageGet } from '../lib/safeStorage';
 
+// Share only pending reads, never cached notification data, across mounted bells.
+const notificationReads = new Map<string, ReturnType<typeof fetchUserNotifications>>();
+
+function sharedNotificationRead(userId: string) {
+  const existing = notificationReads.get(userId);
+  if (existing) return existing;
+  const request = fetchUserNotifications(userId, 30);
+  notificationReads.set(userId, request);
+  const clear = () => {
+    if (notificationReads.get(userId) === request) notificationReads.delete(userId);
+  };
+  void request.then(clear, clear);
+  return request;
+}
+
 const DEVICE_NOTIFICATIONS_KEY = 'full-circle-browser-notifications-enabled';
 
 type Props = { onNavigate?: (actionKey: string, metadata?: Record<string, unknown>) => void };
@@ -102,7 +117,7 @@ function NotificationCenterSession({ onNavigate }: Props) {
     try {
       do {
         flight.pending = false;
-        const rows = await fetchUserNotifications(userId, 30);
+        const rows = await sharedNotificationRead(userId);
         if (activeUser.current !== userId) return;
         setNotifications(rows);
       } while (flight.pending && loadFlight.current === flight);
