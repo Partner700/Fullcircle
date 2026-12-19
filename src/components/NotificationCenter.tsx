@@ -73,6 +73,11 @@ async function showDeviceNotification(notification: UserNotification) {
 /** A role-neutral, resilient notification bell backed by public.user_notifications. */
 export function NotificationCenter({ onNavigate }: Props) {
   const { profile } = useAuth();
+  return <NotificationCenterSession key={profile?.id ?? 'signed-out'} onNavigate={onNavigate} />;
+}
+
+function NotificationCenterSession({ onNavigate }: Props) {
+  const { profile } = useAuth();
   const { requireSubscription } = useSubscriptionAccess();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [open, setOpen] = useState(false);
@@ -107,7 +112,11 @@ export function NotificationCenter({ onNavigate }: Props) {
     }
   }, [userId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    activeUser.current = userId;
+    void load();
+    return () => { activeUser.current = undefined; };
+  }, [load, userId]);
 
   useEffect(() => {
     if (!userId) return;
@@ -160,6 +169,7 @@ export function NotificationCenter({ onNavigate }: Props) {
   }, [open]);
 
   const markRead = async (notification: UserNotification, navigate = false) => {
+    if (!userId || activeUser.current !== userId) return;
     if (navigate && isProtectedMessageNotification(notification) && !requireSubscription()) {
       setOpen(false);
       setToast(null);
@@ -169,6 +179,7 @@ export function NotificationCenter({ onNavigate }: Props) {
       setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item));
       await markNotificationRead(notification.id).catch(() => void load());
     }
+    if (activeUser.current !== userId || !userId) return;
     const callId = audioCallId(notification);
     if (navigate && callId) {
       openAudioCall(callId);
