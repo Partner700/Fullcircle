@@ -48,8 +48,8 @@ function audioCallId(notification: UserNotification) {
   return typeof notification.metadata?.call_id === 'string' ? notification.metadata.call_id : null;
 }
 
-async function showDeviceNotification(notification: UserNotification) {
-  if (audioCallId(notification)) return;
+async function showDeviceNotification(notification: UserNotification, isCurrent: () => boolean) {
+  if (!isCurrent() || audioCallId(notification)) return;
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
   if (safeStorageGet('local', DEVICE_NOTIFICATIONS_KEY) !== 'true') return;
   const isScriptureAlarm = String(notification.notification_type || '').toLowerCase() === 'scripture_alarm';
@@ -63,6 +63,7 @@ async function showDeviceNotification(notification: UserNotification) {
   };
   try {
     const registration = await navigator.serviceWorker?.ready;
+    if (!isCurrent()) return;
     if (registration) await registration.showNotification(notification.title || 'Full Circle', options);
     else new Notification(notification.title || 'Full Circle', options);
   } catch {
@@ -149,7 +150,7 @@ function NotificationCenterSession({ onNavigate }: Props) {
           const notification = payload.new as UserNotification;
           if (!audioCallId(notification)) {
             if (!isDoveArrival(notification)) setToast(notification);
-            void showDeviceNotification(notification);
+            void showDeviceNotification(notification, () => activeUser.current === userId);
             void playNotificationSound(notification.notification_type, String(notification.metadata?.status || ''));
           }
         }
