@@ -7,3 +7,11 @@
 - Test gates: switch accounts with pending fetch/read, logout with toast visible, same-account refresh, StrictMode effect replay, notification sound/alarm/payment delivery, audio call navigation.
 - Before merge: verify main and published marker again, check active/waiting Arena rooms and upcoming matches, run build and tests. No load testing near matches.
 - Remaining: shared reads, background isolation, witness separation, auth/reconnect, safe updates, DB optimization, 45s skip and 15min/human clock, comparable latency/request/availability measurements. All acceptance targets remain unverified.
+
+## 2026-12-19 23:22 Africa/Douala
+- Main and published marker aligned at 87cceaa1da9cf35d5782861f24d4181553c292d9. Browser-served revision not independently checked.
+- Prior branch commits dc43aa6b80d2455978b627d197702a9cbf97b63e (delayed device notification guard) and 00f25b36343549ea3742de2f150d60c8a6a01c6d (shared in-flight reads); source inspected this run.
+- Extracted actual shared-read helper exercised with mocked fetch: six assertions passed (same-account coalescing, account separation, call count, cleanup after success/failure). No React or browser runtime tested.
+- Regression script scripts/notification-shared-reads.test.cjs committed at 2a19b36e2ddb8fd4bc1869382801a6553b7edccc; standalone Node execution and CI integration pending.
+- Read-only production query: zero nonterminal Arena rooms and zero scheduled matches within +/-2h. Underlying game state not independently cleared. No production writes, deployments or load tests.
+- Next: run standalone regression, typecheck/build, browser account-switch and alarm tests; reconcile branch with main; verify Journey/Ludo state and timing before production changes. All production performance targets remain unmeasured.
