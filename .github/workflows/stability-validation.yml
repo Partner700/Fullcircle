@@ -3,11 +3,6 @@ on:
   push:
     branches:
       - stability/notification-isolation-20261219
-    paths:
-      - 'src/**'
-      - 'scripts/**'
-      - 'package*.json'
-      - '.github/workflows/stability-validation.yml'
   workflow_dispatch:
 permissions:
   contents: read
