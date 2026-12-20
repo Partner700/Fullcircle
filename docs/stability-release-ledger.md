@@ -28,3 +28,10 @@
 - Main and mirror marker verified at 87cceaa1da9cf35d5782861f24d4181553c292d9. Branch diverged 9 ahead / 1 behind before this ledger update.
 - Read-only Arena checks: zero nonterminal rooms, zero scheduled matches within +/-2h, zero today. Independent Journey/Ludo clearance and browser-served revision remain outstanding.
 - No production writes or deployment. Reconcile main into isolated branch and rerun CI before considering release; browser notification/alarm and gameplay timing tests remain required.
+
+## 2026-12-20 13:17 Africa/Douala
+- Fresh main: 558a9a044bfb96925f5734582be00831c03661ef (Bible readability ledger change); mirror marker: 87cceaa1da9cf35d5782861f24d4181553c292d9. Source and mirror no longer identical; reconcile and validate before deployment.
+- Fresh read-only Arena counts: zero nonterminal rooms, zero scheduled within +/-2h, zero scheduled today. No independent current Journey/Ludo clearance.
+- Earlier reported reconciled CI run 50596286920 passed; not independently rechecked in this batch. Earlier SQL inspection identified 45s awaiting-roll threshold and command locking; runtime behavior and duration remain unverified.
+- No production writes, load tests or deployments. Public search did not establish browser-served revision. All performance acceptance targets remain unmeasured.
+- Next: reconcile current main, trace Journey deadline initialization, add executable timing/idempotency tests, validate witness isolation and browser delivery before release.
