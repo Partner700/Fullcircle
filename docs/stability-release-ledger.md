@@ -22,3 +22,9 @@
 - Added branch-only, read-permission CI workflow at 55c02687eaf2c27037e8161b8207b4fc044321f5: Node 22, npm ci, notification regression, typecheck and build; no deploy step or production credentials supplied. Execution pending.
 - Read-only Arena checks: zero nonterminal rooms, zero scheduled matches within +/-2h, zero scheduled today. Journey/Ludo clearance pending. No production writes or deployments.
 - Next: inspect CI result, correct failures, reconcile main, verify timing and browser delivery. All production performance targets remain unmeasured.
+
+## 2026-12-20 07:22 Africa/Douala
+- CI run 50585727596 job 156088432110 completed successfully: npm ci, notification regression, typecheck and build all passed. No browser or production performance tests.
+- Main and mirror marker verified at 87cceaa1da9cf35d5782861f24d4181553c292d9. Branch diverged 9 ahead / 1 behind before this ledger update.
+- Read-only Arena checks: zero nonterminal rooms, zero scheduled matches within +/-2h, zero today. Independent Journey/Ludo clearance and browser-served revision remain outstanding.
+- No production writes or deployment. Reconcile main into isolated branch and rerun CI before considering release; browser notification/alarm and gameplay timing tests remain required.
