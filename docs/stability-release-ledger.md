@@ -15,3 +15,10 @@
 - Regression script scripts/notification-shared-reads.test.cjs committed at 2a19b36e2ddb8fd4bc1869382801a6553b7edccc; standalone Node execution and CI integration pending.
 - Read-only production query: zero nonterminal Arena rooms and zero scheduled matches within +/-2h. Underlying game state not independently cleared. No production writes, deployments or load tests.
 - Next: run standalone regression, typecheck/build, browser account-switch and alarm tests; reconcile branch with main; verify Journey/Ludo state and timing before production changes. All production performance targets remain unmeasured.
+
+## 2026-12-20 06:23 Africa/Douala
+- Main and published marker aligned at 87cceaa1da9cf35d5782861f24d4181553c292d9; browser revision not independently verified.
+- Package build/test gate from 4c8bb90c6e7b89351092f1ae5e58a81593d19e81 inspected; lockfile present.
+- Added branch-only, read-permission CI workflow at 55c02687eaf2c27037e8161b8207b4fc044321f5: Node 22, npm ci, notification regression, typecheck and build; no deploy step or production credentials supplied. Execution pending.
+- Read-only Arena checks: zero nonterminal rooms, zero scheduled matches within +/-2h, zero scheduled today. Journey/Ludo clearance pending. No production writes or deployments.
+- Next: inspect CI result, correct failures, reconcile main, verify timing and browser delivery. All production performance targets remain unmeasured.
