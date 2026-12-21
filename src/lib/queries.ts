@@ -1601,7 +1601,7 @@ export async function fetchAnnouncements(audiences: string[] = ['all', 'cadets']
   const normalizedAudiences = Array.from(new Set(audiences)).sort();
   return shareReadRequest(`announcements:${normalizedAudiences.join(',')}`, async () => {
     const now = new Date().toISOString();
-    const [announcementResult, birthdayResult] = await Promise.allSettled([
+    const [announcementResult, birthdayResult, videoResult] = await Promise.allSettled([
       supabase
         .from('scheduled_announcements')
         .select('*')
@@ -1612,9 +1612,11 @@ export async function fetchAnnouncements(audiences: string[] = ['all', 'cadets']
         .not('announcement_type', 'like', 'panel_image_%')
         .not('announcement_type', 'like', 'sound_%')
         .neq('announcement_type', 'weekly_background')
+        .neq('announcement_type', 'video')
         .order('publish_at', { ascending: false })
         .limit(12),
       normalizedAudiences.includes('all') ? supabase.rpc('get_today_birthday_announcements') : Promise.resolve({ data: [], error: null }),
+      supabase.from('scheduled_announcements').select('*').eq('announcement_type','video').lte('publish_at',now).or(`expires_at.is.null,expires_at.gt.${now}`).eq('is_active',true).in('audience',normalizedAudiences).order('publish_at',{ascending:false}).limit(3),
     ]);
 
     if (announcementResult.status === 'rejected') throw announcementResult.reason;
@@ -1627,9 +1629,10 @@ export async function fetchAnnouncements(audiences: string[] = ['all', 'cadets']
     [...birthdays, ...announcements].forEach((announcement) => {
       byId.set(`${announcement.announcement_type}-${announcement.id}`, announcement);
     });
-    return Array.from(byId.values())
+    const videos = videoResult.status === 'fulfilled' && !videoResult.value.error ? (videoResult.value.data || []) as ScheduledAnnouncement[] : [];
+    return [...Array.from(byId.values())
       .sort((left, right) => new Date(right.publish_at).getTime() - new Date(left.publish_at).getTime())
-      .slice(0, 14);
+      .slice(0, 14), ...videos];
   });
 }
 

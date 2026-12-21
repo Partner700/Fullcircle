@@ -1,3 +1,4 @@
+import { UserAvatar } from './UserAvatar';
 import { useEffect, useState } from 'react';
 import { ChevronDown, CalendarClock, Trophy, RotateCw, Swords, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -60,7 +61,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
     return [...byTent.values()].map(row => ({ ...row, average: row.matches ? row.points / row.matches : 0 }))
       .sort((a, b) => b.points - a.points || b.average - a.average || a.name.localeCompare(b.name));
   };
-  const fixturePlayerIds = [...new Set(events.flatMap(e=>[...e.fixtures.flatMap(f=>f.sides.flatMap(s=>s.players.map(p=>p.id))),...(e.player_rankings||[]).map(p=>p.id)]))].sort().join(',');
+  const fixturePlayerIds = [...new Set(events.flatMap(e=>[...e.fixtures.flatMap(f=>f.sides.flatMap(s=>s.players.map(p=>p.id))),...(e.player_rankings||[]).map(p=>p.id),...(e.group_qualifiers||[]).flatMap(p=>p.id?[p.id]:[])]))].sort().join(',');
   useEffect(() => {
     if (!fixturePlayerIds) return;
     let alive=true;
@@ -147,6 +148,14 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
       {event.duel&&role==='sentry'&&['scheduled','playing'].includes(event.status)&&<InterTentTournamentSubstitutionControl championshipId={event.id} onChanged={()=>{void refresh();void onScheduled();}}/>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2"><span className="text-[11px] font-black uppercase tracking-widest text-amber-200">{event.title.includes('(archived)')?'Previous format · Archived results':event.status==='completed'?'Final standings':event.finalist_tent_name?'Knockout stage':'Group stage'}{event.duel?' · 1v1':''}</span><span className="rounded-full border border-white/20 bg-[#08172c]/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-white">{event.status==='draft'?'Qualification pending':event.status==='completed'?'Completed':'Championship active'}</span></div>
       {event.finalist_tent_name&&event.status!=='completed'&&<p className="text-gold font-bold text-sm"><Trophy size={16} className="inline mr-1"/> {event.finalist_tent_name} · Qualified directly for the final</p>}
+      {event.group_qualifiers?.length===3&&<section className="rounded-xl border border-white/15 bg-[#09182c]/75 p-3" aria-label="Group stage qualifiers">
+        <h4 className="mb-3 text-center font-display text-sm font-bold text-white">Group-stage qualifiers</h4>
+        <div className="grid grid-cols-3 items-end gap-2">{[2,1,3].map(place=>{const q=event.group_qualifiers!.find(row=>row.place===place)!;return <div key={place} className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border p-2 text-center ${place===1?'border-amber-300/80 bg-amber-300/10 pb-4':'border-white/15 bg-white/5'}`}>
+          <span className={`text-[11px] font-black uppercase ${place===1?'text-amber-300':'text-slate-200'}`}>{place===1?'1st':place===2?'2nd':'3rd'}</span>
+          <UserAvatar userId={q.id||undefined} name={q.name||q.tent_name} avatarUrl={q.id?avatars[q.id]:null} className={`${place===1?'h-16 w-16':'h-12 w-12'} border-2 border-amber-300/50`}/>
+          <p className="w-full break-words text-xs font-bold text-white">{q.name||q.tent_name}</p><p className="text-[10px] text-slate-300">{q.tent_name}</p><p className="font-display font-bold text-amber-300">{q.points} pts</p><p className="text-[10px] text-slate-200">{place===1?'Finalist':'Semifinalist'}</p>
+        </div>})}</div>
+      </section>}
       {event.champion && <p className="text-gold font-bold"><Trophy size={16} className="inline mr-1"/> Champion: {event.champion}</p>}
       {(event.standings.length>0||event.duel) && <div aria-label="Tent challenge standings" className="space-y-2">
         <div className="flex items-center justify-between px-2 text-[10px] font-black uppercase tracking-[0.16em] text-slate-200"><span>Rank · Tent</span><span>Points</span></div>
@@ -163,7 +172,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
       </div>}
       {event.fixtures.filter(f => f.room_status === 'playing').map(f => {
         const participant = !witnessOnly && f.sides.some(side => side.players.some(player => player.id === viewerId));
-        return <InterTentMatchCard key={f.id} fixture={f} avatars={avatars} arenaImage={arenaImage}
+        return <InterTentMatchCard key={f.id} fixture={f} finalist={event.group_qualifiers?.find(q=>q.place===1)} avatars={avatars} arenaImage={arenaImage}
           participant={participant} draft={false} livePlayers={f.room_id ? scores.get(f.room_id) : undefined}
           onOpen={() => void onOpenRoom(f.room_id!, participant, 'playing')}
           onShare={onShareRoom && f.room_id ? () => void onShareRoom(f.room_id!) : undefined}></InterTentMatchCard>;
@@ -172,12 +181,12 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-3 [&::-webkit-details-marker]:hidden">
           <div className="min-w-0">
             <h5 className="font-display text-sm font-bold text-white"><CalendarClock size={15} className="mr-1.5 inline text-amber-300"/> Fixtures & results</h5>
-            <p className="mt-0.5 text-xs text-slate-300">{event.fixtures.filter(f => f.room_status === 'playing').length} live · {event.fixtures.filter(f => Boolean(f.result)).length}/{event.fixtures.length} played</p>
+            <p className="mt-0.5 text-xs text-slate-300">{event.fixtures.filter(f => f.room_status === 'playing').length} live · {event.fixtures.filter(f => Boolean(f.result?.length)).length}/{event.fixtures.length} played</p>
           </div>
           <ChevronDown size={18} className="shrink-0 text-gold transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="space-y-3 border-t border-border p-3">
-        {event.fixtures.filter(f => f.room_status !== 'playing').map(f=>{const participant=!witnessOnly&&f.sides.some(s=>s.players.some(p=>p.id===viewerId));return <InterTentMatchCard key={f.id} fixture={f} avatars={avatars} arenaImage={arenaImage} participant={participant} draft={event.status==='draft'} livePlayers={f.room_id?scores.get(f.room_id):undefined} onOpen={()=>void onOpenRoom(f.room_id!,participant,f.room_status as 'waiting'|'playing')} onShare={onShareRoom&&f.room_id?()=>void onShareRoom(f.room_id!):undefined}>
+        {event.fixtures.filter(f => f.room_status !== 'playing').map(f=>{const participant=!witnessOnly&&f.sides.some(s=>s.players.some(p=>p.id===viewerId));return <InterTentMatchCard key={f.id} fixture={f} finalist={event.group_qualifiers?.find(q=>q.place===1)} avatars={avatars} arenaImage={arenaImage} participant={participant} draft={event.status==='draft'} livePlayers={f.room_id?scores.get(f.room_id):undefined} onOpen={()=>void onOpenRoom(f.room_id!,participant,f.room_status as 'waiting'|'playing')} onShare={onShareRoom&&f.room_id?()=>void onShareRoom(f.room_id!):undefined}>
           
         </InterTentMatchCard>})}
         </div>

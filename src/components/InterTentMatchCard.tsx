@@ -5,7 +5,7 @@ import { UserAvatar } from './UserAvatar';
 import { TentHouseSymbol } from './TentHouseSymbol';
 import { ArenaFinalScorecard } from './ArenaFinalScorecard';
 import type { PanelImageSetting } from '../lib/types';
-import { interTentCountdown, interTentLegLabel, interTentMatchLabel, type InterTentFixture } from '../lib/interTentChampionship';
+import { interTentCountdown, interTentLegLabel, interTentMatchLabel, type InterTentFixture, type InterTentQualifier } from '../lib/interTentChampionship';
 import { formatPlayerNumber } from '../lib/utils';
 import { arenaPlayerScore } from '../lib/arenaScorecard';
 import type { ArenaMatchupPlayer } from '../lib/arenaMatchup';
@@ -30,8 +30,9 @@ function FixtureCountdown({ plannedAt, draft, live, completed, compact=false }: 
   return <div className={`flex flex-wrap items-center justify-center gap-2 font-bold text-stone ${compact?'text-[10px]':'text-xs'}`}><span>{countdown.remaining?'Starts in':draft&&!compact?'Awaiting qualification':'Match time'}</span>{countdown.remaining>0&&<span className={`font-display font-black tabular-nums text-gold ${compact?'text-sm':'text-lg'}`}>{countdown.text}</span>}</div>;
 }
 
-export function InterTentMatchCard({ fixture, arenaImage, avatars, participant, draft, livePlayers, compact, onOpen, onShare, children }: {
+export function InterTentMatchCard({ fixture, finalist, arenaImage, avatars, participant, draft, livePlayers, compact, onOpen, onShare, children }: {
   fixture: InterTentFixture;
+  finalist?: InterTentQualifier;
   arenaImage?: PanelImageSetting | null;
   avatars: Record<string, string | null>;
   participant: boolean;
@@ -43,7 +44,7 @@ export function InterTentMatchCard({ fixture, arenaImage, avatars, participant, 
   children?: ReactNode;
 }) {
   const canOpen = Boolean(fixture.room_id && (fixture.room_status === 'waiting' || fixture.room_status === 'playing'));
-  const status = fixture.result ? 'Completed' : draft ? 'Qualification pending' : fixture.room_status === 'playing' ? 'Live now' : fixture.room_status === 'waiting' ? 'Scheduled' : fixture.sides.length ? 'Scheduled' : 'Awaiting qualifiers';
+  const status = fixture.room_status === 'expired' ? 'Expired · No points' : fixture.result ? 'Completed' : draft ? 'Qualification pending' : fixture.room_status === 'playing' ? 'Live now' : fixture.room_status === 'waiting' ? 'Scheduled' : fixture.sides.length ? 'Scheduled' : 'Awaiting qualifiers';
   const journeyLabel = fixture.journey_secret ? 'Surprise Journey' : fixture.journey_character_slug ? fixture.journey_character_slug.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ').replace('Adam Eve', 'Adam & Eve').replace('Daniel Nebuchadnezzar', 'Daniel & Nebuchadnezzar') : 'Journey Trivia';
   const live=fixture.room_status==='playing'&&!fixture.result;
   const scoreById=new Map((livePlayers||[]).map(p=>[p.user_id,arenaPlayerScore(p)]));
@@ -76,9 +77,9 @@ export function InterTentMatchCard({ fixture, arenaImage, avatars, participant, 
               {result && <p className="font-display text-base font-bold text-gold tabular-nums">{result.points} pts</p>}
             </div>
           </div>;
-        }) : placeholders.map((name, index) => <div className="contents" key={name}>{index > 0 && <Swords size={16} className="shrink-0 self-center text-gold" aria-label="versus" />}<div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border p-3 text-center"><Trophy size={22} className="text-gold"/><span className="break-words text-xs font-bold text-ink">{name}</span></div></div>)}
+        }) : placeholders.map((name, index) => <div className="contents" key={name}>{index > 0 && <Swords size={16} className="shrink-0 self-center text-gold" aria-label="versus" />}<div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border p-3 text-center">{fixture.stage==='final'&&fixture.duel&&index===0&&finalist?.id?<><UserAvatar userId={finalist.id} name={finalist.name||finalist.tent_name} avatarUrl={avatars[finalist.id]} className="h-12 w-12 border border-gold/40"/><span className="break-words text-xs font-bold text-ink">{finalist.name}</span><span className="text-[10px] text-stone">{finalist.tent_name} · Group leader</span></>:<><Trophy size={22} className="text-gold"/><span className="break-words text-xs font-bold text-ink">{name}</span></>}</div></div>)}
       </div>
-      {fixture.result && fixture.room_id && !compact && (
+      {Boolean(fixture.result?.length) && fixture.room_id && !compact && (
         <div className="mt-3" aria-label="Completed match final scorecard">
           <ArenaFinalScorecard roomId={fixture.room_id} arenaImage={arenaImage} />
         </div>

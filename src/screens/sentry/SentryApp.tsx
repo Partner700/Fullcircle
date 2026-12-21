@@ -1,3 +1,4 @@
+import { ResidentVideoWidget } from '../../components/ResidentVideoWidget';
 import type { ReadingOrigin } from '../../components/ScriptureBookmark';
 import { TentPositionBadges, TentPositionControls } from '../../components/TentPositions';
 import { useTentPositions } from '../../lib/tentPositions';
@@ -938,7 +939,8 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
     ...announcements.filter((announcement) =>
       !announcement.announcement_type?.startsWith('panel_image_')
       && !announcement.announcement_type?.startsWith('sound_')
-      && announcement.announcement_type !== 'weekly_background',
+      && announcement.announcement_type !== 'weekly_background'
+      && announcement.announcement_type !== 'video',
     ).map((announcement) => ({
       id: `announcement-${announcement.id}`,
       kind: 'announcement' as const,
@@ -980,6 +982,7 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
         onHoldChange={setHeroHeld}
         onDialogOpenChange={setHeroDialogOpen}
       />
+      <ResidentVideoWidget announcements={announcements} />
       <input
         ref={tentPhotoInputRef}
         type="file"

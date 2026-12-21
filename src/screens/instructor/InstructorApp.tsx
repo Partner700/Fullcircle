@@ -1,3 +1,4 @@
+import { parseAnnouncementVideo } from '../../lib/videoAnnouncement';
 import { interfaceLanguage, preferredTimeZone } from '../../lib/regionalPreferences';
 import { ProfileTimeZoneSelect } from '../../components/ProfileTimeZoneSelect';
 import { generateValedictionDraft, fetchValedictionDraftReview, validateValedictionDraft, type ValedictionDraftReview } from '../../lib/valedictionDrafts';
@@ -632,6 +633,10 @@ function AnnouncementManager() {
 
   const save = async () => {
     if (!content.trim()) return;
+    if (announcementType === 'video' && !parseAnnouncementVideo(content)) {
+      alert('Paste a full YouTube or TikTok video URL. For TikTok short share links, open the link and copy the full @username/video/… URL.');
+      return;
+    }
     setSaving(true);
     const payload = {
       announcement_type: announcementType,
@@ -868,7 +873,7 @@ function AnnouncementManager() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <SectionHeader title="Announcements" subtitle="Schedule dashboard slideshow notices for cadets, sentries, or everyone." />
+      <SectionHeader title="Announcements" subtitle="Schedule dashboard notices and in-app videos for cadets, sentries, or everyone." />
 
       <FcxExperienceManager onEditArtwork={() => openImageEditor('panel_image_fcx')} />
 
@@ -974,6 +979,7 @@ function AnnouncementManager() {
               { value: 'midday_reminder', label: 'Week-day Reminder' },
               { value: 'evening_reminder', label: 'Evening Reminder' },
               { value: 'quote_of_day', label: 'Quote of the Day' },
+              { value: 'video', label: 'Video (YouTube / TikTok)' },
               { value: 'birthday', label: 'Birthday' },
               { value: 'streakboard_release', label: 'Streakboard Release' },
               { value: 'weekly_background', label: 'Weekly Background Image' },
@@ -1010,13 +1016,14 @@ function AnnouncementManager() {
         </div>
 
         <div>
-          <label className="text-xs text-stone block mb-1">Announcement text</label>
+          <label className="text-xs text-stone block mb-1">{announcementType === 'video' ? 'Video link' : 'Announcement text'}</label>
           <textarea
             className="input-field min-h-[110px]"
-            placeholder={announcementType === 'weekly_background' ? 'Upload an image below; the image URL will appear here.' : 'Write the notice that should appear in the dashboard slideshow...'}
+            placeholder={announcementType === 'video' ? 'Paste a YouTube or full TikTok video link' : announcementType === 'weekly_background' ? 'Upload an image below; the image URL will appear here.' : 'Write the notice that should appear in the dashboard slideshow...'}
             value={content}
             onChange={(e) => setContent(e.target.value)}
           />
+          {announcementType === 'video' && <p className="mt-1 text-xs text-stone">Residents can watch here without leaving Full Circle. Use a public, embeddable video. For TikTok, paste the full video URL rather than a short share link.</p>}
         </div>
 
         <div className="rounded-lg border border-border bg-surface-2 p-3">

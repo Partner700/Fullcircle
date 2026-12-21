@@ -8,9 +8,11 @@ export type InterTentFixture = {
   duel?: boolean;
   sides: InterTentSide[]; result: Array<{ tent_id: string; points: number; score: number; answers: number }> | null;
 };
+export type InterTentQualifier = { place: number; tent_id: string; tent_name: string; points: number; id: string | null; name: string | null; player_number?: number | null };
 export type InterTentChampionship = {
   id: string; title: string; status: 'draft' | 'scheduled' | 'playing' | 'completed';
   duel?: boolean; finalist_tent_name?: string | null;
+  group_qualifiers?: InterTentQualifier[];
   opening_at: string; fixtures: InterTentFixture[]; champion: string | null;
   standings: Array<{ user_id: string; name: string; tent_id: string; tent_name: string; matches: number; points: number; average: number }>;
   semifinal_standings: Array<{ user_id: string; name: string; tent_id?: string; tent_name: string; matches: number; points: number }>;

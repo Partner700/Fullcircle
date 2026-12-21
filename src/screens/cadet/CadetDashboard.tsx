@@ -1,3 +1,4 @@
+import { ResidentVideoWidget } from '../../components/ResidentVideoWidget';
 import { GamePoints } from '../../components/GamePoints';
 import { regionalDateTime } from '../../lib/regionalPreferences';
 import { useState, useEffect, useCallback, useRef, type ReactNode, type TouchEvent } from 'react';
@@ -239,7 +240,8 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
     ...announcements.filter((announcement) =>
       !announcement.announcement_type?.startsWith('panel_image_')
       && !announcement.announcement_type?.startsWith('sound_')
-      && announcement.announcement_type !== 'weekly_background',
+      && announcement.announcement_type !== 'weekly_background'
+      && announcement.announcement_type !== 'video',
     ).map((announcement) => ({
       id: `announcement-${announcement.id}`,
       kind: 'announcement' as const,
@@ -369,6 +371,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
         onHoldChange={setHeroHeld}
         onDialogOpenChange={setHeroDialogOpen}
       />
+      <ResidentVideoWidget announcements={announcements} />
 
         <div data-artwork-theme={(panelImages.reading)?.url ? 'night' : undefined} className="card relative overflow-hidden p-4 card-hover">
           <PanelImageBackdrop image={panelImages.reading} />
