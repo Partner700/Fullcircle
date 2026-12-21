@@ -1,3 +1,5 @@
+import { LikedScriptures } from '../../components/LikedScriptures';
+import { BIBLE_LIKES_CHANGED,fetchBibleLikes,likeKey,likeLocation,setBibleVerseLike,type BibleLike } from '../../lib/bibleLikes';
 import { ScriptureBookmark, type ReadingOrigin } from '../../components/ScriptureBookmark';
 import { useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, HelpCircle, Heart, Lightbulb, MessageCircle } from 'lucide-react';
@@ -30,9 +32,26 @@ const reactions = [
   { key: 'lightbulb', Icon: Lightbulb, label: 'Thinking about it' },
 ] as const;
 
-export function BibleReader({ initialLocation, readingOrigin, onReturnToReading }: { initialLocation?: BibleReadingLocation | null; readingOrigin?: ReadingOrigin | null; onReturnToReading?: () => void } = {}) {
+export function BibleReader({ initialLocation, readingOrigin, onReturnToReading, embeddedVerse, onEmbeddedNavigate }: { initialLocation?: BibleReadingLocation | null; readingOrigin?: ReadingOrigin | null; onReturnToReading?: () => void; embeddedVerse?: boolean; onEmbeddedNavigate?: (location:BibleReadingLocation)=>void } = {}) {
   const { profile } = useAuth();
   const { hasPremiumAccess, requirePremiumAccess } = useSubscriptionAccess();
+  const [likedView,setLikedView]=useState(false);
+  const [likes,setLikes]=useState<{userId:string;rows:BibleLike[]}|null>(null);
+  const [likesLoading,setLikesLoading]=useState(true);
+  const [likesError,setLikesError]=useState('');
+  const [likeRevision,setLikeRevision]=useState(0);
+  const [likePending,setLikePending]=useState<string|null>(null);
+  const myLikes=likes?.userId===profile?.id?likes?.rows||[]:[];
+  const likedKeys=new Set(myLikes.map(row=>likeKey(row.book_index,row.chapter,row.verse)));
+  useEffect(()=>{if(!profile?.id){setLikesLoading(false);return}let active=true;setLikesLoading(true);setLikesError('');void fetchBibleLikes(profile.id).then(rows=>{if(active)setLikes({userId:profile.id,rows})}).catch(()=>{if(active)setLikesError('Liked scriptures could not load.')}).finally(()=>{if(active)setLikesLoading(false)});return()=>{active=false}},[profile?.id,likeRevision]);
+  useEffect(()=>{const changed=()=>setLikeRevision(value=>value+1);window.addEventListener(BIBLE_LIKES_CHANGED,changed);return()=>window.removeEventListener(BIBLE_LIKES_CHANGED,changed)},[]);
+  const changeLike=async(location:BibleReadingLocation,verseText:string,edition:string,liked:boolean)=>{
+    if(!profile?.id||location.verse===undefined||likePending)return;
+    setLikePending(likeKey(location.bookIndex,location.chapter,location.verse));setLikesError('');
+    try{await setBibleVerseLike(profile.id,location,verseText,edition,liked);setLikes(previous=>{const rows=previous?.userId===profile.id?previous.rows:[];const key=likeKey(location.bookIndex,location.chapter,location.verse!);const filtered=rows.filter(row=>likeKey(row.book_index,row.chapter,row.verse)!==key);return {userId:profile.id,rows:liked?[...filtered,{book_index:location.bookIndex,chapter:location.chapter,verse:location.verse!,verse_text:verseText,edition,created_at:new Date().toISOString()}]:filtered}});}
+    catch(e){setLikesError((e as Error).message||'Could not update liked scripture.');}
+    finally{setLikePending(null)}
+  };
   const [location, setLocation] = useState(() => validBibleReadingLocation(initialLocation) || readBibleReadingLocation(profile?.id));
   const {bookIndex,chapter}=location;
   const [pendingTarget,setPendingTarget]=useState<BibleReadingLocation|null>(()=>validBibleReadingLocation(initialLocation));
@@ -69,6 +88,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
     setLocation(next); setPendingTarget(next); setText(null); setInsights([]); setOpenVerse(null); setInsightError('');
   };
   const navigateConnection = (next: BibleReadingLocation, source?: number) => {
+    if(embeddedVerse){onEmbeddedNavigate?.(next);return;}
     const anchor = {bookIndex,chapter,verse:source ?? location.verse};
     if(next.bookIndex===anchor.bookIndex && next.chapter===anchor.chapter && next.verse===anchor.verse) return;
     setTrail(previous=>[...previous,anchor]);
@@ -79,21 +99,22 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
     if(previous){setTrail(current=>current.slice(0,-1));jumpTo(previous);}
     else if(readingOrigin) onReturnToReading?.();
   };
-  useReadingPosition(reader,profile?.id,`bible-${book.slug}-${chapter}`,Boolean(text),Boolean(pendingTarget),true);
-  useEffect(()=>{saveBibleReadingLocation(profile?.id,{bookIndex,chapter});},[profile?.id,bookIndex,chapter]);
+  useReadingPosition(reader,profile?.id,`bible-${book.slug}-${chapter}`,Boolean(text)&&!embeddedVerse&&!likedView,Boolean(pendingTarget),true);
+  useEffect(()=>{if(!embeddedVerse)saveBibleReadingLocation(profile?.id,{bookIndex,chapter});},[profile?.id,bookIndex,chapter,embeddedVerse]);
   useLayoutEffect(()=>{
-    if(!text||!pendingTarget||pendingTarget.bookIndex!==bookIndex||pendingTarget.chapter!==chapter)return;
+    if(embeddedVerse||likedView||!text||!pendingTarget||pendingTarget.bookIndex!==bookIndex||pendingTarget.chapter!==chapter)return;
     const target=pendingTarget.verse===undefined?null:reader.current?.querySelector<HTMLElement>(`[data-bible-verse="${pendingTarget.verse}"]`);
     if(target){target.scrollIntoView({block:'start',behavior:'instant'});setThreadHighlight({...pendingTarget});}
     else window.scrollTo({top:0,behavior:'instant'});
     setPendingTarget(null);
-  },[text,pendingTarget,bookIndex,chapter]);
+  },[text,pendingTarget,bookIndex,chapter,embeddedVerse,likedView]);
 
   useEffect(() => {
+    if(embeddedVerse)return;
     let active = true;
     void fetchPanelImageSetting('meditation').then(image => { if (active) setArtwork(image); }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [embeddedVerse]);
   useEffect(() => {
     const controller = new AbortController();
     setText(null);
@@ -168,7 +189,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
   };
   const startSwipe = (event: TouchEvent<HTMLElement>) => {
     swipeStart.current = null;
-    if (event.touches.length !== 1 || window.getSelection()?.toString()) return;
+    if (embeddedVerse||event.touches.length !== 1 || window.getSelection()?.toString()) return;
     if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select, [contenteditable]')) return;
     const touch = event.touches[0];
     swipeStart.current = { identifier: touch.identifier, x: touch.clientX, y: touch.clientY };
@@ -215,13 +236,18 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
     setQuestion({ reference, chapter: { book: book.slug, chapter } });
   };
 
-  return <div ref={reader} className="today-reading-screen mx-auto max-w-3xl space-y-4">
-    <ScriptureBookmark count={trail.length+(readingOrigin?1:0)} onBack={goBack} />
+  const openFromCollection=(target:BibleReadingLocation)=>{setLikedView(false);jumpTo(target);resetThread();};
+  if(!embeddedVerse&&likedView&&profile?.id)return <div className="today-reading-screen mx-auto max-w-3xl space-y-4">
+    <div className="card flex items-center justify-between gap-2 p-3"><h1 className="flex items-center gap-2 font-display text-xl font-bold text-peri"><BookOpen size={21}/> Bible</h1><button className="btn-secondary text-xs" onClick={()=>setLikedView(false)}><ChevronLeft size={14}/> Back to Bible</button></div>
+    <LikedScriptures key={profile.id} userId={profile.id} likes={myLikes} loading={likesLoading} error={likesError} onRetry={()=>setLikeRevision(v=>v+1)} onNavigate={openFromCollection} onUnlike={row=>changeLike(likeLocation(row),row.verse_text,row.edition,false)} renderVerse={target=><BibleReader key={likeKey(target.bookIndex,target.chapter,target.verse||0)} initialLocation={target} embeddedVerse onEmbeddedNavigate={openFromCollection}/>}/>
+  </div>;
+  return <div ref={reader} className={embeddedVerse?"space-y-2":"today-reading-screen mx-auto max-w-3xl space-y-4"}>
+    {!embeddedVerse&&<><ScriptureBookmark count={trail.length+(readingOrigin?1:0)} onBack={goBack} />
     <section className="card reading-glass-panel relative isolate overflow-hidden border-border p-5"
       data-artwork-theme={artwork?.url ? 'night' : undefined}>
       <PanelImageBackdrop image={artwork} opacityOverride={58} veilClassName="welcome-slide-veil" modeFilter={false} />
       <div className="relative z-10 space-y-4">
-        <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-peri"><BookOpen size={24} /> Bible</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="flex items-center gap-2 font-display text-2xl font-bold text-peri"><BookOpen size={24} /> Bible</h1>{profile?.id&&<button className="btn-secondary text-xs" onClick={()=>{setLikedView(true);window.scrollTo({top:0,behavior:'instant'})}}><Heart size={15}/> Liked scriptures {myLikes.length>0?`(${myLikes.length})`:''}</button>}</div>
         <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-3">
           <div className="min-w-0">
             <p className="mb-1 text-xs font-semibold text-stone">Book</p>
@@ -267,19 +293,20 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
           </div>
         </div>
       </div>
-    </section>
+    </section></>}
     <section className="reading-glass-panel relative isolate overflow-hidden rounded-2xl border p-4 sm:p-6"
       style={{ touchAction: 'pan-y pinch-zoom' }}
       onTouchStart={startSwipe} onTouchEnd={finishSwipe}
       onTouchCancel={() => { swipeStart.current = null; }}>
       <div className="relative z-10">
-        <h2 className="mb-3 font-display text-xl font-bold text-peri">{book.name} {chapter}</h2>
-        <ReadingContext key={`${book.name} ${chapter}`} reference={`${book.name} ${chapter}`} edition={edition} onNavigate={navigateConnection} />
+        {!embeddedVerse&&<h2 className="mb-3 font-display text-xl font-bold text-peri">{book.name} {chapter}</h2>}
+        {likesError&&<p role="alert" className="mb-2 text-xs text-coral">{likesError} <button className="underline" onClick={()=>setLikeRevision(v=>v+1)}>Retry</button></p>}
+        {!embeddedVerse&&<ReadingContext key={`${book.name} ${chapter}`} reference={`${book.name} ${chapter}`} edition={edition} onNavigate={navigateConnection} />}
         {!text && !textError && <p role="status">Loading chapter…</p>}
         {textError && <div role="alert"><p>This chapter could not load.</p><button className="btn-secondary mt-2" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
         {text?.verses.length ? (() => {
           const discoveries = chapterDiscoveryFacts(book.name, chapter, text.verses, instructorExtras.facts);
-          return text.verses.map(verse => {
+          return text.verses.filter(verse=>!embeddedVerse||verse.number===initialLocation?.verse).map(verse => {
           const reference = `${book.name} ${chapter}:${verse.number}`;
           const rows = insights.filter(item => item.verse_reference === reference && (hasPremiumAccess || (item.user_id === profile?.id && !item.is_question)));
           const personalHighlight = verseMark(reference);
@@ -287,7 +314,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
             : personalHighlight === 'question-answered' ? 'verse-highlight-answered'
               : personalHighlight === 'insight' ? 'verse-highlight-mine' : '';
           return <article key={verse.number} data-bible-verse={verse.number} data-verse-reference={reference} style={{scrollMarginTop:'calc(var(--app-header-height, 64px) + 12px)', ...(threadHighlight?.bookIndex===bookIndex && threadHighlight?.chapter===chapter && threadHighlight?.verse===verse.number ? {backgroundColor:'rgba(59,130,246,0.22)',boxShadow:'inset 0 0 0 2px #3b82f6'} : {})}} className={`space-y-2 rounded-xl border px-2 py-3 transition-colors duration-300 ${verseHighlightClass || 'border-transparent'}`}>
-            <p className="text-[15px] leading-8 text-ink"><span className="mr-2 font-bold text-brass">{verse.number}.</span>{verse.text}</p>
+            <div className="flex items-start gap-2"><p className="min-w-0 flex-1 text-[15px] leading-8 text-ink"><span className="mr-2 font-bold text-brass">{verse.number}.</span>{verse.text}</p>{profile?.id&&<button type="button" className={`btn-ghost shrink-0 ${likedKeys.has(likeKey(bookIndex,chapter,verse.number))?'text-coral':'text-stone'}`} aria-label={`${likedKeys.has(likeKey(bookIndex,chapter,verse.number))?'Unlike':'Like'} ${reference}`} aria-pressed={likedKeys.has(likeKey(bookIndex,chapter,verse.number))} disabled={likesLoading||!!likePending||!likes} onClick={()=>void changeLike({bookIndex,chapter,verse:verse.number},verse.text,edition,!likedKeys.has(likeKey(bookIndex,chapter,verse.number)))}><Heart size={17} fill={likedKeys.has(likeKey(bookIndex,chapter,verse.number))?'currentColor':'none'}/></button>}</div>
             {hasPremiumAccess && <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === reference)} />}
             <VerseThreads key={reference} reference={reference} links={threadLinks(reference)} onNavigate={next=>navigateConnection(next,verse.number)} />
             {hasPremiumAccess && instructorExtras.facts[reference] && <p className="inline-flex items-center rounded-full border border-sky-500/45 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-brass">Did You Know? · Open the fact below</p>}
@@ -339,14 +366,14 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
             </div>}
           </article>;
         }); })() : null}
-        {text?.verses.length ? <ChapterSummary reference={`${book.name} ${chapter}`} onNavigate={navigateConnection} /> : null}
+        {!embeddedVerse&&text?.verses.length ? <ChapterSummary reference={`${book.name} ${chapter}`} onNavigate={navigateConnection} /> : null}
         {text?.credit && <p className="mt-4 whitespace-pre-line text-xs text-stone">{text.credit}</p>}
       </div>
     </section>
-    <nav aria-label="Bible chapters" className="flex justify-between gap-2">
+    {!embeddedVerse&&<nav aria-label="Bible chapters" className="flex justify-between gap-2">
       <button className="btn-secondary" disabled={bookIndex === 0 && chapter === 1} onClick={() => turnPage(-1)}><ChevronLeft size={16} /> Previous chapter</button>
       <button className="btn-secondary" disabled={bookIndex === BIBLE_BOOKS.length - 1 && chapter === book.chapters} onClick={() => turnPage(1)}>Next chapter <ChevronRight size={16} /></button>
-    </nav>
+    </nav>}
     {question && <ScriptureQuestionComposer target={question} close={() => setQuestion(null)} onPosted={() => setRefresh(value => value + 1)} />}
   </div>;
 }
