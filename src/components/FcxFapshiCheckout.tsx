@@ -1,3 +1,4 @@
+import { useBillingTier } from '../lib/billingTier';
 import { AppSelect } from './AppSelect';
 import { MobileMoneyFailureMessage } from './MobileMoneyFailureMessage';
 import { X } from 'lucide-react';
@@ -36,7 +37,7 @@ export function FcxFapshiCheckout({ experience, className, children, onConfirmed
     quantityLimit={available} attendeeEventId={experience.id} onOpenChange={onOpenChange}>{children}</MarketCartCheckout>;
 }
 
-export function MarketCartCheckout({ lines, className, children, onConfirmed, quantityLimit, onQuantity, onPendingChange, aboveOverlay, onOpenChange, attendeeEventId, giftRecipientId }: {
+export function MarketCartCheckout({ lines, className, children, onConfirmed, quantityLimit, onQuantity, onPendingChange, aboveOverlay, onOpenChange, attendeeEventId, giftRecipientId, tournamentRoomId }: {
   lines: MarketCartLine[];
   className: string;
   children: ReactNode;
@@ -45,11 +46,13 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
   aboveOverlay?: boolean;
   attendeeEventId?: string;
   giftRecipientId?: string | null;
+  tournamentRoomId?: string;
   onOpenChange?: (open: boolean) => void;
   quantityLimit?: number;
   onQuantity?: (quantity: number) => void;
 }) {
   const { session } = useAuth();
+  const tier=useBillingTier();
   const dialogTitleId = useId();
   const userId = session?.user.id;
   const [payment, setPayment] = useState<CampayPaymentResult | null>(null);
@@ -120,11 +123,12 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
     }
   }
 
-  const amount = lines.reduce((total, line) => total + line.unitPrice * line.quantity, 0);
+  const pricedLines = tier==='premium' && attendeeKind==='self' ? lines.map(line => line.eventId ? {...line,unitPrice:2500} : line) : lines;
+  const amount = pricedLines.reduce((total, line) => total + line.unitPrice * line.quantity, 0);
   const purchasedLines = useRef<MarketCartLine[]>([]);
   const pendingAttempts = useRef(new Map<string, { payment: CampayPaymentResult; lines: MarketCartLine[] }>());
   const submitting = useRef(false);
-  const displayedLines = payment || confirmed ? purchasedLines.current : lines;
+  const displayedLines = payment || confirmed ? purchasedLines.current : pricedLines;
   const displayedAmount = payment?.amount_local ?? displayedLines.reduce((total, line) => total + line.unitPrice * line.quantity, 0);
   const withinCapacity = quantityLimit === undefined || (lines[0]?.quantity ?? 0) <= quantityLimit;
 
@@ -226,7 +230,7 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
   }
 
   async function prepare(retry = false) {
-    const order = retry ? purchasedLines.current : lines;
+    const order = retry ? purchasedLines.current : pricedLines;
     const orderAmount = retry ? displayedAmount : amount;
     if (!userId || !attendeeReady || guestPaymentId || (attendeeEventId && activePayment.current) || orderAmount < 100 || (!retry && !withinCapacity) || submitting.current ||
         (provider !== 'fapshi_direct' && !(provider === 'fapshi' && onQuantity && order[0]?.quantity === 1))) return;
@@ -243,7 +247,7 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
       const result = provider === 'fapshi' && ticket?.eventId
         ? await startFcxFapshiCheckout(ticket.eventId, userId, orderAmount, 'fapshi_hosted')
         : await startMarketCartCheckout(userId, orderAmount, method, phone, relics, ticket?.eventId, ticket?.quantity,
-          attendeeKind ? { kind: attendeeKind, id: attendeeId || undefined } : undefined, giftRecipientId || undefined);
+          attendeeKind ? { kind: attendeeKind, id: attendeeId || undefined } : undefined, giftRecipientId || undefined, tournamentRoomId);
       purchasedLines.current = order;
       setConfirmed(false);
       pendingAttempts.current.set(result.reference, { payment: result, lines: order });
@@ -329,8 +333,8 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
                 <p role="status" className="text-sm text-stone">Mobile money approval pending</p>
                 {payment.checkout_url ? (
                   <a className="btn-primary" href={payment.checkout_url} target="_blank" rel="noopener noreferrer">Continue to payment</a>
-                ) : <MobileMoneyApprovalHelp key={payment.reference} method={payment.payment_method ?? method} startedAt={payment.approval_started_at} allowAnotherPurchase={provider === 'fapshi_direct' && !attendeeEventId} onTimeout={() => void checkStatus(payment.reference)} />}
-                {provider === 'fapshi_direct' && !attendeeEventId && (
+                ) : <MobileMoneyApprovalHelp key={payment.reference} method={payment.payment_method ?? method} startedAt={payment.approval_started_at} allowAnotherPurchase={provider === 'fapshi_direct' && !attendeeEventId && !tournamentRoomId} onTimeout={() => void checkStatus(payment.reference)} />}
+                {provider === 'fapshi_direct' && !attendeeEventId && !tournamentRoomId && (
                   <button type="button" className="btn-primary" disabled={busy} onClick={() => void prepare(true)}>
                     {busy ? 'Requesting payment…' : 'Request another prompt'}
                   </button>

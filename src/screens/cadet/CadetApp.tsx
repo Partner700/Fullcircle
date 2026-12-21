@@ -63,8 +63,8 @@ import {
 
 type Tab = 'dashboard' | 'narrative' | 'bible' | 'streak' | 'games' | 'game' | 'arena' | 'story' | 'quiz' | 'tent' | 'leaderboard' | 'awards' | 'store' | 'settings' | 'subscribe';
 
-const CADET_TABS: Tab[] = ['dashboard', 'narrative', 'bible', 'streak', 'games', 'game', 'arena', 'story', 'quiz', 'tent', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
-const PREMIUM_TABS = new Set<Tab>(['arena', 'story', 'leaderboard', 'awards', 'store']);
+const CADET_TABS: Tab[] = ['dashboard', 'narrative', 'bible', 'streak', 'games', 'game', 'quiz', 'tent', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
+const PREMIUM_TABS = new Set<Tab>(['arena', 'story', 'leaderboard', 'awards']);
 
 type CadetNotificationType = 'info' | 'warning' | 'success';
 
@@ -1224,13 +1224,13 @@ export function CadetApp() {
           />
         )}
         {tab === 'game' && <CadetGame onRewardEarned={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />}
-        {tab === 'arena' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetArena onBalanceChanged={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />)}
+        {tab === 'arena' && <CadetArena onBalanceChanged={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />}
         {tab === 'story' && <StoryModeUnderDevelopment onBackToDailyGames={() => handleNavigate('games')} />}
         {tab === 'quiz' && <CadetQuiz onQuizSubmitted={refreshCadetState} />}
         {tab === 'tent' && (<CadetTent canApply={tentUnlocked} onMembershipChanged={async () => { await Promise.all([refreshCadetState(), loadSubStatus(), loadTentInfo()]); }} />)}
         {tab === 'leaderboard' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetLeaderboard />)}
         {tab === 'awards' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetAwards />)}
-        {tab === 'store' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetStore onBalanceChanged={refreshCadetState} refreshKey={walletRefreshKey} />)}
+        {tab === 'store' && <CadetStore onBalanceChanged={refreshCadetState} refreshKey={walletRefreshKey} />}
         {tab === 'settings' && <CadetSettings refreshKey={cadetRefreshKey} currentStreak={streakCount} />}
         {tab === 'subscribe' && (
           <SubscriptionScreen

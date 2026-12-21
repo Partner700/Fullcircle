@@ -1,5 +1,6 @@
 import { ContextRelicShop } from '../../components/ContextRelicShop';
 import { useState, useEffect, useCallback } from 'react';
+import { useBillingTier,tierPrice } from '../../lib/billingTier';
 import { useAuth } from '../../context/AuthContext';
 import { StatCard, SectionHeader, EmptyState } from '../../components/AppShell';
 import { LaurelWreath, MeanderBorder } from '../../components/AncientMotifs';
@@ -73,6 +74,9 @@ function displayedRecordValidity(record: DailyRecord): boolean | null {
 
 export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
   const { profile, role } = useAuth();
+  const tier=useBillingTier();
+  const dailyCost=tierPrice(tier,FREEZER_DAILY_COST,true);
+  const weeklyCost=tierPrice(tier,FREEZER_WEEKLY_COST,true);
   const [records, setRecords] = useState<DailyRecord[]>([]);
   const [freezers, setFreezers] = useState<StreakFreezer[]>([]);
   const [denariiBalance, setDenariiBalance] = useState(0);
@@ -327,7 +331,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
               <h4 className="font-display font-semibold text-ink text-sm">Daily Freezer</h4>
             </div>
             <p className="text-xs text-stone mb-3">
-              Costs {FREEZER_DAILY_COST} denarii. Protects your streak for one missed day.
+              Costs {dailyCost} denarii. Protects your streak for one missed day.
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs text-stone flex items-center gap-1">
@@ -335,7 +339,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
               </span>
               <button
                 onClick={async () => {
-                  if (denariiBalance < FREEZER_DAILY_COST) return;
+                  if (denariiBalance < dailyCost) return;
                   setPurchasing('daily');
                   try {
                     await purchaseDailyFreezer(profile!.id);
@@ -345,10 +349,10 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
                   }
                   setPurchasing(null);
                 }}
-                disabled={denariiBalance < FREEZER_DAILY_COST || purchasing !== null}
+                disabled={denariiBalance < dailyCost || purchasing !== null}
                 className="btn-primary text-xs disabled:opacity-50"
               >
-                {purchasing === 'daily' ? <Loader2 size={12} className="animate-spin" /> : <Snowflake size={12} />} Buy ({FREEZER_DAILY_COST}Ø)
+                {purchasing === 'daily' ? <Loader2 size={12} className="animate-spin" /> : <Snowflake size={12} />} Buy ({dailyCost}Ø)
               </button>
             </div>
           </div>
@@ -360,11 +364,11 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
               <h4 className="font-display font-semibold text-ink text-sm">Weekly Freezer</h4>
             </div>
             <p className="text-xs text-stone mb-3">
-              Costs {FREEZER_WEEKLY_COST} denarii (3 talents). Activates only when no daily freezer is ready.
+              Costs {weeklyCost} denarii. Activates only when no daily freezer is ready.
             </p>
             <button
               onClick={async () => {
-                if (!profile || denariiBalance < FREEZER_WEEKLY_COST) return;
+                if (!profile || denariiBalance < weeklyCost) return;
                 setPurchasing('weekly');
                 try {
                   await purchaseWeeklyFreezer(profile.id);
@@ -374,10 +378,10 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
                 }
                 setPurchasing(null);
               }}
-              disabled={denariiBalance < FREEZER_WEEKLY_COST || purchasing !== null}
+              disabled={denariiBalance < weeklyCost || purchasing !== null}
               className="btn-primary text-xs w-full disabled:opacity-50"
             >
-              {purchasing === 'weekly' ? <Loader2 size={12} className="animate-spin" /> : <Snowflake size={12} />} Buy ({FREEZER_WEEKLY_COST}Ø)
+              {purchasing === 'weekly' ? <Loader2 size={12} className="animate-spin" /> : <Snowflake size={12} />} Buy ({weeklyCost}Ø)
             </button>
           </div>
         </div>

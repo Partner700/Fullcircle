@@ -1,3 +1,4 @@
+import { useBillingTier } from '../lib/billingTier';
 import { MobileMoneyFailureMessage } from './MobileMoneyFailureMessage';
 import { SavedMobileMoneyNumber, rememberMobileMoneyNumber } from './SavedMobileMoneyNumber';
 import { MobileMoneyApprovalHelp } from './MobileMoneyApprovalHelp';
@@ -73,6 +74,8 @@ export function SubscriptionGate({ onSubscribe }: { onSubscribe: () => void }) {
 
 export function SubscriptionScreen({ subStatus, onActivated }: SubscriptionScreenProps) {
   const { profile, role } = useAuth();
+  const tier = useBillingTier();
+  const [planId,setPlanId]=useState('monthly');
   const [fetchedStatus, setFetchedStatus] = useState<SubscriptionStatusView | null>(null);
   const [plan, setPlan] = useState<SubscriptionPlan | null>(null);
   const [panelImage, setPanelImage] = useState<PanelImageSetting | null>(null);
@@ -95,7 +98,7 @@ export function SubscriptionScreen({ subStatus, onActivated }: SubscriptionScree
     let cancelled = false;
     setLoadingPlan(true);
     Promise.all([
-      fetchActiveSubscriptionPlan(),
+      fetchActiveSubscriptionPlan(planId),
       fetchPanelImageSetting('subscription', ['all', 'cadets', 'sentries', 'instructors']).catch(() => null),
     ]).then(([activePlan, image]) => {
       if (cancelled) return;
@@ -107,7 +110,7 @@ export function SubscriptionScreen({ subStatus, onActivated }: SubscriptionScree
       if (!cancelled) setLoadingPlan(false);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [planId]);
 
   useEffect(() => {
     if (!profile || subStatus !== undefined) return;
@@ -343,6 +346,15 @@ export function SubscriptionScreen({ subStatus, onActivated }: SubscriptionScree
         </div>
       </section>
 
+      {tier !== 'legacy' && <section className="card p-5 space-y-3">
+        <h3 className="font-display font-semibold text-ink">Choose your ticket</h3>
+        <p className="text-sm text-stone">Current plan: {tier === 'premium' ? 'Premium' : tier === 'standard' ? 'Standard' : 'Free'}</p>
+        <div className="grid gap-2">
+          <div className="rounded-lg border border-border p-3"><strong>Free · 0 XAF</strong><p className="text-xs text-stone">Tents, games and your own insights. Tournament entry is paid.</p></div>
+          <button type="button" disabled={submitting || payment?.status==='pending'} onClick={()=>{if(planId!=='monthly'){setPlan(null);setError(null);setPlanId('monthly');}}} className={`rounded-lg border p-3 text-left ${planId==='monthly'?'border-gold':'border-border'}`}><strong>Standard · 2,000 XAF</strong><p className="text-xs text-stone">Full access, tournaments included, half-price self purchases. FCX unchanged.</p></button>
+          <button type="button" disabled={submitting || payment?.status==='pending'} onClick={()=>{if(planId!=='premium'){setPlan(null);setError(null);setPlanId('premium');}}} className={`rounded-lg border p-3 text-left ${planId==='premium'?'border-gold':'border-border'}`}><strong>Premium · 5,000 XAF</strong><p className="text-xs text-stone">Cheap self purchases free, expensive relics at quarter price, FCX at 2,500 XAF, 3 daily and 1 weekly freezer each month.</p></button>
+        </div>
+      </section>}
       <section className="card p-5 sm:p-6">
         <h3 className="font-display font-semibold text-ink">Pay with Mobile Money</h3>
         {plan?.payment_provider === 'fapshi' ? (

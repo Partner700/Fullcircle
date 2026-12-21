@@ -2949,8 +2949,10 @@ export function startMarketCartCheckout(
   relics: { slug: string; quantity: number; pack_size?: number }[], eventId?: string, ticketQuantity = 0,
   attendee?: { kind: 'self' | 'member' | 'guest'; id?: string },
   giftRecipientId?: string,
+  tournamentRoomId?: string,
 ) {
   return requestCampayCheckout({
+    tournament_room_id: tournamentRoomId,
     gift_recipient_id: giftRecipientId,
     purchase_kind: 'cart',
     user_id: userId,
@@ -3016,7 +3018,7 @@ export async function startCampayCheckout(
   });
 }
 
-export async function fetchActiveSubscriptionPlan(): Promise<SubscriptionPlan> {
+export async function fetchActiveSubscriptionPlan(planId = 'monthly'): Promise<SubscriptionPlan> {
   const fnUrl = `${supabaseUrl}/functions/v1/create-checkout-session`;
   const { data: sessionData } = await supabase.auth.getSession();
   const accessToken = sessionData.session?.access_token;
@@ -3032,7 +3034,7 @@ export async function fetchActiveSubscriptionPlan(): Promise<SubscriptionPlan> {
     },
     body: JSON.stringify({
       purchase_kind: 'subscription',
-      subscription_plan_id: 'monthly',
+      subscription_plan_id: planId,
       quote_only: true,
       user_id: userId,
     }),

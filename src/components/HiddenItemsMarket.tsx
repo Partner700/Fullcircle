@@ -1,3 +1,4 @@
+import { useBillingTier,tierPrice } from '../lib/billingTier';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -483,6 +484,8 @@ export function HiddenItemsMarket({
   onChanged: () => Promise<void>;
   marketImage?: PanelImageSetting | null;
 }) {
+  const tier=useBillingTier();
+  const tokenCost=tierPrice(tier,50,false);
   const [inventory, setInventory] = useState<HiddenItemInventory>(EMPTY_INVENTORY);
   const [loading, setLoading] = useState(true);
   const [buying, setBuying] = useState<HiddenItemType | null>(null);
@@ -545,7 +548,7 @@ export function HiddenItemsMarket({
               <p className="mt-1 max-w-xl text-xs leading-relaxed text-stone">Hide a funded gift or a Denarii trap behind one random Bible question.</p>
             </div>
           </div>
-          <span className="badge badge-neutral text-[9px]">50 Ð each</span>
+          <span className="badge badge-neutral text-[9px]">{tokenCost===0?'Free':`${tokenCost} Ð each`}</span>
         </div>
 
         {notice && <div role="alert" className="relative z-10 mt-3 rounded-md border border-coral/30 bg-coral/10 px-3 py-2 text-xs text-coral">{notice}</div>}
@@ -559,7 +562,7 @@ export function HiddenItemsMarket({
             </div>
             <p className="relative z-10 mt-2 text-[11px] leading-relaxed text-stone">Add Denarii, relics, freezers, any combination, or leave it empty.</p>
             <div className="relative z-10 mt-3 grid grid-cols-2 gap-2">
-              <button type="button" className="btn-secondary justify-center text-xs" disabled={buying !== null || denarii < 50} onClick={() => void buy('treasure')}>
+              <button type="button" className="btn-secondary justify-center text-xs" disabled={buying !== null || denarii < tokenCost} onClick={() => void buy('treasure')}>
                 {buying === 'treasure' ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />} Buy
               </button>
               <button type="button" className="btn-primary justify-center text-xs" disabled={inventory.treasure_boxes < 1} onClick={() => setComposing('treasure')}>
@@ -576,7 +579,7 @@ export function HiddenItemsMarket({
             </div>
             <p className="relative z-10 mt-2 text-[11px] leading-relaxed text-stone">Choose the difficulty, location, targets, and Denarii at risk.</p>
             <div className="relative z-10 mt-3 grid grid-cols-2 gap-2">
-              <button type="button" className="btn-secondary justify-center text-xs" disabled={buying !== null || denarii < 50} onClick={() => void buy('mine')}>
+              <button type="button" className="btn-secondary justify-center text-xs" disabled={buying !== null || denarii < tokenCost} onClick={() => void buy('mine')}>
                 {buying === 'mine' ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />} Buy
               </button>
               <button type="button" className="btn-primary justify-center text-xs" disabled={inventory.mines < 1} onClick={() => setComposing('mine')}>

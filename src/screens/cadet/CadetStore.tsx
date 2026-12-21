@@ -1,5 +1,6 @@
 import { RelicSymbol } from '../../components/RelicSymbol';
-import { relicCashBundles, relicMoneyPriceXaf } from '../../lib/relicPricing';
+import { useBillingTier, tierPrice } from '../../lib/billingTier';
+import { relicMoneyPriceXaf, tierRelicDenarii, tierRelicCash, tierRelicBundles } from '../../lib/relicPricing';
 import { useDraggableShortcut } from '../../hooks/useDraggableShortcut';
 import { MobileMoneyFailureMessage } from '../../components/MobileMoneyFailureMessage';
 import { DirectMobileMoneyFields } from '../../components/DirectMobileMoneyFields';
@@ -79,6 +80,7 @@ interface CadetStoreProps {
 
 export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = [] }: CadetStoreProps) {
   const { profile } = useAuth();
+  const billingTier=useBillingTier();
   useEffect(() => { setMarketVisibility(true); return () => setMarketVisibility(false); }, []);
   const [relics, setRelics] = useState<RelicType[]>([]);
   const [relicView, setRelicView] = useState<'all' | 'owned' | 'unowned'>('all');
@@ -128,6 +130,12 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
   ).values());
   const selectedRecipient = eligibleRecipients.find(item => item.id === giftRecipientId);
   const cashGiftId = selectedRecipient?.id;
+  const gifting = giftRecipientId !== 'self';
+  const dailyCash = tierPrice(billingTier,200,true,true,gifting);
+  const weeklyCash = tierPrice(billingTier,500,true,true,gifting);
+  const dailyCost = tierPrice(billingTier,FREEZER_DAILY_COST,true);
+  const weeklyCost = tierPrice(billingTier,FREEZER_WEEKLY_COST,true);
+  useEffect(()=>{if(!cartPaymentPending)setCart([]);},[billingTier,giftRecipientId]);
 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
@@ -278,6 +286,10 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
     }
   };
 
+  const claimFreeRelic = async (slug:string, packSize=1) => {
+    setPurchasing(slug);setPurchaseError(null);
+    try { const {error}=await supabase.rpc('claim_premium_market_relic',{p_slug:slug,p_pack_size:packSize});if(error)throw error;await refreshPurchaseState(); } catch(e:any){setPurchaseError(e.message||'Could not claim relic.');} finally{setPurchasing(null);}
+  };
   const activateOwnedRelic = async (slug: string) => {
     if (!profile) return;
     setUsingRelic(slug);
@@ -330,7 +342,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
     setPaymentStartError('');
     try {
       const slug = paymentModalRelic.slug || paymentModalRelic.id;
-      const displayedAmountXaf = relicMoneyPriceXaf(paymentModalRelic);
+      const displayedAmountXaf = tierRelicCash(paymentModalRelic,billingTier,gifting);
       const verificationNote = paymentMethod === 'other'
         ? [
           `Provider: ${otherProvider.trim()}`,
@@ -746,10 +758,10 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
           {fcxExperience && (
             <FcxFapshiCheckout key={fcxExperience.id} experience={fcxExperience} className="btn-secondary text-xs"
               onConfirmed={() => { void fetchActiveFcxExperience().then(setFcxExperience).catch(() => undefined); }}>
-              {fcxExperience.ticket_price_xaf?.toLocaleString('en-US')}frs
+              {billingTier==='premium'?'From 2,500':fcxExperience.ticket_price_xaf?.toLocaleString('en-US')}frs
             </FcxFapshiCheckout>
           )}
-          {fcxExperience && Number(fcxExperience.ticket_price_xaf) >= 300 && fcxSpacesRemaining > 0 && (
+          {billingTier!=='premium' && fcxExperience && Number(fcxExperience.ticket_price_xaf) >= 300 && fcxSpacesRemaining > 0 && (
             <button type="button" className="btn-secondary text-xs" onClick={() => addToCart({
               key: fcxExperience.id, name: 'FCX ticket', eventId: fcxExperience.id,
               unitPrice: Number(fcxExperience.ticket_price_xaf), quantity: 1,
@@ -806,19 +818,19 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
           <div className="p-4 rounded-lg border border-border bg-surface/65 backdrop-blur-md">
             <div className="flex items-center justify-between mb-2">
               <span className="font-medium text-ink text-sm">Daily Freezer</span>
-              <span className="font-display font-bold text-gold">{FREEZER_DAILY_COST} Ð</span>
+              <span className="font-display font-bold text-gold">{dailyCost} Ð</span>
             </div>
             <p className="text-xs text-stone mb-3">Protects one missed day.</p>
-            <button onClick={buyFreezer} disabled={denarii < FREEZER_DAILY_COST || buyingFreezer}
+            <button onClick={buyFreezer} disabled={denarii < dailyCost || buyingFreezer}
               className="btn-primary text-xs w-full disabled:opacity-50">
               {buyingFreezer ? <Loader2 size={12} className="animate-spin" /> : <Snowflake size={12} />} Buy with Denarii
             </button>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-gold">200 FCFA</span>
+              <span className="text-xs font-bold text-gold">{dailyCash} FCFA</span>
               <button type="button" className="btn-secondary text-xs" disabled={giftRecipientId !== 'self'}
                 onClick={() => addToCart({
                   key: 'streak-freezer-daily', name: 'Daily Freezer',
-                  relicSlug: 'streak-freezer-daily', unitPrice: 200, quantity: 1,
+                  relicSlug: 'streak-freezer-daily', unitPrice: dailyCash, quantity: 1,
                 })}>Add to cart</button>
             </div>
             {giftRecipientId !== 'self' && <p className="text-[10px] text-stone mt-1">Cash Freezers are currently for your own account.</p>}
@@ -827,19 +839,19 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
           <div className="p-4 rounded-lg border border-border bg-surface/65 backdrop-blur-md">
             <div className="flex items-center justify-between mb-2">
               <span className="font-medium text-ink text-sm">Weekly Freezer</span>
-              <span className="font-display font-bold text-gold">{formatDenarii(FREEZER_WEEKLY_COST)} Ð</span>
+              <span className="font-display font-bold text-gold">{formatDenarii(weeklyCost)} Ð</span>
             </div>
             <p className="text-xs text-stone mb-3">Protects seven consecutive days and activates only when no daily freezer is ready.</p>
-            <button onClick={buyWeeklyFreezer} disabled={denarii < FREEZER_WEEKLY_COST || buyingWeeklyFreezer}
+            <button onClick={buyWeeklyFreezer} disabled={denarii < weeklyCost || buyingWeeklyFreezer}
               className="btn-primary text-xs w-full disabled:opacity-50">
               {buyingWeeklyFreezer ? <Loader2 size={12} className="animate-spin" /> : <Snowflake size={12} />} Buy with Denarii
             </button>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-gold">500 FCFA</span>
+              <span className="text-xs font-bold text-gold">{weeklyCash} FCFA</span>
               <button type="button" className="btn-secondary text-xs"
                 onClick={() => addToCart({
                   key: 'streak-freezer-weekly', name: 'Weekly Freezer',
-                  relicSlug: 'streak-freezer-weekly', unitPrice: 500, quantity: 1,
+                  relicSlug: 'streak-freezer-weekly', unitPrice: weeklyCash, quantity: 1,
                 })}>Add to cart</button>
             </div>
             {giftRecipientId !== 'self' && <p className="text-[10px] text-stone mt-2">Sentries can gift Weekly Freezers to active cadets in their own tent.</p>}
@@ -890,14 +902,13 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
             const slug = relic.slug || '';
             const color = RELIC_COLORS[slug] || '#C9A227';
             const owned = inventory[relic.id] || 0;
-            const denariiCost = Number(relic.denarii_cost || 0);
-            const hasDenariiPrice = denariiCost > 0;
+            const denariiCost = tierRelicDenarii(relic,billingTier,gifting);
+            const hasDenariiPrice = Number(relic.denarii_cost||0)>0;
             const canAffordDenarii = hasDenariiPrice && denarii >= denariiCost;
             const canUseFromStore = owned > 0 && STORE_USABLE_RELICS.has(slug);
-            const moneyPriceXaf = relicMoneyPriceXaf(relic);
+            const moneyPriceXaf = tierRelicCash(relic,billingTier,gifting);
             const moneyPrice = formatXaf(moneyPriceXaf);
-            const cashBundles = relicCashBundles(relic);
-            const gifting = giftRecipientId !== 'self';
+            const cashBundles = tierRelicBundles(relic,billingTier,gifting);
 
             return (
               <article key={relic.id} className="flex h-full flex-col rounded-xl border border-border bg-navy-2/60 p-4 shadow-sm backdrop-blur-sm">
@@ -930,7 +941,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
                           className="btn-secondary text-xs disabled:opacity-40"
                         >
                           {purchasing === slug ? <Loader2 size={12} className="animate-spin" /> : <Coins size={12} />}
-                          {formatDenarii(denariiCost)} Ð
+                          {denariiCost===0?'Free':formatDenarii(denariiCost)+' Ð'}
                         </button>
                       ) : (
                         <span className="badge badge-neutral text-[10px]">
@@ -939,11 +950,11 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
                       )}
                       {!gifting && (!cashBundles.length || moneyPriceXaf > 0) && (
                       <button
-                        onClick={() => openPaymentModal(relic)}
-                        disabled={moneyPriceXaf <= 0}
+                        onClick={() => moneyPriceXaf===0 ? void claimFreeRelic(slug) : openPaymentModal(relic)}
+                        disabled={relicMoneyPriceXaf(relic)<=0 || purchasing===slug}
                         className="btn-primary text-xs disabled:opacity-50"
                       >
-                          {moneyPriceXaf > 0 ? moneyPrice : 'Denarii only'}
+                          {moneyPriceXaf > 0 ? moneyPrice : relicMoneyPriceXaf(relic)>0?'Claim free':'Denarii only'}
                       </button>
                       )}
                       {(!gifting || cashGiftId) && moneyPriceXaf > 0 && slug && (
@@ -952,10 +963,10 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
                         })}>{gifting ? 'Add gift to cart' : 'Add to cart'}</button>
                       )}
                       {(!gifting || cashGiftId) && slug && cashBundles.map(({ size, price }) => (
-                        <button key={size} type="button" className="btn-secondary text-xs" onClick={() => addToCart({
+                        <button key={size} type="button" className="btn-secondary text-xs" onClick={() => price===0 ? void claimFreeRelic(slug,size) : addToCart({
                           key: `${relic.id}:${size}`, name: `${relic.name} (pack of ${size})`,
                           relicSlug: slug, packSize: size, unitPrice: price, quantity: 1,
-                        })}>{gifting ? 'Gift' : 'Add'} {size} · {formatXaf(price)}</button>
+                        })}>{price===0?'Claim':gifting ? 'Gift' : 'Add'} {size} · {price===0?'Free':formatXaf(price)}</button>
                       ))}
                       {giftRecipientId === 'self' && canUseFromStore && (
                         <button
@@ -1025,7 +1036,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm text-stone">Amount:</span>
-                <span className="text-sm font-semibold text-gold">{formatXaf(relicMoneyPriceXaf(paymentModalRelic) * relicPaymentQuantity)}</span>
+                <span className="text-sm font-semibold text-gold">{formatXaf(tierRelicCash(paymentModalRelic,billingTier,gifting) * relicPaymentQuantity)}</span>
               </div>
               <p className="text-xs text-stone">This is the amount you will pay at checkout.</p>
             </div>

@@ -79,8 +79,8 @@ const SENTRY_LEADERSHIP_SCRIPTURES = [
 
 type Tab = 'overview' | 'attendance' | 'cadets' | 'challenges' | 'games' | 'game' | 'arena' | 'story' | 'reading' | 'bible' | 'streak' | 'quiz' | 'leaderboard' | 'awards' | 'store' | 'settings' | 'subscribe';
 
-const SENTRY_TABS: Tab[] = ['overview', 'attendance', 'cadets', 'challenges', 'reading', 'bible', 'games', 'game', 'arena', 'story', 'streak', 'quiz', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
-const PREMIUM_TABS = new Set<Tab>(['arena', 'story', 'quiz', 'leaderboard', 'awards', 'store']);
+const SENTRY_TABS: Tab[] = ['overview', 'attendance', 'cadets', 'challenges', 'reading', 'bible', 'games', 'game', 'streak', 'quiz', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
+const PREMIUM_TABS = new Set<Tab>(['arena', 'story', 'quiz', 'leaderboard', 'awards']);
 
 type StrictStreakData = {
   current_streak: number;
@@ -678,10 +678,8 @@ export function SentryApp() {
       )}
       {tab === 'game' && <CadetGame onRewardEarned={load} onBackToDailyGames={() => handleNavigate('games')} />}
       {tab === 'arena' && (
-        isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : (
           <CadetArena onBalanceChanged={load} onBackToDailyGames={() => handleNavigate('games')}
             sentrySchedule={tent ? { tentId: tent.id, members } : undefined} />
-        )
       )}
       {tab === 'story' && <StoryModeUnderDevelopment onBackToDailyGames={() => handleNavigate('games')} />}
       {tab === 'streak' && <CadetStreak />}
@@ -697,7 +695,6 @@ export function SentryApp() {
         )
       )}
       {tab === 'store' && (
-        isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : (
           <CadetStore
             onBalanceChanged={load}
             giftRecipients={members.map((member) => ({
@@ -705,7 +702,6 @@ export function SentryApp() {
               name: member.profiles?.display_name || 'Cadet',
             }))}
           />
-        )
       )}
       {tab === 'subscribe' && (
         <SubscriptionScreen

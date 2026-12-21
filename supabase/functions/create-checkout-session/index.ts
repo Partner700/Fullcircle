@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { normalizeCampayPhone } from "../_shared/campay.ts";
-import { assertFapshiConfigured, fapshiCheckoutUrl, findFapshiPayment, findPendingFapshiPayment, startFapshiPayment, verifyFapshiPayment } from "../_shared/fapshi.ts";
+import { normalizeCampayPhone } from "./_shared/campay.ts";
+import { assertFapshiConfigured, fapshiCheckoutUrl, findFapshiPayment, findPendingFapshiPayment, startFapshiPayment, verifyFapshiPayment } from "./_shared/fapshi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -580,7 +580,7 @@ async function startCartCheckout(
       p_user_id: userId, p_reference: reference, p_phone: phone, p_method: method,
       p_displayed_amount: amount, p_relics: relics.map(({ slug, quantity, pack_size }) => ({ slug, quantity, pack_size })),
       p_event_id: quantity ? eventId : null, p_ticket_quantity: quantity, p_xaf_per_usd: xafPerUsdForLegacy(),
-      p_gift_recipient_id: giftRecipientId === undefined || giftRecipientId === null ? null : giftRecipientId,
+      ...(attendeeSelected ? {} : { p_gift_recipient_id: giftRecipientId === undefined || giftRecipientId === null ? null : giftRecipientId }),
       ...(attendeeSelected ? { p_attendee_kind: attendeeKind, p_attendee_id: attendeeKind === "member" ? attendeeId : null } : {}),
     }),
   });
@@ -606,6 +606,24 @@ async function startCartCheckout(
   }, { headers: corsHeaders });
 }
 
+async function startTournamentEntry(userId:string,roomId:unknown,method:unknown,customerPhone:unknown,amount:unknown):Promise<Response>{
+ const phone=normalizeCampayPhone(customerPhone);
+ if(!useFapshiDirect||!phone||!isDirectPaymentMethod(method)||typeof roomId!=="string"||! /^[0-9a-f-]{36}$/i.test(roomId)||amount!==200) return Response.json({error:"Review your tournament entry and mobile money number."},{status:400,headers:corsHeaders});
+ assertFapshiConfigured();
+ const reference=`fp_${crypto.randomUUID()}`;
+ const reservation=await fetch(`${supabaseUrl}/rest/v1/rpc/reserve_tournament_entry`,{method:"POST",headers:{apikey:supabaseServiceKey,Authorization:`Bearer ${supabaseServiceKey}`,"Content-Type":"application/json"},body:JSON.stringify({p_user_id:userId,p_room_id:roomId,p_reference:reference,p_phone:phone,p_method:method,p_displayed_amount:amount})});
+ if(!reservation.ok){const problem=await reservation.json().catch(()=>({}));return Response.json({error:problem.code==="P0001"?problem.message:"Tournament entry unavailable."},{status:409,headers:corsHeaders});}
+ const payment=await reservation.json() as {id:string;reference:string;amount:number;created:boolean};
+ let approvalStartedAt:string|undefined;let status="pending";
+ if(!payment.created){const existing=await findFapshiPayment(payment.reference);if(existing?.user_id===userId)status=await verifyFapshiPayment(existing).catch(()=>"pending");}
+ else {
+ const result=await startFapshiPayment({amount:payment.amount,reference:payment.reference,name:"Tournament entry",mobileMoney:{phone:phone.slice(3),method}});
+ if(result.declined){await rejectPayment(payment.id,result.transId??null,result.reason??"The payment prompt could not be sent.",{});return Response.json({error:result.reason??"The payment prompt could not be sent."},{status:502,headers:corsHeaders});}
+ if(result.transId){approvalStartedAt=new Date().toISOString();await updatePaymentRecord(payment.id,{provider_reference:result.transId}).catch(()=>{});}
+ }
+ return Response.json({status,reference:payment.reference,payment_id:payment.id,provider:"Fapshi",payment_method:method,amount_local:payment.amount,currency_code:"XAF",approval_started_at:approvalStartedAt},{headers:corsHeaders});
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -614,7 +632,7 @@ Deno.serve(async (req: Request) => {
   try {
     const {
       relic_slug, user_id, payment_method, customer_phone, other_provider, payment_note,
-      displayed_amount_xaf, purchase_kind, subscription_plan_id, quote_only, provider_only, fcx_event_id, cart_relics, ticket_quantity, attendee_kind, attendee_id, gift_recipient_id,
+      displayed_amount_xaf, purchase_kind, subscription_plan_id, quote_only, provider_only, fcx_event_id, cart_relics, ticket_quantity, attendee_kind, attendee_id, gift_recipient_id, tournament_room_id,
     } = await req.json();
 
     const purchaseKind: "relic" | "subscription" = purchase_kind === "subscription"
@@ -637,6 +655,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (purchase_kind === "cart") {
+      if(tournament_room_id) return await startTournamentEntry(user_id,tournament_room_id,payment_method,customer_phone,displayed_amount_xaf);
       return await startCartCheckout(user_id, payment_method, customer_phone, displayed_amount_xaf, cart_relics, fcx_event_id, ticket_quantity, attendee_kind, attendee_id, gift_recipient_id);
     }
 
@@ -651,8 +670,8 @@ Deno.serve(async (req: Request) => {
     const product = purchaseKind === "subscription"
       ? await fetchSubscriptionProduct(String(subscription_plan_id || "monthly"))
       : await fetchRelicProduct(String(relic_slug));
-    const amountXaf = product.amountXaf;
-    const amountUsd = product.amountUsd;
+    let amountXaf = product.amountXaf;
+    let amountUsd = product.amountUsd;
     // Validate the target on the server before creating a charge.
     // The buyer remains the authenticated payment owner; only the purchased
     // relic is delivered to the chosen cadet after verification.
@@ -671,6 +690,18 @@ Deno.serve(async (req: Request) => {
       giftRecipientId = gift_recipient_id;
     }
 
+    if (product.purchaseKind === "relic") {
+      const quote = await fetch(`${supabaseUrl}/rest/v1/rpc/fc_cash_relic_quote`, {
+        method: "POST", headers: { apikey: supabaseServiceKey, Authorization: `Bearer ${supabaseServiceKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_user: user_id, p_slug: relic_slug, p_gift: Boolean(giftRecipientId) }),
+      });
+      if (!quote.ok) throw new Error("Relic price unavailable. Try again.");
+      const price = await quote.json();
+      if (price === 0) return Response.json({ error: "Claim your free Premium relic in the Market." }, {status:409,headers:corsHeaders});
+      if (!Number.isInteger(price) || price<=0) throw new Error("Relic cash price unavailable.");
+      amountXaf=price;
+      amountUsd=Number((price/xafPerUsdForLegacy()).toFixed(2));
+    }
     if (quote_only === true) {
       if (product.purchaseKind !== "subscription") {
         return new Response(JSON.stringify({ error: "Quote-only checkout is available for subscriptions." }), {

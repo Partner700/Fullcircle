@@ -1,3 +1,4 @@
+import { MarketCartCheckout } from '../../components/FcxFapshiCheckout';
 import { ScriptureRelicPopup } from '../../components/ScriptureRelicPopup';
 import { ContextRelicShop } from '../../components/ContextRelicShop';
 import { classicTriviaRelic, TRIVIA_QUESTION_RELICS, type TriviaQuestionRelics } from '../../lib/triviaQuestionRelics';
@@ -156,6 +157,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
   const [forfeiting, setForfeiting] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [entryRoom,setEntryRoom]=useState<string|null>(null);
   const [allInvitees, setAllInvitees] = useState<InvitePlayer[]>([]);
   const [taggedIds, setTaggedIds] = useState<Set<string>>(new Set());
   const [playerSearch, setPlayerSearch] = useState('');
@@ -298,7 +300,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
       }
       return true;
     } catch (watchError: any) {
-      setError(watchError?.message || 'This live Arena match could not be witnessed.');
+      if(String(watchError?.message).includes('TOURNAMENT_ENTRY_REQUIRED'))setEntryRoom(roomId); else setError(watchError?.message || 'This live Arena match could not be witnessed.');
       return false;
     }
   }, [activateRoom, profile, refreshRoom]);
@@ -319,7 +321,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
           await refreshRoom(requestedRoomId);
           activateRoom(requestedRoomId, room.status === 'waiting' ? 'waiting' : 'playing');
         } catch (joinError) {
-          setError(joinError instanceof Error ? joinError.message : 'The match could not be entered.');
+          if(String((joinError as Error)?.message).includes('TOURNAMENT_ENTRY_REQUIRED'))setEntryRoom(requestedRoomId); else setError(joinError instanceof Error ? joinError.message : 'The match could not be entered.');
         }
       } else {
         await watchRoom(requestedRoomId);
@@ -855,7 +857,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
       activateRoom(roomId, joinedRoom?.status === 'playing' ? 'playing' : 'waiting');
       await load();
       await onBalanceChanged?.();
-    } catch (e: any) { setError(e.message || 'Failed to join room'); }
+    } catch (e: any) { if(String(e.message).includes('TOURNAMENT_ENTRY_REQUIRED'))setEntryRoom(roomId);else setError(e.message || 'Failed to join room'); }
   };
 
   const cancelScheduledRoom = async (roomId: string) => {
@@ -920,6 +922,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
 
   if (loading && phase === 'lobby') return (
     <div className="space-y-4 animate-fade-in">
+      {entryRoom && <section className="card p-4 space-y-2"><h3 className="font-display font-semibold">Tournament entry</h3><p className="text-sm text-stone">Free residents pay 200 XAF once per tournament. Standard and Premium residents enter at no extra cost.</p><MarketCartCheckout className="btn-primary" lines={[{key:entryRoom,name:'Tournament entry',unitPrice:200,quantity:1}]} tournamentRoomId={entryRoom} onConfirmed={()=>{const room=entryRoom;setEntryRoom(null);void joinRoom(room);}}>Pay 200 XAF</MarketCartCheckout><button className="btn-secondary ml-2" onClick={()=>setEntryRoom(null)}>Cancel</button></section>}
       {onBackToDailyGames && (
         <button type="button" onClick={onBackToDailyGames} className="btn-ghost text-sm">
           <ArrowLeft size={15} /> Back to Daily Games
@@ -1249,7 +1252,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
           await joinInstructorArenaMatch(id);
           const joinedRoom = await refreshRoom(id);
           activateRoom(id,joinedRoom?.status === 'playing' ? 'playing' : 'waiting');
-        } catch(e){setError(e instanceof Error?e.message:'The tournament match could not be opened.');}
+        } catch(e){if(String((e as Error)?.message).includes('TOURNAMENT_ENTRY_REQUIRED'))setEntryRoom(id);else setError(e instanceof Error?e.message:'The tournament match could not be opened.');}
       }} />}
 
       {instructorSchedule && <>

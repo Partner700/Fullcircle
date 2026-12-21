@@ -6,7 +6,8 @@ import { PanelImageBackdrop } from './PanelImageBackdrop';
 import { registerGameRelicShortcut } from '../lib/gameRelicShortcut';
 import { useDraggableShortcut } from '../hooks/useDraggableShortcut';
 import { fetchMarketBalance, fetchRelicInventory, fetchPanelImageSetting, purchaseRelic, useRelic } from '../lib/queries';
-import { relicCashBundles, relicMoneyPriceXaf } from '../lib/relicPricing';
+import { useBillingTier } from '../lib/billingTier';
+import { relicMoneyPriceXaf, tierRelicDenarii, tierRelicCash, tierRelicBundles } from '../lib/relicPricing';
 import { supabase } from '../lib/supabase';
 import { userFacingError } from '../lib/connectionErrors';
 import { formatDenarii, formatXaf } from '../lib/utils';
@@ -39,6 +40,7 @@ export function ContextRelicShop({ userId, slugs, onChanged, timed, activateOwne
   const [balance, setBalance] = useState<number | null>(null);
   const [balanceVerified, setBalanceVerified] = useState(false);
   const [owned, setOwned] = useState<Record<string, number>>({});
+  const tier=useBillingTier();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -87,6 +89,7 @@ export function ContextRelicShop({ userId, slugs, onChanged, timed, activateOwne
     return () => { request.current++; };
   }, [loadOffers, refresh, slugKey]);
 
+  const claim = async (slug:string,size=1)=>{setBusy(slug);setError('');try{const {error}=await supabase.rpc('claim_premium_market_relic',{p_slug:slug,p_pack_size:size});if(error)throw error;await refresh();await onChanged?.();}catch(e:any){setError(e.message||'Unable to claim');}finally{setBusy(null);}};
   const confirm = useCallback(() => {
     notifyChanged.current();
     setNotice('Relic added to your inventory.');
@@ -187,12 +190,13 @@ export function ContextRelicShop({ userId, slugs, onChanged, timed, activateOwne
         {offers?.filter(offer => offer.slug && slugs.includes(offer.slug)
           && (relicFilter === 'all' || (relicFilter === 'owned' ? (owned[offer.id] ?? 0) > 0 : (owned[offer.id] ?? 0) === 0))).map(offer => {
           if (!offer.slug) return null;
-          const cost = Number(offer.denarii_cost || 0);
-          const cash = relicMoneyPriceXaf(offer);
-          const bundles = relicCashBundles(offer);
+          const cost = tierRelicDenarii(offer,tier);
+          const baseCost = Number(offer.denarii_cost||0);
+          const cash = tierRelicCash(offer,tier);
+          const bundles = tierRelicBundles(offer,tier);
           // A temporary balance-read error is not an insufficient-funds result.
           // Let the actual purchase RPC decide whether funds cover the price.
-          const canBuyWithDenarii = cost > 0 && (!balanceVerified || balance !== null && balance >= cost);
+          const canBuyWithDenarii = baseCost > 0 && (!balanceVerified || balance !== null && balance >= cost);
           const hasOwned = showOwned && (owned[offer.id] ?? 0) > 0;
           const showCash = (!hasOwned || showAllPaymentOptions) && (!canBuyWithDenarii || !balanceVerified || showAllPaymentOptions);
           return (
@@ -201,7 +205,7 @@ export function ContextRelicShop({ userId, slugs, onChanged, timed, activateOwne
                 <span className="inline-flex min-w-0 items-start gap-3 text-base font-bold leading-snug text-white"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-300/15 text-amber-300"><RelicSymbol slug={offer.slug} size={22} /></span><span>{offer.name}</span></span>
                 {(owned[offer.id] ?? 0) > 0 && <span className="shrink-0 rounded-full border border-amber-300/40 bg-amber-300/15 px-2 py-1 text-xs font-bold text-amber-200">{owned[offer.id]} owned</span>}
               </div>
-              {cost > 0 && <span className="text-sm font-medium text-slate-200">Market price: <strong className="text-amber-200">{formatDenarii(cost)} Ð</strong></span>}
+              {baseCost > 0 && <span className="text-sm font-medium text-slate-200">Market price: <strong className="text-amber-200">{formatDenarii(cost)} Ð</strong></span>}
               <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-white/15 pt-2 [&_button]:min-h-9 [&_button]:text-xs">
                 {hasOwned || offer.slug === 'undo' ? (
                   <button type="button" className="btn-secondary text-xs"
@@ -209,25 +213,26 @@ export function ContextRelicShop({ userId, slugs, onChanged, timed, activateOwne
                     <RelicSymbol slug={offer.slug} size={14} /> {offer.slug === 'undo' ? 'Use Undo' : 'Use'} ({owned[offer.id] ?? 0} owned)
                   </button>
                 ) : null}
-                {(!hasOwned || showAllPaymentOptions) && (canBuyWithDenarii || showAllPaymentOptions && cost > 0) ? (
+                {(!hasOwned || showAllPaymentOptions) && (canBuyWithDenarii || showAllPaymentOptions && baseCost > 0) ? (
                   <button type="button" className="btn-primary text-xs" disabled={Boolean(busy) || !canBuyWithDenarii} onClick={() => void act(offer, false)}>
                     <RelicSymbol slug={offer.slug} size={14} /> {afterDenariiPurchase ? 'Buy & use' : 'Buy'} · {formatDenarii(cost)} Ð
                   </button>
                 ) : null}
-                {showCash && bundles.length > 0 ? bundles.map(({ size, price }) => (
+                {showCash && bundles.length > 0 ? bundles.map(({ size, price }) => price===0 ? <button key={size} disabled={Boolean(busy)} className="btn-primary text-xs" onClick={()=>void claim(offer.slug!,size)}>Claim {size} free</button> : (
                   <MarketCartCheckout key={size} className="btn-primary text-xs" onConfirmed={confirm} aboveOverlay={aboveOverlay || floating}
                     lines={[{ key: `${offer.id}:${size}`, name: `${offer.name} (pack of ${size})`,
                       unitPrice: price, quantity: 1, relicSlug: offer.slug ?? undefined, packSize: size }]}>
                     <RelicSymbol slug={offer.slug ?? ""} size={14} /> Buy {size} · {formatXaf(price)}
                   </MarketCartCheckout>
                 )) : null}
+                {showCash && cash===0 && relicMoneyPriceXaf(offer)>0 && <button className="btn-primary text-xs" disabled={Boolean(busy)} onClick={()=>void claim(offer.slug!)}>Claim free</button>}
                 {showCash && cash >= 100 && (showAllPaymentOptions || !bundles.length) ? (
                   <MarketCartCheckout className="btn-primary text-xs" onConfirmed={confirm} aboveOverlay={aboveOverlay || floating}
                     lines={[{ key: offer.id, name: offer.name, unitPrice: cash, quantity: 1, relicSlug: offer.slug }]}>
                     <RelicSymbol slug={offer.slug} size={14} /> Buy · {formatXaf(cash)}
                   </MarketCartCheckout>
                 ) : null}
-                {!hasOwned && !canBuyWithDenarii && balanceVerified && cost > 0 && balance !== null
+                {!hasOwned && !canBuyWithDenarii && balanceVerified && baseCost > 0 && balance !== null
                   && (showAllPaymentOptions || !bundles.length && cash < 100) && (
                     <span className="text-stone">Need {formatDenarii(cost - balance)} Ð more</span>
                   )}
