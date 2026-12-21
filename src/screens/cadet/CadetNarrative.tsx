@@ -475,7 +475,7 @@ export function CadetNarrative({
   const instructorExtras = useInstructorVerseExtras(bibleVerseReferences);
 
   const reloadVerseInsights = useCallback(async () => {
-    if (!hasPremiumAccess || !conversationNarrativeIds.length) {
+    if (!profile?.id || !conversationNarrativeIds.length) {
       setVerseInsights([]);
       return [];
     }
@@ -751,7 +751,7 @@ export function CadetNarrative({
   }, [edition, readerVerses]);
 
   useEffect(() => {
-    if (!hasPremiumAccess || !conversationNarrativeIds.length) { setVerseInsights([]); return; }
+    if (!profile?.id || !conversationNarrativeIds.length) { setVerseInsights([]); return; }
     let cancelled = false;
     fetchVerseInsights(conversationNarrativeIds, profile?.id, bibleVerseReferences).then((items) => {
       if (!cancelled) {
@@ -925,7 +925,6 @@ export function CadetNarrative({
   };
 
   const submitVerseInsight = async (reference: string, sourceNarrativeId?: string) => {
-    if (!requirePremiumAccess()) return;
     if (!profile || !narrative?.id) return;
     const body = (myInsightDrafts[reference] || '').trim();
     if (!body) return;
@@ -970,7 +969,6 @@ export function CadetNarrative({
   };
 
   const submitInsightEdit = async () => {
-    if (!requirePremiumAccess()) return;
     if (!editingInsightId || !editingInsightBody.trim() || !narrative?.id) return;
     try {
       await editVerseInsight(editingInsightId, editingInsightBody.trim());
@@ -1245,7 +1243,7 @@ export function CadetNarrative({
                 return panelVerses.map(({ verse, index }) => {
                 const sourceNarrativeId = verse.sourceNarrativeId || narrative.id;
                 const bibleReference = canonicalBibleVerseReference(verse.reference);
-                const userInsights = (hasPremiumAccess ? verseInsights : []).filter((item) => (
+                const userInsights = (hasPremiumAccess ? verseInsights : verseInsights.filter(item => item.user_id === profile?.id && !item.is_question)).filter((item) => (
                   item.narrative_id === null
                     ? !item.is_question && item.verse_reference === bibleReference
                     : item.narrative_id === sourceNarrativeId && item.verse_reference === verse.reference
@@ -1284,10 +1282,10 @@ export function CadetNarrative({
                     >
                       <p className="text-[15px] leading-8 text-ink"><span className="mr-1.5 font-bold text-brass">{verseNumber}.</span><span data-no-translate lang={editionContent?.translations.has(verse.reference) ? selectedEdition?.language : undefined}>{editionContent?.translations.get(verse.reference) || verse.text}</span></p>
                       <span className="mt-2 block text-[10px] font-bold uppercase tracking-widest text-brass">
-                        {verse.reference}{hiddenVerseMarker ? ' · Tagged for you' : ''}{hasInsight ? ' · Instructor annotation available' : ''}{instructorExtras.facts[bibleReference || verse.reference] ? ' · Did You Know? fact' : ''}{userInsights.length ? ` · ${userInsights.length} reader insight${userInsights.length === 1 ? '' : 's'}` : ''}
+                        {verse.reference}{hiddenVerseMarker ? ' · Tagged for you' : ''}{hasInsight ? ' · Instructor annotation available' : ''}{hasPremiumAccess && instructorExtras.facts[bibleReference || verse.reference] ? ' · Did You Know? fact' : ''}{userInsights.length ? ` · ${userInsights.length} reader insight${userInsights.length === 1 ? '' : 's'}` : ''}
                       </span>
                     </button>
-                    <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === (bibleReference || verse.reference))} />
+                    {hasPremiumAccess && <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === (bibleReference || verse.reference))} />}
                     {bibleReference && <VerseThreads key={bibleReference} reference={bibleReference} links={threadLinks(bibleReference)} onNavigate={onOpenBible ? next=>followReadingThread(next,verse.reference) : undefined} />}
                     {hasInsight && expanded && (
                       <div className="mt-3 border-l-2 border-brass/50 bg-brass-soft px-4 py-3 animate-slide-up">
@@ -1299,7 +1297,7 @@ export function CadetNarrative({
                       || instructorExtras.facts[bibleReference || verse.reference]
                       || instructorExtras.quests[bibleReference || verse.reference]) && (
                       <InstructorVerseExtras context={instructorExtras.contexts[bibleReference || verse.reference]}
-                        fact={instructorExtras.facts[bibleReference || verse.reference]}
+                        fact={hasPremiumAccess ? instructorExtras.facts[bibleReference || verse.reference] : undefined}
                         quest={instructorExtras.quests[bibleReference || verse.reference]}
                         onClaimed={instructorExtras.refresh} />
                     )}
@@ -1309,16 +1307,11 @@ export function CadetNarrative({
                     <div className="mt-3 rounded-xl border border-border bg-surface/70 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <p className="mr-auto text-[10px] font-bold uppercase tracking-widest text-stone">Reader insights</p>
-                        <button type="button" className="btn-ghost px-2 py-1 text-[10px]" title="Ask a question" aria-label={`Ask a question about ${verse.reference}`}
+                        <button type="button" className="btn-ghost px-2 py-1 text-[10px]" disabled={!hasPremiumAccess} title="Ask a question (paid plan)" aria-label={`Ask a question about ${verse.reference}`}
                           onClick={() => { if (sourceNarrativeId && requirePremiumAccess()) setScriptureQuestion({ reference: verse.reference, narrativeId: sourceNarrativeId }); }}>
                           <HelpCircle size={15} />
                         </button>
                         <button type="button" className="btn-ghost px-2 py-1 text-[10px]" onClick={() => {
-                          if (!hasPremiumAccess) {
-                            if (hiddenVerseMarker) openHiddenVerseChallenge(sourceNarrativeId, verse.reference);
-                            else requirePremiumAccess();
-                            return;
-                          }
                           if (isSundayRest) {
                             if (userExpanded) {
                               setClosedSundayInsights((current) => current.includes(sundayInsightKey) ? current : [...current, sundayInsightKey]);
@@ -1333,7 +1326,7 @@ export function CadetNarrative({
                             openHiddenVerseChallenge(sourceNarrativeId, verse.reference);
                           }
                         }}>
-                          {hiddenVerseMarker && !hasPremiumAccess ? 'Open tag' : !hasPremiumAccess ? 'Subscribe' : userExpanded ? 'Close' : hiddenVerseMarker ? 'Open tag' : userInsights.length ? `Open ${userInsights.length}` : 'Add yours'}
+                          {userExpanded ? 'Close' : hiddenVerseMarker ? 'Open tag' : userInsights.length ? `Open ${userInsights.length}` : 'Add yours'}
                         </button>
                       </div>
                       {!userExpanded && participants.length > 0 && (
@@ -1360,7 +1353,7 @@ export function CadetNarrative({
                           ))}
                         </div>
                       )}
-                      {hasPremiumAccess && userExpanded && (
+                      {userExpanded && (
                         <div className="mt-3 space-y-3">
                           {userInsights.map((item: any) => {
                             const authorName = item.profiles?.display_name || 'Reader';
@@ -1386,7 +1379,7 @@ export function CadetNarrative({
                                         <button type="button" onClick={() => void submitInsightEdit()} className="icon-btn" aria-label="Save insight"><Check size={13} /></button>
                                       </div>
                                     ) : <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-stone">{item.body}</p>}
-                                    {item.user_id === profile?.id && editingInsightId !== item.id && <button type="button" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" onClick={() => { if (!requirePremiumAccess()) return; setEditingInsightId(item.id); setEditingInsightBody(item.body); }}><Pencil size={10} /> Edit</button>}
+                                    {item.user_id === profile?.id && editingInsightId !== item.id && <button type="button" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" onClick={() => { setEditingInsightId(item.id); setEditingInsightBody(item.body); }}><Pencil size={10} /> Edit</button>}
                                   </div>
                                 </div>
                                 <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label={`Reactions to ${authorName}'s insight`}>

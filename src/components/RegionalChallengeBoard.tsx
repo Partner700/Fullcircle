@@ -52,7 +52,7 @@ export function RegionalChallengeBoard({ viewerId, image, audience, initialCount
   return <div className="space-y-4">
     <ChallengeBoardPanel image={image}>
       <div className="flex items-center gap-2 mb-2"><Globe2 size={20} className="text-gold"/><h3 className="font-display font-semibold text-ink">Regional Challenge Boards</h3></div>
-      <p className="text-xs text-stone">{region?`${region.city}, ${region.country_code} · Compete with residents in your region, across camps.`:'Confirm your city to discover your regional community.'}</p>
+      <p className="text-xs text-stone">{region?`${region.city} · Compete with residents in your region, across camps.`:'Confirm your country and city to discover your regional community.'}</p>
       {region&&<div className="mt-3 flex gap-2 overflow-x-auto">{tabs.map(([key,label])=><button key={key} className={cn('rounded-lg border px-3 py-2 text-xs font-bold whitespace-nowrap',metric===key?'border-brass bg-brass-soft text-brass':'border-border bg-surface/70 text-stone')} onClick={()=>setMetric(key)}>{label}</button>)}</div>}
     </ChallengeBoardPanel>
     <ChallengeBoardPanel image={image}>
@@ -60,7 +60,7 @@ export function RegionalChallengeBoard({ viewerId, image, audience, initialCount
       {loading?<p className="text-stone text-sm">Loading regional community…</p>:!region&&loaded?<div className="space-y-3">
         <label className="block text-xs font-bold">Country<select className="input-field mt-1 w-full" value={country} onChange={e=>setCountry(e.target.value)}><option value="">Select country</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
         <label className="block text-xs font-bold">City or metropolitan area<input className="input-field mt-1 w-full" value={city} maxLength={100} onChange={e=>setCity(e.target.value)} placeholder="e.g. Douala"/></label>
-        <p className="text-xs text-stone">Use the city where you normally live. Your existing tent, awards and progress stay unchanged.</p>
+        <p className="text-xs text-stone">Use the country and city where you normally live. Your existing tent, awards and progress stay unchanged.</p>
         <button className="btn-primary" disabled={busy||!country||city.trim().length<2} onClick={()=>void confirm()}>{busy?'Confirming…':'Confirm my region'}</button>
       </div>:region&&!error?(rows.length?<><p className="text-xs text-stone mb-3">{group.observer?'Viewing: ':'Your category: '}{group.label}</p><BoardList>{group.rows.map(row=><BoardRow key={row.user_id} rank={row.rank} name={row.display_name} userId={row.user_id} avatarUrl={row.avatar_url} isCurrentUser={row.user_id===viewerId} currentUserId={viewerId} value={Number(row.score).toLocaleString()}/>)}</BoardList></>:<EmptyState icon={Trophy} title="No rankings yet" message="Regional rankings will appear as your community grows."/>):null}
     </ChallengeBoardPanel>

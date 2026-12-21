@@ -116,7 +116,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
         if (active) setInsightError('Insights could not be loaded. Try again.');
       });
     return () => { active = false; };
-  }, [book.slug, book.name, chapter, profile?.id, refresh, text]);
+  }, [book.slug, book.name, chapter, profile?.id, refresh, text, hasPremiumAccess]);
 
   useEffect(() => {
     const refreshDiscussion = () => {
@@ -185,8 +185,8 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
       turnPage(horizontal < 0 ? 1 : -1);
     }
   };
-  const updateThread = async (action: () => Promise<unknown>) => {
-    if (!requirePremiumAccess() || busy) return;
+  const updateThread = async (action: () => Promise<unknown>, ownInsight = false) => {
+    if ((!ownInsight && !requirePremiumAccess()) || busy) return;
     setError('');
     setBusy(true);
     try {
@@ -207,7 +207,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
     if (failure) throw failure;
     window.dispatchEvent(new Event(SCRIPTURE_QUESTION_RESOLVED_EVENT));
     setDraft('');
-  });
+  }, true);
   const ask = (reference: string, verse: number) => {
     if (!requirePremiumAccess()) return;
     setOpenVerse(verse);
@@ -281,19 +281,19 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
           const discoveries = chapterDiscoveryFacts(book.name, chapter, text.verses, instructorExtras.facts);
           return text.verses.map(verse => {
           const reference = `${book.name} ${chapter}:${verse.number}`;
-          const rows = insights.filter(item => item.verse_reference === reference);
+          const rows = insights.filter(item => item.verse_reference === reference && (hasPremiumAccess || (item.user_id === profile?.id && !item.is_question)));
           const personalHighlight = verseMark(reference);
           const verseHighlightClass = personalHighlight === 'question-pending' ? 'verse-highlight-tagged'
             : personalHighlight === 'question-answered' ? 'verse-highlight-answered'
               : personalHighlight === 'insight' ? 'verse-highlight-mine' : '';
           return <article key={verse.number} data-bible-verse={verse.number} data-verse-reference={reference} style={{scrollMarginTop:'calc(var(--app-header-height, 64px) + 12px)', ...(threadHighlight?.bookIndex===bookIndex && threadHighlight?.chapter===chapter && threadHighlight?.verse===verse.number ? {backgroundColor:'rgba(59,130,246,0.22)',boxShadow:'inset 0 0 0 2px #3b82f6'} : {})}} className={`space-y-2 rounded-xl border px-2 py-3 transition-colors duration-300 ${verseHighlightClass || 'border-transparent'}`}>
             <p className="text-[15px] leading-8 text-ink"><span className="mr-2 font-bold text-brass">{verse.number}.</span>{verse.text}</p>
-            <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === reference)} />
+            {hasPremiumAccess && <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === reference)} />}
             <VerseThreads key={reference} reference={reference} links={threadLinks(reference)} onNavigate={next=>navigateConnection(next,verse.number)} />
-            {instructorExtras.facts[reference] && <p className="inline-flex items-center rounded-full border border-sky-500/45 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-brass">Did You Know? · Open the fact below</p>}
+            {hasPremiumAccess && instructorExtras.facts[reference] && <p className="inline-flex items-center rounded-full border border-sky-500/45 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-brass">Did You Know? · Open the fact below</p>}
             {(instructorExtras.contexts[reference] || instructorExtras.facts[reference] || instructorExtras.quests[reference]) && (
               <InstructorVerseExtras context={instructorExtras.contexts[reference]}
-                fact={instructorExtras.facts[reference]}
+                fact={hasPremiumAccess ? instructorExtras.facts[reference] : undefined}
                 quest={instructorExtras.quests[reference]} onClaimed={instructorExtras.refresh} />
             )}
             <div className="flex flex-wrap items-center gap-2">
@@ -302,7 +302,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading 
                 setOpenVerse(openVerse === verse.number ? null : verse.number);
                 resetThread();
               }}><MessageCircle size={14} /> {`Insights & comments${rows.length ? ` (${rows.length})` : ''}`}</button>
-              <button type="button" className="btn-ghost text-xs" aria-label={`Ask a question about ${reference}`} onClick={() => ask(reference, verse.number)}><HelpCircle size={16} /> Ask a question</button>
+              {hasPremiumAccess && <button type="button" className="btn-ghost text-xs" aria-label={`Ask a question about ${reference}`} onClick={() => ask(reference, verse.number)}><HelpCircle size={16} /> Ask a question</button>}
             </div>
             {openVerse === verse.number && <div className="space-y-3 rounded-xl border border-border bg-surface p-3">
               {insightError && <p role="alert" className="text-xs text-coral">{insightError} <button type="button" className="underline" onClick={() => setRefresh(value => value + 1)}>Retry</button></p>}
