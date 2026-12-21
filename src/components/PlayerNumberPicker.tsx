@@ -24,6 +24,7 @@ import {
   placePlayerNumberBid,
 } from '../lib/queries';
 import type {
+  PanelImageSetting,
   PlayerNumberListing,
   PlayerNumberMarketplaceState,
   PlayerNumberOption,
@@ -31,6 +32,7 @@ import type {
 } from '../lib/types';
 import { cn, formatDenarii, formatPlayerNumber } from '../lib/utils';
 import { UserAvatar } from './UserAvatar';
+import { PanelImageBackdrop } from './PanelImageBackdrop';
 
 const PAGE_SIZE = 96;
 
@@ -51,7 +53,7 @@ function dateLabel(value: string | null) {
   }).format(date);
 }
 
-export function PlayerNumberPicker({ accessActive }: { accessActive: boolean }) {
+export function PlayerNumberPicker({ accessActive, panelImage }: { accessActive: boolean; panelImage?: PanelImageSetting | null }) {
   const { profile, refreshProfile } = useAuth();
   const [state, setState] = useState<PlayerNumberState | null>(null);
   const [market, setMarket] = useState<PlayerNumberMarketplaceState>({ listings: [], own_bids: [] });
@@ -178,7 +180,9 @@ export function PlayerNumberPicker({ accessActive }: { accessActive: boolean }) 
   };
 
   return (
-    <section className="card p-5 sm:p-6" aria-labelledby="player-number-heading">
+    <section data-artwork-theme={panelImage?.url ? 'night' : undefined} className="card relative isolate overflow-hidden p-5 sm:p-6" aria-labelledby="player-number-heading">
+      <PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} />
+      <div className="relative z-10">
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-peri/30 bg-peri-soft text-peri">
           <Hash size={20} />
@@ -477,6 +481,7 @@ export function PlayerNumberPicker({ accessActive }: { accessActive: boolean }) 
       {!accessActive && <p className="mt-3 text-xs font-semibold text-coral">Activate or renew your subscription before choosing or trading a number.</p>}
       {notice && <p role="status" className="mt-3 rounded-lg border border-moss/30 bg-moss/10 px-3 py-2 text-xs font-semibold text-moss">{notice}</p>}
       {error && <p role="alert" className="mt-3 rounded-lg border border-coral/30 bg-coral-soft px-3 py-2 text-xs text-coral">{error}</p>}
+      </div>
     </section>
   );
 }

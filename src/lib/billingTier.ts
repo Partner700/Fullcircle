@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 export type BillingTier = 'legacy' | 'free' | 'standard' | 'premium';
 export function useBillingTier(): BillingTier {
   const [tier,setTier]=useState<BillingTier>('legacy');
-  useEffect(()=>{let cancelled=false; const refresh=()=>{void supabase.rpc('get_my_billing_tier').then(({data,error})=>{if(!cancelled&&!error&&['legacy','free','standard','premium'].includes(data))setTier(data as BillingTier);});};refresh();window.addEventListener('focus',refresh);window.addEventListener('full-circle:billing-changed',refresh);const timer=window.setInterval(refresh,60000);return()=>{cancelled=true;window.removeEventListener('focus',refresh);window.removeEventListener('full-circle:billing-changed',refresh);window.clearInterval(timer);};},[]);
+  useEffect(()=>{let cancelled=false; const refresh=()=>{void supabase.rpc('get_my_billing_tier').then(({data,error})=>{if(!cancelled&&!error&&['legacy','free','standard','premium'].includes(data))setTier(data as BillingTier);});};refresh();window.addEventListener('focus',refresh);const timer=window.setInterval(refresh,60000);return()=>{cancelled=true;window.removeEventListener('focus',refresh);window.clearInterval(timer);};},[]);
   return tier;
 }
 export function tierPrice(tier:BillingTier,base:number,expensive:boolean,cash=false,gift=false):number {
