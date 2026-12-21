@@ -2937,3 +2937,14 @@ Live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 arc
 | Ruth 4:17 | Prior revision reconciled | Ruth 4:14–22; NET note on the meaning of Obed: https://www.biblegateway.com/passage/?search=Ruth+4%3A16-18&version=NET Phase III 2026-12-20: editorial readability pass; translation notes retrieved; https://www.biblegateway.com/passage/?search=Ruth+4%3A15-17&version=NET |
 | Ruth 4:7 | Prior revision reconciled | Ruth 4:7–8; Deuteronomy 25:5–10; NET note: https://classic.net.bible.org/verse.php?book=Rut&chapter=4&theme=false&verse=7 Phase III ancient-culture source review: https://www.biblegateway.com/passage/?search=Ruth+4&version=NET ; https://classic.net.bible.org/verse.php?book=Rut&chapter=4&tab=commentaries&theme=false&verse=7 Phase III 2026-12-20: editorial readability pass; primary text retrieved. Ruth 4:7–10 NET: https://classic.net.bible.org/passage.php?passage=Rut+4%3A7-10 ; Deuteronomy 25:5–10 NABRE: https://bible.usccb.org/bible/deuteronomy/25 |
 | Ruth 4:9 | Prior revision reconciled | Ruth 4:1–11; NET translation notes: https://classic.net.bible.org/passage.php?passage=Rut+4%3A6%2C10-22 Phase III ancient-culture source review: https://www.biblegateway.com/passage/?search=Ruth+4&version=NET ; https://classic.net.bible.org/bible.php/b/d/verse.php?book=Rut&chapter=4&verse=9 Phase III 2026-12-20: editorial readability pass; primary text retrieved. Ruth 4:1–11 NET: https://classic.net.bible.org/passage.php?mode=text&passage=Rut+2%3A1--4%3A22 |
+
+
+### 21 December 2026 — 1 Samuel readability checkpoint
+
+Live coverage 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Three revisions saved and separately read back. Editorial assessment only; no child-reader test or production rendering. Earlier 1 Samuel revisions still need reconciliation.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Samuel 11:4 | Revised; readability pass | BDB H1390 https://biblehub.com/hebrew/1390.htm ; NABRE https://bible.usccb.org/bible/1samuel/11 ; exact modern location not asserted. |
+| 1 Samuel 17:40 | Revised; readability pass | BDB H3219 https://biblehub.com/hebrew/3219.htm ; construction unknown. |
+| 1 Samuel 17:49 | Revised; readability pass | NET 2 Samuel 21:19 note 2 https://classic.net.bible.org/verse.php?book=2Sa&chapter=21&tab=commentaries&verse=19 ; reconstruction explicitly tentative; independent scholarly corroboration pending. |
