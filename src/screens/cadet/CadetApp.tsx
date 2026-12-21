@@ -263,7 +263,7 @@ export function CadetApp() {
   const [streakCount, setStreakCount] = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
   const [canReapplyToTent, setCanReapplyToTent] = useState(false);
-  const tentUnlocked = Boolean(tentInfo.tent) || longestStreak >= 5 || canReapplyToTent;
+  const tentUnlocked = Boolean(tentInfo.tent) || longestStreak >= 3 || canReapplyToTent;
   const [marksTotal, setMarksTotal] = useState(0);
   const [streakProtection, setStreakProtection] = useState<StreakProtectionState | null>(null);
   const [streakCelebration, setStreakCelebration] = useState<number | null>(null);
@@ -822,7 +822,7 @@ export function CadetApp() {
   }, [loadTentInfo, loadSubStatus, toolbarUserId]);
 
   useEffect(() => {
-    if (!toolbarUserId || tentInfo.tent || longestStreak >= 5) return;
+    if (!toolbarUserId || tentInfo.tent || longestStreak >= 3) return;
     let cancelled = false;
     // The server also recognizes previous tent membership, including legacy
     // members whose historical best may be below today's qualification rule.
@@ -1227,7 +1227,7 @@ export function CadetApp() {
         {tab === 'arena' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetArena onBalanceChanged={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />)}
         {tab === 'story' && <StoryModeUnderDevelopment onBackToDailyGames={() => handleNavigate('games')} />}
         {tab === 'quiz' && <CadetQuiz onQuizSubmitted={refreshCadetState} />}
-        {tab === 'tent' && (tentInfo.tent && isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetTent canApply={tentUnlocked} onMembershipChanged={async () => { await Promise.all([refreshCadetState(), loadSubStatus(), loadTentInfo()]); }} />)}
+        {tab === 'tent' && (false ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetTent canApply={tentUnlocked} onMembershipChanged={async () => { await Promise.all([refreshCadetState(), loadSubStatus(), loadTentInfo()]); }} />)}
         {tab === 'leaderboard' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetLeaderboard />)}
         {tab === 'awards' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetAwards />)}
         {tab === 'store' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetStore onBalanceChanged={refreshCadetState} refreshKey={walletRefreshKey} />)}

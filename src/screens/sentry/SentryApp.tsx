@@ -1035,6 +1035,11 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
         </div>
       </div>
 
+      <button type="button" onClick={() => onNavigate('reading')} className="card card-hover p-4 text-left w-full">
+        <p className="eyebrow">Today's Reading</p>
+        <h3 className="font-display text-lg font-semibold text-ink mt-2">{narrative?.title || 'No reading published yet'}</h3>
+        {narrative && <p className="text-sm text-stone">{narrative.scripture_reference}</p>}
+      </button>
       <RecentAwardsPanel onOpen={() => onNavigate('awards')} />
 
       {atRiskCount > 0 && (
@@ -1300,7 +1305,7 @@ function SentryCadets({ members, allRecords, strictStreaks, currentUserId, tentI
           <div className="min-w-0 flex-1"><p className="eyebrow text-gold">Tent recruitment</p><h2 className="font-display text-base font-bold text-ink">Invite residents</h2></div>
           <span className="badge badge-brass shrink-0 text-[10px]">{sentInvites.length} pending</span>
         </div>
-        <p className="text-xs leading-relaxed text-stone">Invite a resident to your tent. They can accept once they reach five streaks and a place is available.</p>
+        <p className="text-xs leading-relaxed text-stone">Invite a resident to your tent. They can accept once they reach three streaks and a place is available.</p>
         <div className="rounded-xl border border-border bg-surface/60 p-3 space-y-3">
           <AppSelect ariaLabel="Resident to invite" searchable value={inviteSelected} onChange={setInviteSelected} placeholder="Choose a resident" options={inviteOptions} disabled={inviting!==null}/>
           <button type="button" className="btn-primary w-full text-sm" disabled={!inviteSelected||!inviteOptions.some(c=>c.value===inviteSelected)||inviting!==null} onClick={()=>void inviteResident(inviteSelected)}>

@@ -1,5 +1,4 @@
 import { ContextRelicShop } from '../../components/ContextRelicShop';
-import { regionalDateTime } from '../../lib/regionalPreferences';
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { StatCard, SectionHeader, EmptyState } from '../../components/AppShell';
@@ -411,9 +410,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
               className="text-moss flex-shrink-0 mt-0.5"
 	            />
 	            <p>
-	              <strong className="text-ink">Weekday Rhythm:</strong> A weekday
-	              counts when you submit your meditation and pass Level 1 of Daily Trivia.
-	              If you’re in a Tent or have a subscription, a recorded morning call can count in place of Level 1.
+	              <strong className="text-ink">Daily Streak:</strong> Complete any one: submit meditation or pass at least one Daily Game level before 9 PM, or write at least three insights totaling 100 words that day.
 	            </p>
 	          </div>
 	          <div className="flex gap-3">
@@ -423,7 +420,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
 	            />
 	            <p>
 	              <strong className="text-ink">Morning Call Reward:</strong> When
-	              your sentry marks you present, you receive 200 denarii for that
+	              your sentry marks you present, you receive 1,000 denarii for that
 	              day. The reward is only given once per day.
 	            </p>
 	          </div>
@@ -433,9 +430,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
               className="text-stone flex-shrink-0 mt-0.5"
             />
             <p>
-              <strong className="text-ink">Sundays:</strong> Open Today&apos;s
-              Reading before {regionalDateTime(getAppDateTimeMs(todayISO, 21), profile)} to receive the Sunday streak. No meditation
-              or attendance is required.
+              <strong className="text-ink">Morning call:</strong> Attendance earns Denarii, not a streak. Reading alone and Saturday quizzes no longer earn a streak.
             </p>
           </div>
           <div className="flex gap-3">

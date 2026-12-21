@@ -268,7 +268,7 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
           {invitations.map(invite => <article key={invite.invitation_id} className="border-t border-border pt-3 space-y-2">
             <p className="font-semibold text-ink">{invite.tent_name}</p>
             <p className="text-xs text-stone">Invited by {invite.sentry_name}</p>
-            {invite.longest_streak < 5 && <p className="text-xs text-gold">Reach a 5-day streak to accept ({invite.longest_streak}/5).</p>}
+            {invite.longest_streak < 3 && <p className="text-xs text-gold">Reach a 3-day streak to accept ({invite.longest_streak}/3).</p>}
             {!invite.has_space && <p className="text-xs text-stone">Tent is full. Your invitation will remain pending.</p>}
             <div className="flex gap-2">
               <button className="btn-primary text-xs" disabled={responding || !invite.can_accept} onClick={() => void respond(invite, true)}>Accept invitation</button>
@@ -281,11 +281,11 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
           title="Request a tent"
           message="There’s always room for a fresh start. Feel free to request as many tents as you like, even if a tent is currently full. You can join when a Sentry accepts your request and a place opens."
         />
-        <p className="card p-4 text-xs text-stone">If you have previously left a tent, you are welcome to apply again. Once you are accepted into one tent, your other requests will close automatically. Your free first month starts with your first membership; returning members need an active subscription to join.</p>
+        <p className="card p-4 text-xs text-stone">If you have previously left a tent, you are welcome to apply again. Once you are accepted into one tent, your other requests will close automatically. Your free first month starts with your first membership; returning members may join on any plan.</p>
         {joinError && <p className="card p-4 text-coral" role="alert">{joinError}</p>}
         {optionsError ? (
           <button type="button" className="btn-secondary" onClick={() => void load()}>Retry loading tents</button>
-        ) : !canApply ? <p className="card p-4 text-stone">Reach a 5-day streak to apply for a tent. Your first month is free when you join.</p> : availableTents.length === 0 && <p className="card p-4 text-stone">There are no tents available to join right now.</p>}
+        ) : !canApply ? <p className="card p-4 text-stone">Reach a 3-day streak to apply for a tent. Your first month is free when you join.</p> : availableTents.length === 0 && <p className="card p-4 text-stone">There are no tents available to join right now.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {availableTents.map((item) => {
             const full = item.cadet_count >= item.cadet_limit;

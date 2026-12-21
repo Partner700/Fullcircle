@@ -1582,6 +1582,21 @@ function InstructorDashboard({ tents, members, roles, narratives, instructorId, 
         <GameActivityProfiles activity="arena" players={gameActivity.players} loading={gameActivity.loading} variant="card" />
       </div>
 
+      <div className="card p-4">
+        <h3 className="font-display font-semibold text-ink mb-3">Today's Reading</h3>
+        {todayNarrative ? (
+          <div className="space-y-1">
+            <p className="text-sm text-ink">{todayNarrative.title}</p>
+            <p className="text-xs text-stone">{todayNarrative.scripture_reference}</p>
+          </div>
+        ) : (
+          <p className="text-sm text-stone">No narrative set for today.</p>
+        )}
+        <button onClick={() => onNavigate('narratives')} className="btn-ghost text-xs mt-3">
+          <BookOpen size={14} /> Manage narratives
+        </button>
+      </div>
+
       <RecentAwardsPanel onOpen={() => onNavigate('awards')} />
 
       <MeditationHistoryPanel
@@ -1646,21 +1661,6 @@ function InstructorDashboard({ tents, members, roles, narratives, instructorId, 
             )}
           </>
         )}
-      </div>
-
-      <div className="card p-4">
-        <h3 className="font-display font-semibold text-ink mb-3">Today's Narrative</h3>
-        {todayNarrative ? (
-          <div className="space-y-1">
-            <p className="text-sm text-ink">{todayNarrative.title}</p>
-            <p className="text-xs text-stone">{todayNarrative.scripture_reference}</p>
-          </div>
-        ) : (
-          <p className="text-sm text-stone">No narrative set for today.</p>
-        )}
-        <button onClick={() => onNavigate('narratives')} className="btn-ghost text-xs mt-3">
-          <BookOpen size={14} /> Manage narratives
-        </button>
       </div>
 
       {featuredQuote && (

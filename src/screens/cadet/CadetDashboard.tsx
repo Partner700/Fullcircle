@@ -295,7 +295,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
     : dayType === 'sunday'
       ? 'No attendance on Sundays'
       : todayRecord?.attendance_status === 'present'
-        ? `${todayRecord.attendance_late ? 'Marked late · ' : ''}+200D awarded`
+        ? `${todayRecord.attendance_late ? 'Marked late · ' : ''}+1,000D awarded`
         : todayRecord?.attendance_status === 'absent'
           ? 'Absent from morning call'
           : 'Waiting for sentry mark';
@@ -370,6 +370,23 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
         onDialogOpenChange={setHeroDialogOpen}
       />
 
+        <div data-artwork-theme={(panelImages.reading)?.url ? 'night' : undefined} className="card relative overflow-hidden p-4 card-hover">
+          <PanelImageBackdrop image={panelImages.reading} />
+          <div className="relative">
+            <SectionHeader title="Today's Reading" />
+            {narrative ? (
+              <button onClick={() => onNavigate('narrative')} className="text-left w-full">
+                <h4 className="font-display font-medium text-ink">{narrative.title}</h4>
+                <p className="text-sm text-stone mt-1">{narrative.scripture_reference} · {narrative.theme}</p>
+                <p className="preserve-paragraphs text-sm text-ink mt-2 line-clamp-3 opacity-80">{narrative.main_text.slice(0, 200)}…</p>
+                <span className="text-xs text-brass mt-2 inline-block font-medium">Read & meditate →</span>
+              </button>
+            ) : (
+              <EmptyState icon={BookOpen} title="No reading yet" message="Today's narrative hasn't been published. Check back soon." />
+            )}
+          </div>
+        </div>
+
       <RecentAwardsPanel onOpen={() => onNavigate('awards')} />
 
       {/* Stats grid */}
@@ -384,11 +401,11 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
       <div data-artwork-theme={(panelImages.progress)?.url ? 'night' : undefined} className="card relative overflow-hidden p-4">
         <PanelImageBackdrop image={panelImages.progress} />
         <div className="relative">
-          <SectionHeader title="Today's Progress" subtitle="Complete each item to keep your streak alive" />
+          <SectionHeader title="Today's Progress" subtitle="Earn a streak through meditation, one game level (before 9 PM), or 3 insights totaling 100 words." />
           <div className="space-y-2">
             <TodayCheckItem
               icon={Sunrise}
-              label="Morning call attendance (+200D)"
+              label="Morning call attendance (+1,000D)"
               done={attendanceDone}
               n_a={dayType !== 'weekday'}
               note={attendanceNote}
@@ -397,8 +414,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
               icon={Moon}
               label={`Meditation submitted (before ${regionalDateTime(getAppDateTimeMs(today, 21), profile)})`}
               done={todayRecord?.meditation_submitted === true}
-              n_a={dayType !== 'weekday'}
-              note={dayType !== 'weekday' ? 'Meditation is only required on weekdays' : undefined}
+              n_a={false}
               onClick={() => onNavigate('narrative')}
             />
             <TodayCheckItem
@@ -411,7 +427,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
             />
             <TodayCheckItem
               icon={Gamepad2}
-              label="Daily Trivia progress"
+              label="Daily Trivia: pass at least one level before 9 PM"
               done={completedLevels > 0}
               n_a={false}
               note={`${completedLevels} of ${DAILY_GAME_LEVELS} levels cleared`}
@@ -431,23 +447,6 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
 
       {/* Two-column: narrative preview + recent activity */}
       <div className="grid md:grid-cols-2 gap-4">
-        <div data-artwork-theme={(panelImages.reading)?.url ? 'night' : undefined} className="card relative overflow-hidden p-4 card-hover">
-          <PanelImageBackdrop image={panelImages.reading} />
-          <div className="relative">
-            <SectionHeader title="Today's Reading" />
-            {narrative ? (
-              <button onClick={() => onNavigate('narrative')} className="text-left w-full">
-                <h4 className="font-display font-medium text-ink">{narrative.title}</h4>
-                <p className="text-sm text-stone mt-1">{narrative.scripture_reference} · {narrative.theme}</p>
-                <p className="preserve-paragraphs text-sm text-ink mt-2 line-clamp-3 opacity-80">{narrative.main_text.slice(0, 200)}…</p>
-                <span className="text-xs text-brass mt-2 inline-block font-medium">Read & meditate →</span>
-              </button>
-            ) : (
-              <EmptyState icon={BookOpen} title="No reading yet" message="Today's narrative hasn't been published. Check back soon." />
-            )}
-          </div>
-        </div>
-
         <button type="button" onClick={() => onNavigate('bible')} className="card card-hover flex min-h-32 flex-col items-start gap-2 p-4 text-left">
           <BookOpen size={20} className="text-brass" />
           <span className="font-display text-lg font-bold text-ink">Bible</span>

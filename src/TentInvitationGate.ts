@@ -70,7 +70,7 @@ export function TentInvitationGate({children, signOut, fr}: Props) {
           h('h2',{className:'font-bold'},item.tent_name),
           h('p',null,(fr?'Invitation de ':'Invited by ')+item.sentry_name),
           !item.has_space && h('p',null,fr?'Cette tente est complète.':'This tent is full.'),
-          item.longest_streak<5 && h('p',null,(fr?'Série requise pour accepter : ':'Streak needed to accept · ')+item.longest_streak+'/5 '+(fr?'jours':'days')),
+          item.longest_streak<3 && h('p',null,(fr?'Série requise pour accepter : ':'Streak needed to accept · ')+item.longest_streak+'/3 '+(fr?'jours':'days')),
           h('div',{className:'flex flex-wrap gap-2'},
             item.can_accept && button(fr?'Accepter':'Accept invitation',()=>control.current(item,true),true),
             button(fr?'Refuser':'Decline',()=>{if(window.confirm((fr?'Refuser cette invitation à rejoindre ':'Decline the invitation from ')+item.tent_name+'?')) void control.current(item,false);})
