@@ -134,7 +134,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
   const dailyCash = tierPrice(billingTier,200,true,true,gifting);
   const weeklyCash = tierPrice(billingTier,500,true,true,gifting);
   const dailyCost = tierPrice(billingTier,FREEZER_DAILY_COST,true);
-  const weeklyCost = tierPrice(billingTier,FREEZER_WEEKLY_COST,true);
+  const weeklyCost = tierPrice(billingTier,FREEZER_WEEKLY_COST,true,false,gifting);
   useEffect(()=>{if(!cartPaymentPending)setCart([]);},[billingTier,giftRecipientId]);
 
   const [loadError, setLoadError] = useState<string | null>(null);
