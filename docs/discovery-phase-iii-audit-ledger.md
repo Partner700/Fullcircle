@@ -2948,3 +2948,14 @@ Live coverage 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 arch
 | 1 Samuel 11:4 | Revised; readability pass | BDB H1390 https://biblehub.com/hebrew/1390.htm ; NABRE https://bible.usccb.org/bible/1samuel/11 ; exact modern location not asserted. |
 | 1 Samuel 17:40 | Revised; readability pass | BDB H3219 https://biblehub.com/hebrew/3219.htm ; construction unknown. |
 | 1 Samuel 17:49 | Revised; readability pass | NET 2 Samuel 21:19 note 2 https://classic.net.bible.org/verse.php?book=2Sa&chapter=21&tab=commentaries&verse=19 ; reconstruction explicitly tentative; independent scholarly corroboration pending. |
+
+
+### 22 December 2026 — 1 Samuel readability continuation
+
+Live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Three revisions saved and separately read back. Editorial readability assessment only; no child-reader or production rendering test. Earlier reconciliation remains pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Samuel 28:3 | Revised; readability pass | https://bible.usccb.org/bible/1samuel/28?6= (3–7); final lesson is interpretation. |
+| 1 Samuel 28:6 | Revised; readability pass | https://bible.usccb.org/bible/1samuel/28?6= ; https://bible.usccb.org/bible/exodus/28 (30 and note); exact objects uncertain. |
+| 1 Samuel 30:24 | Revised; readability pass | https://bible.usccb.org/bible/1samuel/30?31= (22–25); practical significance is interpretation. |
