@@ -5,7 +5,7 @@ import { StatCard, SectionHeader, EmptyState } from '../../components/AppShell';
 import { LaurelWreath, MeanderBorder } from '../../components/AncientMotifs';
 import { supabase } from '../../lib/supabase';
 import { fetchDailyRecords, fetchStrictStreak } from '../../lib/queries';
-import { getAppDateTimeMs, getRemovalState, getDayType, getTodayISODate, getAppClock, getDateDaysAgoISO, formatShortDate, cn, isWeekdayValid, visibleStreakFreezersForCurrentWeek } from '../../lib/utils';
+import { getRemovalState, getDayType, getTodayISODate, getAppClock, getDateDaysAgoISO, formatShortDate, cn, isWeekdayValid, visibleStreakFreezersForCurrentWeek } from '../../lib/utils';
 import type { DailyRecord, RemovalState, StreakInfo } from '../../lib/types';
 import {
   Flame, Calendar, TrendingUp, AlertTriangle, ShieldCheck, XCircle,
