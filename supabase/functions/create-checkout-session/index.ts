@@ -429,13 +429,15 @@ async function fetchRelicProduct(relicSlug: string): Promise<CheckoutProduct> {
 
 async function fetchSubscriptionProduct(planId: string): Promise<CheckoutProduct> {
   const planRes = await fetch(
-    `${supabaseUrl}/rest/v1/subscription_plans?id=eq.${encodeURIComponent(planId)}&is_active=eq.true&select=id,name,amount_xaf,demo_amount_xaf,duration_days,is_active`,
+    `${supabaseUrl}/rest/v1/rpc/fc_subscription_plan_quote`,
     {
+      method: "POST",
       headers: {
         apikey: supabaseServiceKey,
         Authorization: `Bearer ${supabaseServiceKey}`,
         "Content-Type": "application/json",
       },
+      body: JSON.stringify({p_plan_id:planId}),
     },
   );
   if (!planRes.ok) throw new Error(`Failed to fetch subscription plan: ${planRes.status}`);
