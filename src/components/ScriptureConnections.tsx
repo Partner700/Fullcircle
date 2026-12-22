@@ -11,32 +11,61 @@ const chapterKey = (ref: string) => {
   const target = parseBibleReadingReference(ref);
   return target ? BIBLE_BOOKS[target.bookIndex].slug + '/' + target.chapter : '';
 };
+const THREADS_RETRY_EVENT='full-circle-retry-scripture-threads';
+const THREADS_MIRRORS=['https://tnsorganization.github.io/Full-Circle/','https://fullcircle.partnertai.com/'];
+function isChapterLinks(value:unknown):value is ChapterLinks {
+  return Boolean(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length
+    &&Object.entries(value).every(([verse,links])=>/^\d+$/.test(verse)&&Array.isArray(links)&&links.every(row=>Array.isArray(row)&&row.length===3&&typeof row[0]==='string'&&typeof row[1]==='string'&&typeof row[2]==='number')));
+}
+async function fetchThreadShard(url:string) {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),10000);
+  try{
+    const response=await fetch(url,{signal:controller.signal,cache:'no-cache'});
+    if(!response.ok)throw new Error('Threads unavailable');
+    const value:unknown=await response.json();
+    if(!isChapterLinks(value))throw new Error('Invalid scripture thread shard');
+    return value;
+  }finally{clearTimeout(timer)}
+}
 function loadChapter(key: string) {
   let request = cache.get(key);
   if (!request) {
-    request = fetch(import.meta.env.BASE_URL + 'scripture-threads/' + key + '.json').then(async response => {
-      if (!response.ok) throw new Error('Threads unavailable');
-      return await response.json() as ChapterLinks;
-    }).catch(error => { cache.delete(key); throw error; });
-    cache.set(key, request);
-    if (cache.size > 60) cache.delete(cache.keys().next().value!);
+    const release=document.querySelector<HTMLMetaElement>('meta[name="full-circle-release"]')?.content||'318';
+    const path='scripture-threads/'+key+'.json?v='+encodeURIComponent(release);
+    request=(async()=>{
+      const primary=new URL(import.meta.env.BASE_URL+path,window.location.href).href;
+      const urls=[...new Set([primary,...THREADS_MIRRORS.map(base=>base+path)])];
+      for(const url of urls){try{return await fetchThreadShard(url)}catch{/* Try an independent copy. */}}
+      throw new Error('All scripture thread copies are unavailable');
+    })().catch(error=>{cache.delete(key);throw error});
+    cache.set(key,request);
+    if(cache.size>60)cache.delete(cache.keys().next().value!);
   }
   return request;
 }
 export function useScriptureThreads(references: string[]) {
   const key = [...new Set(references.map(chapterKey).filter(Boolean))].sort().join('|');
+  const [revision,setRevision]=useState(0);
   const [state, setState] = useState<{ key: string; data: Record<string, ChapterLinks> }>({key:'',data:{}});
   useEffect(() => {
     let active = true;
     if (!key) return;
-    void Promise.allSettled(key.split('|').map(async chapter => [chapter, await loadChapter(chapter)] as const)).then(results => {
-      if (!active) return;
-      const data: Record<string, ChapterLinks> = {};
-      for (const result of results) if (result.status === 'fulfilled') data[result.value[0]] = result.value[1];
-      setState({key,data});
-    });
+    // Keep verified chapters visible while individual failed shards are retried.
+    void Promise.allSettled(key.split('|').map(async chapter=> {
+      const result=await loadChapter(chapter);
+      if(active)setState(previous=>({key,data:{...(previous.key===key?previous.data:{}),[chapter]:result}}));
+    }));
     return () => { active = false; };
-  }, [key]);
+  }, [key,revision]);
+  useEffect(()=>{
+    const retry=(event:Event)=>{
+      if(event instanceof CustomEvent&&event.detail&&!key.split('|').includes(event.detail))return;
+      setRevision(value=>value+1);
+    };
+    window.addEventListener(THREADS_RETRY_EVENT,retry);window.addEventListener('online',retry);
+    return()=>{window.removeEventListener(THREADS_RETRY_EVENT,retry);window.removeEventListener('online',retry)};
+  },[key]);
   return (reference: string) => {
     const target = parseBibleReadingReference(reference);
     if (!target?.verse || state.key !== key) return undefined;
@@ -3743,18 +3772,14 @@ function ThreadGroup({kind, rows, onNavigate}: {
   rows: ThreadEntry[];
   onNavigate?: Navigate;
 }) {
-  const [limit, setLimit] = useState(10);
   const [label, color] = THREAD_TYPES[kind];
   return <section aria-label={label} className="space-y-1.5">
     <h4 className="text-xs font-bold" style={{color}}>{label} ({rows.length})</h4>
-    {rows.slice(0, limit).map(row =>
+    {rows.map(row =>
       <PassageLink key={row.reference + (row.end || '')} reference={row.reference}
         end={row.end} kind={kind} onNavigate={onNavigate}/>
     )}
-    {limit < rows.length && <button type="button" className="w-full rounded-lg border border-border px-3 py-2 text-sm font-semibold"
-      style={{color}} onClick={() => setLimit(current => current + 10)}>
-      Show {Math.min(10, rows.length - limit)} more
-    </button>}
+
   </section>;
 }
 
@@ -3785,7 +3810,8 @@ export function VerseThreads({reference, links, onNavigate}: {
   const key = threadKey(reference);
   const entries = useMemo(() => collectThreads(key, links), [key, links]);
   const [open, setOpen] = useState(false);
-  if (!entries.length) return null;
+  if (!entries.length&&links!==undefined) return null;
+  const retry=()=>window.dispatchEvent(new CustomEvent(THREADS_RETRY_EVENT,{detail:chapterKey(reference)}));
   const kinds = [...new Set(entries.map(row => row.kind))];
   const mentions = mentionsByVerse.get(key);
   return <>
@@ -3801,12 +3827,12 @@ export function VerseThreads({reference, links, onNavigate}: {
     <details className="group my-1 rounded-xl border border-border bg-surface/80"
     onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 text-xs font-bold text-brass [&::-webkit-details-marker]:hidden">
-      <GitBranch size={16}/> Threads <span>{entries.length}</span>
+      <GitBranch size={16}/> Threads <span>{entries.length}{links===undefined?'+':''}</span>
       {kinds.map(type => <span key={type} title={THREAD_TYPES[type][0]} aria-label={THREAD_TYPES[type][0]}
         className="h-2.5 w-2.5 rounded-full" style={{backgroundColor: THREAD_TYPES[type][1]}}/>)}
       <ChevronDown size={14} className="ml-auto transition-transform group-open:rotate-180"/>
     </summary>
-    {open && <ThreadList key={key} entries={entries} onNavigate={onNavigate}/>}
+    {open && <><ThreadList key={key} entries={entries} onNavigate={onNavigate}/>{links===undefined&&<div className="px-3 pb-3 text-xs text-stone" role="status">Additional Threads are loading or unavailable. <button type="button" className="underline text-brass" onClick={retry}>Retry loading</button></div>}</>}
     </details>
   </>;
 }
