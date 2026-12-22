@@ -6,114 +6,124 @@
   "start_url": "./?fc-launch=270",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "window-controls-overlay"],
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "window-controls-overlay"
+  ],
   "prefer_related_applications": false,
-  "launch_handler": { "client_mode": "navigate-existing" },
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "orientation": "portrait",
   "background_color": "#0f2037",
   "theme_color": "#0f2037",
-  "categories": ["education", "productivity", "religion"],
+  "categories": [
+    "education",
+    "productivity",
+    "religion"
+  ],
   "lang": "en-US",
   "dir": "ltr",
   "icons": [
     {
-      "src": "icons/icon-72.png?v=7",
+      "src": "icons/christmas-icon-72.png?v=christmas-2026",
       "sizes": "72x72",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-96.png?v=7",
+      "src": "icons/christmas-icon-96.png?v=christmas-2026",
       "sizes": "96x96",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-128.png?v=7",
+      "src": "icons/christmas-icon-128.png?v=christmas-2026",
       "sizes": "128x128",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-144.png?v=7",
+      "src": "icons/christmas-icon-144.png?v=christmas-2026",
       "sizes": "144x144",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-152.png?v=7",
+      "src": "icons/christmas-icon-152.png?v=christmas-2026",
       "sizes": "152x152",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-167.png?v=7",
+      "src": "icons/christmas-icon-167.png?v=christmas-2026",
       "sizes": "167x167",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-192.png?v=7",
+      "src": "icons/christmas-icon-192.png?v=christmas-2026",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-384.png?v=7",
+      "src": "icons/christmas-icon-384.png?v=christmas-2026",
       "sizes": "384x384",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png?v=7",
+      "src": "icons/christmas-icon-512.png?v=christmas-2026",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/maskable-72.png?v=7",
+      "src": "icons/christmas-maskable-72.png?v=christmas-2026",
       "sizes": "72x72",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-96.png?v=7",
+      "src": "icons/christmas-maskable-96.png?v=christmas-2026",
       "sizes": "96x96",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-128.png?v=7",
+      "src": "icons/christmas-maskable-128.png?v=christmas-2026",
       "sizes": "128x128",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-144.png?v=7",
+      "src": "icons/christmas-maskable-144.png?v=christmas-2026",
       "sizes": "144x144",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-152.png?v=7",
+      "src": "icons/christmas-maskable-152.png?v=christmas-2026",
       "sizes": "152x152",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-192.png?v=7",
+      "src": "icons/christmas-maskable-192.png?v=christmas-2026",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-384.png?v=7",
+      "src": "icons/christmas-maskable-384.png?v=christmas-2026",
       "sizes": "384x384",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-512.png?v=7",
+      "src": "icons/christmas-maskable-512.png?v=christmas-2026",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -127,7 +137,7 @@
       "url": "./?action=quiz",
       "icons": [
         {
-          "src": "icons/icon-96.png?v=7",
+          "src": "icons/christmas-icon-96.png?v=christmas-2026",
           "sizes": "96x96",
           "type": "image/png"
         }
@@ -140,7 +150,7 @@
       "url": "./?action=leaderboard",
       "icons": [
         {
-          "src": "icons/icon-96.png?v=7",
+          "src": "icons/christmas-icon-96.png?v=christmas-2026",
           "sizes": "96x96",
           "type": "image/png"
         }
@@ -153,7 +163,7 @@
       "url": "./?action=tent",
       "icons": [
         {
-          "src": "icons/icon-96.png?v=7",
+          "src": "icons/christmas-icon-96.png?v=christmas-2026",
           "sizes": "96x96",
           "type": "image/png"
         }
@@ -166,7 +176,7 @@
       "url": "./?action=profile",
       "icons": [
         {
-          "src": "icons/icon-96.png?v=7",
+          "src": "icons/christmas-icon-96.png?v=christmas-2026",
           "sizes": "96x96",
           "type": "image/png"
         }

@@ -105,7 +105,12 @@
       <rect x="239" y="373" width="17" height="34" rx="5" fill="#4A6B9E"/>
       <path d="M231 407H264L255 418Z" fill="#3A5680"/>
       <ellipse cx="286" cy="389" rx="14" ry="9" fill="#3A5680" opacity="0.4"/>
-    </svg>
+    <g id="fc-offline-christmas-hat" style="display:none">
+        <path d="M139 182L152 135L181 112L215 114L236 131L243 151L223 140L215 150L226 180Z" fill="#c82432"/>
+        <rect x="138" y="169" width="89" height="18" rx="8" fill="white" transform="rotate(-8 183 178)" stroke="#9da7b3" stroke-width="1"/>
+        <circle cx="244" cy="146" r="12" fill="white" stroke="#9da7b3" stroke-width="1"/>
+      </g></svg>
+    <script>(function(){var now=Date.now();if(now>=Date.parse('2026-11-30T23:00:00Z')&&now<Date.parse('2027-01-03T23:00:00Z'))document.getElementById('fc-offline-christmas-hat').style.display='';})();</script>
     <h1>Full Circle is reconnecting</h1>
     <p>The app could not load its latest files. Your connection may still be working. Reconnect here or use the independent Full Circle app.</p>
     <button class="retry-btn" onclick="recoverFullCircle()">
@@ -118,7 +123,7 @@
     </p>
   </div>
   <script>
-    var RECOVERY_VERSION = '318';
+    var RECOVERY_VERSION = '319';
     var recoveryInProgress = false;
 
     async function installRecoveryWorker() {

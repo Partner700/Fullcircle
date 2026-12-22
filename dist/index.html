@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Full Circle" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="application-name" content="Full Circle" />
-  <meta name="full-circle-release" content="318" />
+  <meta name="full-circle-release" content="319" />
   <meta name="msapplication-TileColor" content="#0f2037" />
   <meta name="msapplication-TileImage" content="./icons/icon-144.png?v=7" />
   <meta name="msapplication-config" content="./browserconfig.xml" />
@@ -141,13 +141,34 @@
   <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)" href="./icons/apple-splash-750x1334.png?v=7" />
   <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" href="./icons/apple-splash-828x1792.png?v=7" />
   <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)" href="./icons/apple-splash-1125x2436.png?v=7" />
-  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3)" href="./icons/apple-splash-1242x2708.png?v=7" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3)" href="./icons/apple-splash-1242x2688.png?v=7" />
   <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3)" href="./icons/apple-splash-1242x2208.png?v=7" />
-  <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)" href="./icons/apple-splash-2048x2772.png?v=7" />
+  <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)" href="./icons/apple-splash-2048x2732.png?v=7" />
   <link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)" href="./icons/apple-splash-1668x2388.png?v=7" />
   <link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2)" href="./icons/apple-splash-1668x2224.png?v=7" />
   <link rel="apple-touch-startup-image" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)" href="./icons/apple-splash-1536x2048.png?v=7" />
 
+  <!-- Keep browser/Apple icons in sync with the seasonal installed icon, even in a tab left open. -->
+  <script>
+    (function(){
+      var start=Date.parse('2026-11-30T23:00:00Z'),end=Date.parse('2027-01-03T23:00:00Z'),timer;
+      var links=Array.from(document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"],link[rel="apple-touch-startup-image"]'));
+      var manifest=document.querySelector('link[rel="manifest"]');
+      var tile=document.querySelector('meta[name="msapplication-TileImage"]');
+      var tileNormal=tile&&tile.content;
+      var normal=links.map(function(link){return link.getAttribute('href')});
+      var manifestNormal=manifest&&manifest.getAttribute('href');
+      function refresh(){
+        var now=Date.now(),festive=now>=start&&now<end;
+        links.forEach(function(link,i){var url=festive?normal[i].replace(/icons\//,'icons/christmas-'):normal[i];if(link.getAttribute('href')!==url)link.setAttribute('href',url)});
+        if(tile)tile.content=festive?tileNormal.replace(/icons\//,'icons/christmas-'):tileNormal;
+        // The original manifest URL and id remain unchanged throughout Christmas for existing installations.
+        if(manifest){var url=now>=end?manifestNormal.replace('manifest.webmanifest','manifest-regular.webmanifest'):manifestNormal;if(manifest.getAttribute('href')!==url)manifest.setAttribute('href',url)}
+        clearTimeout(timer);var next=now<start?start:end;if(now<next)timer=setTimeout(refresh,Math.min(next-now+10,2147483647));
+      }
+      refresh();document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);
+    })();
+  </script>
   <!-- Open Graph / Social -->
   <meta property="og:title" content="Full Circle" />
   <meta property="og:description" content="Gamified discipleship platform with daily Bible quizzes, streak tracking, and leaderboards." />
@@ -366,9 +387,9 @@
       }, { once: true });
     })();
   </script>
-  <script type="module" crossorigin src="./assets/index-Gt3A7_uA.js" onerror="window.__loadFullCircleMirror(this.src)"></script>
+  <script type="module" crossorigin src="./assets/index-DPz4zZT7.js" onerror="window.__loadFullCircleMirror(this.src)"></script>
   <link rel="modulepreload" crossorigin href="./assets/app-runtime-BAWKHZq9.js">
-  <link rel="stylesheet" href="./full-circle-release.css?v=318" data-full-circle-release-styles="true" onload="window.__markFullCircleStylesReady(this)" onerror="window.__loadFullCircleStyleMirror(this)">
+  <link rel="stylesheet" href="./full-circle-release.css?v=319" data-full-circle-release-styles="true" onload="window.__markFullCircleStylesReady(this)" onerror="window.__loadFullCircleStyleMirror(this)">
 </head>
 <body>
   <main id="root">
