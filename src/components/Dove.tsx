@@ -6,6 +6,32 @@ import doveArtwork from '../assets/brand-real/dove-clean.png';
 
 const stableDoveArtwork = publicAsset('icons/fullcircle-dove-clean.png');
 
+type DoveArtworkProps = {size?: number; className?: string; decorative?: boolean};
+
+function DoveArtwork({size=120,className,decorative=false}: DoveArtworkProps) {
+  return (
+    <img
+      src={stableDoveArtwork}
+      width={size}
+      height={size}
+      className={cn('block object-contain', className)}
+      alt={decorative?"":"Full Circle dove"}
+      loading="eager"
+      decoding="sync"
+      onError={(event) => {
+        if (event.currentTarget.dataset.fallbackLoaded === 'true') return;
+        event.currentTarget.dataset.fallbackLoaded = 'true';
+        event.currentTarget.src = doveArtwork;
+      }}
+    />
+  );
+}
+
+/** Resident/guest placeholder: always the original artwork, never seasonal branding. */
+export function AvatarDove(props: DoveArtworkProps) {
+  return <DoveArtwork {...props} />;
+}
+
 /**
  * Dove — the supplied Full Circle dove artwork, including its cloud.
  */
@@ -29,22 +55,7 @@ export function Dove({ size = 120, className, decorative = false }: {
     document.addEventListener('visibilitychange',refresh);
     return()=>{window.clearTimeout(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)};
   },[]);
-  const artwork=(
-    <img
-      src={stableDoveArtwork}
-      width={size}
-      height={size}
-      className={cn('block object-contain', !festive&&className)}
-      alt={decorative?"":"Full Circle dove"}
-      loading="eager"
-      decoding="sync"
-      onError={(event) => {
-        if (event.currentTarget.dataset.fallbackLoaded === 'true') return;
-        event.currentTarget.dataset.fallbackLoaded = 'true';
-        event.currentTarget.src = doveArtwork;
-      }}
-    />
-  );
+  const artwork=<DoveArtwork size={size} className={!festive?className:undefined} decorative={decorative}/>;
   if(!festive)return artwork;
   return <span className={cn('fc-festive-dove',className)} style={{width:size,height:size}}>{artwork}<span className="fc-dove-hat" aria-hidden="true"><span className="fc-dove-hat-crown"/><span className="fc-dove-hat-brim"/><span className="fc-dove-hat-pom"/></span></span>;
 }

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Dove } from './Dove';
+import { AvatarDove } from './Dove';
 import { cn } from '../lib/utils';
 import { VallumAvatarBadge, type AvatarBadgeSize } from './VallumAvatarBadge';
 import { useResilientImage } from '../lib/useResilientImage';
@@ -85,7 +85,7 @@ export function UserAvatar({
             onLoad={resilientImage.onLoad}
           />
         ) : (
-          <Dove size={96} className={cn('h-[82%] w-[82%] object-contain drop-shadow-sm', doveClassName)} />
+          <AvatarDove size={96} className={cn('h-[82%] w-[82%] object-contain drop-shadow-sm', doveClassName)} />
         )}
       </span>
       {showAwardBadge && <VallumAvatarBadge userId={userId} size={awardBadgeSize} />}

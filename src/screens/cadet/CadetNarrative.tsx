@@ -20,7 +20,7 @@ import { ScrollEdge, SealBullet } from '../../components/AncientMotifs';
 import { PanelImageBackdrop } from '../../components/PanelImageBackdrop';
 import { AppSelect } from '../../components/AppSelect';
 import { MessageAvatar } from '../../components/TentMessenger';
-import { Dove } from '../../components/Dove';
+import { AvatarDove } from '../../components/Dove';
 import { UserAvatar } from '../../components/UserAvatar';
 import { RelativeTime } from '../../components/RelativeTime';
 import { addVerseInsightComment, editVerseInsight, editVerseInsightComment, fetchCampMentionCandidates, fetchNarrative, fetchReadingArchivePage, type ReadingArchiveItem, fetchChallengeSubmission, fetchPanelImageSetting, fetchVerseInsights, recordExternalShare, recordSundayReadingOpen, saveVerseInsight, toggleVerseInsightReaction, uploadChallengeEvidence, upsertChallengeSubmission } from '../../lib/queries';
@@ -1376,7 +1376,7 @@ export function CadetNarrative({
                               title="Guest reader"
                               className="inline-flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-peri-soft text-peri"
                             >
-                              <Dove size={14} />
+                              <AvatarDove size={14} />
                             </span>
                           ) : (
                             <MessageAvatar
@@ -1466,7 +1466,7 @@ export function CadetNarrative({
                                           title="Guest reader"
                                           className="inline-flex h-4 w-4 items-center justify-center overflow-hidden rounded-full border border-surface-2 bg-peri-soft text-peri shadow-sm"
                                         >
-                                          <Dove size={14} />
+                                          <AvatarDove size={14} />
                                         </span>
                                       ) : (
                                         <MessageAvatar

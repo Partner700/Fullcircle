@@ -1,4 +1,4 @@
-import { Dove } from './Dove';
+import { AvatarDove } from './Dove';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import {
@@ -222,7 +222,7 @@ export function QuizResponders({
                     {answered ? (
                       <UserAvatar userId={member.user_id} name={member.display_name} avatarUrl={member.avatar_url} className="h-full w-full" />
                     ) : (
-                      <Dove size={14} decorative className="opacity-45" />
+                      <AvatarDove size={14} decorative className="opacity-45" />
                     )}
                     {answered && <CurrentUserAvatarMarker isCurrentUser={member.user_id === profile?.id} compact />}
                     {answered && placementByUserId.get(member.user_id) ? (

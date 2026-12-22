@@ -1,4 +1,4 @@
-import { Dove } from './Dove';
+import { AvatarDove, Dove } from './Dove';
 import { useAuth } from '../context/AuthContext';
 import { regionalDateTime } from '../lib/regionalPreferences';
 import { FcxFapshiCheckout } from './FcxFapshiCheckout';
@@ -246,7 +246,7 @@ export function FcxExperienceSlide({ experience, active, onCheckoutOpenChange }:
               {registration ? (
                 <UserAvatar userId={registration.user_id || registration.id} name={registration.display_name} avatarUrl={registration.avatar_url} className="h-full w-full" awardBadgeSize="xs" />
               ) : (
-                <Dove size={14} decorative className="opacity-45" />
+                <AvatarDove size={14} decorative className="opacity-45" />
               )}
             </span>
 
