@@ -25,3 +25,15 @@ assert.match(client, /machineJourneyMayAct\(state\)/);
 assert.match(client, /commandRef\.current\?\.signature !== signature/);
 
 console.log('Machine Journey permissions, settlement, scores, and idempotent client commands passed.');
+
+// Evaluate the actual server initialization expression with synthetic players.
+const deadlineExpression = server.match(/runtime\.game\.matchDeadline = (new Date\([^\n]+\)\.toISOString\(\));/);
+assert.ok(deadlineExpression, 'Server must initialize the match deadline');
+const deadline = new Function('startedAt', 'playerIds', 'JOURNEY_MACHINE_ID', `return ${deadlineExpression[1]}`);
+const startedAt = '2026-12-21T12:00:00.000Z';
+for (const count of [1, 2, 3, 4]) {
+  const ids = Array.from({ length: count }, (_, i) => `human-${i}`);
+  assert.equal(Date.parse(deadline(startedAt, ids, 'scribe')) - Date.parse(startedAt), count * 900_000);
+  assert.equal(deadline(startedAt, [...ids, ids[0], 'scribe'], 'scribe'), deadline(startedAt, ids, 'scribe'));
+}
+console.log('Journey initial clock: 15 minutes per distinct human, excluding Scribe.');
