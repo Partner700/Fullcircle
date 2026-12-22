@@ -1,0 +1,2 @@
+# Stability ledger — 2026-12-22
+Base and production mirror marker: e9be1098bc9994521a24a62904dc0f6aca371e8f. Port only the clock correction and regression from PR #16. Four synthetic clock cases passed against the actual initialization expression; full CI and runtime auto-skip remain pending. No production changes.
