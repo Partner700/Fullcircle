@@ -2959,3 +2959,12 @@ Live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 arc
 | 1 Samuel 28:3 | Revised; readability pass | https://bible.usccb.org/bible/1samuel/28?6= (3–7); final lesson is interpretation. |
 | 1 Samuel 28:6 | Revised; readability pass | https://bible.usccb.org/bible/1samuel/28?6= ; https://bible.usccb.org/bible/exodus/28 (30 and note); exact objects uncertain. |
 | 1 Samuel 30:24 | Revised; readability pass | https://bible.usccb.org/bible/1samuel/30?31= (22–25); practical significance is interpretation. |
+
+### 22 December 2026 — 1 Samuel readability follow-up
+
+Live coverage checked: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Two revisions saved. Editorial assessment only; child-reader and rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Samuel 26:20 | Revised; readability pass | BDB H7124 and Hebrew concordance https://www.blueletterbible.org/lexicon/h7124/esv/wlc/0-2/ ; species uncertain. |
+| 1 Samuel 30:12 | Revised; readability pass | NET 1 Samuel 30:11–15 https://classic.net.bible.org/passage.php?passage=1Sa+30%3A1-31&theme=false ; practical significance editorial. |
