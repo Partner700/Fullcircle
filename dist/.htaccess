@@ -28,7 +28,7 @@
 
   # These files control which application release starts. Keep this block
   # after the general JS/CSS rule; both worker paths are excluded above.
-  <FilesMatch "^(index\.html|sw\.js|fc-worker\.js|manifest\.webmanifest|offline\.html)$">
+  <FilesMatch "^(index\.html|sw\.js|fc-worker\.js|manifest\.webmanifest|offline\.html|full-circle-release\.css|release-manifest\.json)$">
     Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
     Header set Pragma "no-cache"
     Header set Expires "0"
