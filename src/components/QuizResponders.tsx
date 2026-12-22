@@ -1,3 +1,4 @@
+import { Dove } from './Dove';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import {
@@ -11,7 +12,6 @@ import { supabase } from '../lib/supabase';
 import type { QuizResponder, QuizResponseBoardMember, WeeklyQuizRanking } from '../lib/types';
 import { cn } from '../lib/utils';
 import { TENT_HOUSES } from '../lib/constants';
-import { publicAsset } from '../lib/publicAsset';
 import { CurrentUserAvatarMarker } from './CurrentUserAvatarMarker';
 import { TentHouseSymbol } from './TentHouseSymbol';
 import { useAuth } from '../context/AuthContext';
@@ -222,7 +222,7 @@ export function QuizResponders({
                     {answered ? (
                       <UserAvatar userId={member.user_id} name={member.display_name} avatarUrl={member.avatar_url} className="h-full w-full" />
                     ) : (
-                      <img src={publicAsset('icons/fullcircle-dove-clean.png')} alt="" className="h-3.5 w-3.5 object-contain opacity-45" />
+                      <Dove size={14} decorative className="opacity-45" />
                     )}
                     {answered && <CurrentUserAvatarMarker isCurrentUser={member.user_id === profile?.id} compact />}
                     {answered && placementByUserId.get(member.user_id) ? (

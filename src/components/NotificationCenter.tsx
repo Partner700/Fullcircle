@@ -1,3 +1,4 @@
+import { seasonalIconPath } from '../lib/christmasBranding';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Bell, CheckCheck, CheckCircle2, Loader2, MessageCircle, PhoneCall } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -55,8 +56,8 @@ async function showDeviceNotification(notification: UserNotification) {
   const isScriptureAlarm = String(notification.notification_type || '').toLowerCase() === 'scripture_alarm';
   const options = {
     body: notification.body || 'You have a new update.',
-    icon: publicAsset('icons/icon-192.png'),
-    badge: publicAsset('icons/icon-96.png'),
+    icon: publicAsset(seasonalIconPath('icons/icon-192.png')),
+    badge: publicAsset(seasonalIconPath('icons/icon-96.png')),
     image: notificationSymbol(notification.notification_type),
     tag: isScriptureAlarm ? 'full-circle-scripture-alarm' : `full-circle-${notification.id}`,
     data: { url: scriptureTargetUrl(notification.action_key, notification.metadata) },

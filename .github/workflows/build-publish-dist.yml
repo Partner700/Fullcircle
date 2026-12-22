@@ -20,6 +20,11 @@ on:
       - 'scripts/copy-hostinger-fallback.cjs'
       - 'scripts/network-request-timeout.test.ts'
       - '.github/workflows/build-publish-dist.yml'
+      - 'scripts/build-christmas-branding.cjs'
+  # Midnight in Africa/Douala on January 4; a second run tolerates delayed schedules.
+  schedule:
+    - cron: '0 23 3 1 *'
+    - cron: '0 1 4 1 *'
   workflow_dispatch:
 
 permissions:

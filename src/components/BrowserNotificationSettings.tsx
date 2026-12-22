@@ -1,3 +1,4 @@
+import { seasonalIconPath } from '../lib/christmasBranding';
 import { useEffect, useState } from 'react';
 import { Bell, BellRing, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -60,8 +61,8 @@ export function BrowserNotificationSettings() {
       if (registration) {
         await registration.showNotification('Full Circle notifications are on', {
           body: 'You will hear from us when something needs your attention.',
-          icon: publicAsset('icons/icon-192.png'),
-          badge: publicAsset('icons/icon-96.png'),
+          icon: publicAsset(seasonalIconPath('icons/icon-192.png')),
+          badge: publicAsset(seasonalIconPath('icons/icon-96.png')),
           tag: 'full-circle-notification-confirmation',
         });
       }

@@ -1,8 +1,9 @@
+function christmasIconPath(path) { const now=Date.now(); return now>=Date.parse('2026-11-30T23:00:00Z')&&now<Date.parse('2027-01-03T23:00:00Z')?path.replace(/^icons\//,'icons/christmas-'):path; }
 // This cache namespace belongs only to the restored Supabase project. Never
 // reuse a pre-cutover shell: those bundles still address the restricted
 // project and can make an online phone appear permanently offline.
-const CACHE_VERSION = 'full-circle-target-v318';
-const CACHE_STORAGE_VERSION = 'full-circle-target-v318';
+const CACHE_VERSION = 'full-circle-target-v319';
+const CACHE_STORAGE_VERSION = 'full-circle-target-v319';
 const SHELL_CACHE = `${CACHE_STORAGE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_STORAGE_VERSION}-assets`;
 const PUBLIC_IMAGE_CACHE = 'full-circle-public-images-v1';
@@ -622,8 +623,8 @@ self.addEventListener('push', (event) => {
       && Date.parse(data.metadata.expires_at) <= Date.now()) return;
     const options = {
       body: data.body || '',
-      icon: scopedUrl('icons/icon-192.png'),
-      badge: scopedUrl('icons/icon-96.png'),
+      icon: scopedUrl(christmasIconPath('icons/icon-192.png')),
+      badge: scopedUrl(christmasIconPath('icons/icon-96.png')),
       image: data.image || notificationSymbol(data.type || data.notification_type),
       vibrate: isAudioCall
         ? [900, 150, 900, 150, 1200]
@@ -643,8 +644,8 @@ self.addEventListener('push', (event) => {
   } catch {
     event.waitUntil(self.registration.showNotification('Full Circle', {
       body: event.data.text(),
-      icon: scopedUrl('icons/icon-192.png'),
-      badge: scopedUrl('icons/icon-96.png'),
+      icon: scopedUrl(christmasIconPath('icons/icon-192.png')),
+      badge: scopedUrl(christmasIconPath('icons/icon-96.png')),
       image: notificationSymbol('message'),
     }));
   }

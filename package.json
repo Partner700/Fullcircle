@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "python3 scripts/build-scripture-threads.py && node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts && node --experimental-strip-types scripts/intertent-championship.test.ts && vite build",
     "test:chapter-discoveries": "node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts",
-    "postbuild": "node scripts/copy-hostinger-fallback.cjs",
+    "postbuild": "node scripts/copy-hostinger-fallback.cjs && node scripts/build-christmas-branding.cjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test:bandwidth": "node scripts/bandwidth-savings.test.cjs && node --experimental-strip-types scripts/tent-record-refresh.test.ts",

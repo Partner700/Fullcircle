@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { CHRISTMAS_END, CHRISTMAS_START, christmasBranding } from '../lib/christmasBranding';
 import { cn } from '../lib/utils';
 import { publicAsset } from '../lib/publicAsset';
 import doveArtwork from '../assets/brand-real/dove-clean.png';
@@ -7,19 +9,33 @@ const stableDoveArtwork = publicAsset('icons/fullcircle-dove-clean.png');
 /**
  * Dove — the supplied Full Circle dove artwork, including its cloud.
  */
-export function Dove({ size = 120, className }: {
+export function Dove({ size = 120, className, decorative = false }: {
   size?: number;
   className?: string;
+  decorative?: boolean;
 }) {
-  const month=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Douala',month:'numeric'}).format(new Date());
-  const festive=month==='12';
+  const [festive,setFestive]=useState(()=>christmasBranding());
+  useEffect(()=>{
+    let timer:number|undefined;
+    const refresh=()=>{
+      window.clearTimeout(timer);
+      const now=Date.now();
+      setFestive(christmasBranding(now));
+      const next=now<CHRISTMAS_START?CHRISTMAS_START:CHRISTMAS_END;
+      if(now<next)timer=window.setTimeout(refresh,Math.min(next-now+10,2147483647));
+    };
+    refresh();
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return()=>{window.clearTimeout(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)};
+  },[]);
   const artwork=(
     <img
       src={stableDoveArtwork}
       width={size}
       height={size}
       className={cn('block object-contain', !festive&&className)}
-      alt="Full Circle dove"
+      alt={decorative?"":"Full Circle dove"}
       loading="eager"
       decoding="sync"
       onError={(event) => {

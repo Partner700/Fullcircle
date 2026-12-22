@@ -1,3 +1,4 @@
+import { seasonalIconPath } from '../../lib/christmasBranding';
 import type { ReadingOrigin } from '../../components/ScriptureBookmark';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { hasCompleteTopbarStats, mergeConfirmedTopbarStats } from '../../lib/liveStats';
@@ -139,8 +140,8 @@ async function showDeviceNotification(notification: UserNotification) {
     const isScriptureAlarm = String(notification.notification_type || '').toLowerCase() === 'scripture_alarm';
     const options = {
       body: notification.body || 'You have a new update.',
-      icon: publicAsset('icons/icon-192.png'),
-      badge: publicAsset('icons/icon-96.png'),
+      icon: publicAsset(seasonalIconPath('icons/icon-192.png')),
+      badge: publicAsset(seasonalIconPath('icons/icon-96.png')),
       image: notificationSymbolForType(notification.notification_type),
       tag: isScriptureAlarm ? 'full-circle-scripture-alarm' : `full-circle-${notification.id}`,
       data: { url: scriptureTargetUrl(notification.action_key, notification.metadata) },

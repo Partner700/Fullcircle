@@ -1,3 +1,4 @@
+import { Dove } from './Dove';
 import { useAuth } from '../context/AuthContext';
 import { regionalDateTime } from '../lib/regionalPreferences';
 import { FcxFapshiCheckout } from './FcxFapshiCheckout';
@@ -18,7 +19,6 @@ import {
   uploadFcxGuestAvatar,
 } from '../lib/queries';
 import { cn, formatXaf, FULL_CIRCLE_WHATSAPP_CONTACT, getAppDateTimeMs, getTodayISODate, whatsappUrl } from '../lib/utils';
-import { publicAsset } from '../lib/publicAsset';
 import type { AwardWithRecipient, FcxExperience, Profile } from '../lib/types';
 import { TentHouseSymbol } from './TentHouseSymbol';
 import { UserAvatar } from './UserAvatar';
@@ -158,11 +158,7 @@ export function FcxExperienceSlide({ experience, active, onCheckoutOpenChange }:
     <div className="fcx-slide-content w-full max-w-2xl pr-1">
       <div className="flex items-start justify-between gap-5">
         <div className="flex min-w-0 items-center gap-2.5" aria-label={`${displayTitle}, FCX`}>
-          <img
-            src={publicAsset('icons/fullcircle-dove-clean.png')}
-            alt=""
-            className="h-8 w-8 shrink-0 object-contain drop-shadow-sm"
-          />
+          <Dove size={32} decorative className="shrink-0 drop-shadow-sm" />
           <span className="max-w-[11rem] text-left font-display text-[11px] font-black uppercase leading-snug text-ink">
             {displayTitle} <span className="whitespace-nowrap text-[#ffd400] drop-shadow-sm">(FCX)</span>
           </span>
@@ -250,7 +246,7 @@ export function FcxExperienceSlide({ experience, active, onCheckoutOpenChange }:
               {registration ? (
                 <UserAvatar userId={registration.user_id || registration.id} name={registration.display_name} avatarUrl={registration.avatar_url} className="h-full w-full" awardBadgeSize="xs" />
               ) : (
-                <img src={publicAsset('icons/fullcircle-dove-clean.png')} alt="" className="h-3.5 w-3.5 object-contain opacity-45" />
+                <Dove size={14} decorative className="opacity-45" />
               )}
             </span>
 
