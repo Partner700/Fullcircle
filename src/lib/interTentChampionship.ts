@@ -46,6 +46,24 @@ export function currentInterTentFixture(events: InterTentChampionship[], now = D
     || fixtures[0] || null;
 }
 
+/** Current/next fixture, played matches newest first, then the rest of the schedule.
+ * Closed unplayed fixtures are kept at the end so they cannot displace the next match.
+ */
+export function orderedInterTentFixtures(event: InterTentChampionship, now = Date.now()): InterTentFixture[] {
+  const byTime=(a:InterTentFixture,b:InterTentFixture)=>Date.parse(a.planned_at)-Date.parse(b.planned_at)||a.sequence-b.sequence||a.id.localeCompare(b.id);
+  const playing=event.fixtures.filter(f=>f.room_status==='playing'&&!f.result).sort(byTime);
+  const played=event.fixtures.filter(f=>!['playing','expired','cancelled'].includes(f.room_status||'')&&(f.result!=null||f.room_status==='completed')).sort((a,b)=>byTime(b,a));
+  const playedIds=new Set(played.map(f=>f.id));
+  const playingIds=new Set(playing.map(f=>f.id));
+  const remaining=event.fixtures.filter(f=>!playedIds.has(f.id)&&!playingIds.has(f.id));
+  const upcoming=remaining.filter(f=>event.status!=='completed'&&!['cancelled','expired'].includes(f.room_status||'')).sort(byTime);
+  const upcomingIds=new Set(upcoming.map(f=>f.id));
+  const closed=remaining.filter(f=>!upcomingIds.has(f.id)).sort((a,b)=>byTime(b,a));
+  // An overdue but still joinable fixture is the next match; otherwise use the closest scheduled kickoff.
+  const next=currentInterTentFixture([{...event,fixtures:upcoming}],now)?.fixture;
+  return [...playing,...(next?[next]:[]),...played,...upcoming.filter(f=>f.id!==next?.id),...closed];
+}
+
 export function interTentCountdown(plannedAt: string, now: number) {
   const remaining=Math.max(0,Math.ceil((Date.parse(plannedAt)-now)/1000));
   const days=Math.floor(remaining/86400),hours=Math.floor(remaining%86400/3600),minutes=Math.floor(remaining%3600/60),seconds=remaining%60;

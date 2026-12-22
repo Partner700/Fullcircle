@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { DAVID_GROUPS, davidFixturePlan, interTentMatchLabel, interTentLegLabel, interTentCountdown, currentInterTentFixture, type InterTentChampionship, type InterTentFixture } from '../src/lib/interTentChampionship.ts';
+import { DAVID_GROUPS, davidFixturePlan, interTentMatchLabel, interTentLegLabel, interTentCountdown, currentInterTentFixture, orderedInterTentFixtures, type InterTentChampionship, type InterTentFixture } from '../src/lib/interTentChampionship.ts';
 import { createJourneyGame, journeySameSide, resolveJourneyRoll, resolveJourneyMiss, LEGACY_JOURNEY_CONFIG } from '../supabase/functions/_shared/biblicalJourney.ts';
 
 const plan = davidFixturePlan();
@@ -24,6 +24,14 @@ const event={id:'event',status:'scheduled',fixtures:[fixture(1,'waiting'),fixtur
 assert.equal(currentInterTentFixture([event],Date.parse(plan[0].startsAt)-1000)?.fixture.sequence,1);
 event.fixtures[0].room_status='playing';assert.equal(currentInterTentFixture([event],Date.parse(plan[1].startsAt))?.fixture.sequence,1);
 event.fixtures[0].room_status='completed';event.fixtures[0].result=[];assert.equal(currentInterTentFixture([event],Date.parse(plan[0].startsAt))?.fixture.sequence,2);
+// Fixtures display: upcoming headliner, played newest first, future earliest first, expired last.
+const displayEvent={...event,fixtures:[fixture(7,'waiting'),fixture(2,'completed',[]),fixture(5,'waiting'),fixture(3,'expired',[]),fixture(1,'completed',[]),fixture(6,'waiting'),fixture(4,'completed',[])]};
+const displayNow=Date.parse(plan[4].startsAt)-1000;
+assert.deepEqual(orderedInterTentFixtures(displayEvent,displayNow).map(f=>f.sequence),[5,4,2,1,6,7,3]);
+assert.deepEqual(displayEvent.fixtures.map(f=>f.sequence),[7,2,5,3,1,6,4],'Ordering must not mutate fixture data');
+assert.deepEqual(orderedInterTentFixtures({...displayEvent,fixtures:[...displayEvent.fixtures,fixture(8,'playing')]},displayNow).map(f=>f.sequence),[8,5,4,2,1,6,7,3]);
+assert.deepEqual(orderedInterTentFixtures({...displayEvent,status:'completed'},displayNow).map(f=>f.sequence),[4,2,1,7,6,5,3]);
+assert.deepEqual(orderedInterTentFixtures({...event,fixtures:[]},displayNow),[]);
 assert.equal(new Set(plan.map(f => f.startsAt)).size, 16);
 assert.equal(interTentMatchLabel({ stage: 'group', sides: [
   {tent_id:'l',tent_name:'Laurel',players:[{id:'a',name:'Esther'},{id:'b',name:'Chwi'}]},

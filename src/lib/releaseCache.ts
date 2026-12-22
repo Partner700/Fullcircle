@@ -1,6 +1,6 @@
 const RELEASE_CACHE_KEY = 'full-circle-release-cache-version';
-const RELEASE_CACHE_VERSION = '2026-12-22-target-v320';
-const RETAINED_CACHE_PREFIX = 'full-circle-target-v320';
+const RELEASE_CACHE_VERSION = '2026-12-22-target-v321';
+const RETAINED_CACHE_PREFIX = 'full-circle-target-v321';
 
 export function prepareFreshReleaseCache() {
   if (typeof window === 'undefined') return;

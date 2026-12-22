@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ChevronDown, CalendarClock, Trophy, RotateCw, Swords, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { fetchArenaInvitees } from '../lib/queries';
-import { DAVID_GROUPS, interTentMatchLabel, type InterTentChampionship, type InterTentGroup } from '../lib/interTentChampionship';
+import { DAVID_GROUPS, interTentMatchLabel, orderedInterTentFixtures, type InterTentChampionship, type InterTentGroup } from '../lib/interTentChampionship';
 import type { PanelImageSetting } from '../lib/types';
 import { InterTentMatchCard } from './InterTentMatchCard';
 import { InterTentPlayerRankings } from './InterTentPlayerRankings';
@@ -170,7 +170,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
         <button type="button" className="btn-primary text-xs" disabled={busy||Boolean(editing)||!event.eligibility.length||event.eligibility.some(p=>!p.qualified)} onClick={()=>void activate(event.id)}>Activate and notify players</button>
         <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={()=>editDraft(event)}>Edit draft players and dates</button>
       </div>}
-      {event.fixtures.filter(f => f.room_status === 'playing').map(f => {
+      {orderedInterTentFixtures(event).filter(f => f.room_status === 'playing').map(f => {
         const participant = !witnessOnly && f.sides.some(side => side.players.some(player => player.id === viewerId));
         return <InterTentMatchCard key={f.id} fixture={f} finalist={event.group_qualifiers?.find(q=>q.place===1)} avatars={avatars} arenaImage={arenaImage}
           participant={participant} draft={false} livePlayers={f.room_id ? scores.get(f.room_id) : undefined}
@@ -186,7 +186,7 @@ export function InterTentChampionshipPanel({ instructor, viewerId, arenaImage, w
           <ChevronDown size={18} className="shrink-0 text-gold transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="space-y-3 border-t border-border p-3">
-        {event.fixtures.filter(f => f.room_status !== 'playing').map(f=>{const participant=!witnessOnly&&f.sides.some(s=>s.players.some(p=>p.id===viewerId));return <InterTentMatchCard key={f.id} fixture={f} finalist={event.group_qualifiers?.find(q=>q.place===1)} avatars={avatars} arenaImage={arenaImage} participant={participant} draft={event.status==='draft'} livePlayers={f.room_id?scores.get(f.room_id):undefined} onOpen={()=>void onOpenRoom(f.room_id!,participant,f.room_status as 'waiting'|'playing')} onShare={onShareRoom&&f.room_id?()=>void onShareRoom(f.room_id!):undefined}>
+        {orderedInterTentFixtures(event).filter(f => f.room_status !== 'playing').map(f=>{const participant=!witnessOnly&&f.sides.some(s=>s.players.some(p=>p.id===viewerId));return <InterTentMatchCard key={f.id} fixture={f} finalist={event.group_qualifiers?.find(q=>q.place===1)} avatars={avatars} arenaImage={arenaImage} participant={participant} draft={event.status==='draft'} livePlayers={f.room_id?scores.get(f.room_id):undefined} onOpen={()=>void onOpenRoom(f.room_id!,participant,f.room_status as 'waiting'|'playing')} onShare={onShareRoom&&f.room_id?()=>void onShareRoom(f.room_id!):undefined}>
           
         </InterTentMatchCard>})}
         </div>
