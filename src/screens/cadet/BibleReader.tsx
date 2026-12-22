@@ -43,6 +43,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
   const [likesError,setLikesError]=useState('');
   const [likeRevision,setLikeRevision]=useState(0);
   const [likePending,setLikePending]=useState<string|null>(null);
+  const likePendingRef=useRef(false);
   const myLikes=likes?.userId===profile?.id?likes?.rows||[]:[];
   const likedKeys=new Set(myLikes.map(row=>likeKey(row.book_index,row.chapter,row.verse)));
   const reactedDailyKeys=useReactedScriptureKeys(profile?.id);
@@ -50,11 +51,20 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
   useEffect(()=>{if(!profile?.id){setLikesLoading(false);return}let active=true;setLikesLoading(true);setLikesError('');void fetchBibleLikes(profile.id).then(rows=>{if(active)setLikes({userId:profile.id,rows})}).catch(()=>{if(active)setLikesError('Liked scriptures could not load.')}).finally(()=>{if(active)setLikesLoading(false)});return()=>{active=false}},[profile?.id,likeRevision]);
   useEffect(()=>{const changed=()=>setLikeRevision(value=>value+1);window.addEventListener(BIBLE_LIKES_CHANGED,changed);return()=>window.removeEventListener(BIBLE_LIKES_CHANGED,changed)},[]);
   const changeLike=async(location:BibleReadingLocation,verseText:string,edition:string,liked:boolean)=>{
-    if(!profile?.id||location.verse===undefined||likePending)return;
-    setLikePending(likeKey(location.bookIndex,location.chapter,location.verse));setLikesError('');
-    try{await setBibleVerseLike(profile.id,location,verseText,edition,liked);setLikes(previous=>{const rows=previous?.userId===profile.id?previous.rows:[];const key=likeKey(location.bookIndex,location.chapter,location.verse!);const filtered=rows.filter(row=>likeKey(row.book_index,row.chapter,row.verse)!==key);return {userId:profile.id,rows:liked?[...filtered,{book_index:location.bookIndex,chapter:location.chapter,verse:location.verse!,verse_text:verseText,edition,created_at:new Date().toISOString()}]:filtered}});}
-    catch(e){setLikesError((e as Error).message||'Could not update liked scripture.');}
-    finally{setLikePending(null)}
+    if(!profile?.id||location.verse===undefined||likePendingRef.current)return;
+    const userId=profile.id,key=likeKey(location.bookIndex,location.chapter,location.verse);
+    const previous=myLikes.find(row=>likeKey(row.book_index,row.chapter,row.verse)===key);
+    const next:BibleLike={book_index:location.bookIndex,chapter:location.chapter,verse:location.verse,verse_text:verseText,edition,created_at:new Date().toISOString()};
+    const apply=(row:BibleLike|undefined)=>setLikes(current=>{
+      const rows=current?.userId===userId?current.rows:[];
+      const remaining=rows.filter(item=>likeKey(item.book_index,item.chapter,item.verse)!==key);
+      return {userId,rows:row?[...remaining,row]:remaining};
+    });
+    likePendingRef.current=true;setLikePending(key);setLikesError('');
+    apply(liked?next:undefined);
+    try{await setBibleVerseLike(userId,location,verseText,edition,liked);}
+    catch(e){apply(previous);setLikesError((e as Error).message||'Could not update liked scripture.');}
+    finally{likePendingRef.current=false;setLikePending(null)}
   };
   const [location, setLocation] = useState(() => validBibleReadingLocation(initialLocation) || readBibleReadingLocation(profile?.id));
   const {bookIndex,chapter}=location;
@@ -321,7 +331,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
             : personalHighlight === 'question-answered' ? 'verse-highlight-answered'
               : personalHighlight === 'insight' ? 'verse-highlight-mine' : '';
           return <article key={verse.number} data-bible-verse={verse.number} data-verse-reference={reference} style={{scrollMarginTop:'calc(var(--app-header-height, 64px) + 12px)', ...(threadHighlight?.bookIndex===bookIndex && threadHighlight?.chapter===chapter && threadHighlight?.verse===verse.number ? {backgroundColor:'rgba(59,130,246,0.22)',boxShadow:'inset 0 0 0 2px #3b82f6'} : {})}} className={`space-y-2 rounded-xl border px-2 py-3 transition-colors duration-300 ${verseHighlightClass || 'border-transparent'}`}>
-            <p className={`verse-hold-target text-[15px] leading-8 text-ink ${saved||reacted?'verse-liked-text':''}`} role={profile?.id?'button':undefined} tabIndex={profile?.id?0:undefined} aria-pressed={profile?.id?saved:undefined} aria-label={profile?.id?`${reference}. ${saved?'Saved. Hold to remove highlight.':'Hold to save scripture.'} ${verse.text}`:undefined} {...bindVerseHold(()=>void changeLike({bookIndex,chapter,verse:verse.number},verse.text,edition,!saved),!!profile?.id&&!likesLoading&&!likePending&&!!likes)}><span className="mr-2 font-bold text-brass">{verse.number}.</span>{verse.text}</p>
+            <p className={`verse-hold-target text-[15px] leading-8 text-ink ${saved||reacted?'verse-liked-text':''}`} role={profile?.id?'button':undefined} tabIndex={profile?.id?0:undefined} aria-pressed={profile?.id?saved:undefined} aria-label={profile?.id?`${reference}. ${saved?'Saved. Hold to remove highlight.':'Hold to save scripture.'} ${verse.text}`:undefined} {...bindVerseHold(()=>void changeLike({bookIndex,chapter,verse:verse.number},verse.text,edition,!saved),!!profile?.id&&!likePending)}><span className="mr-2 font-bold text-brass">{verse.number}.</span>{verse.text}</p>
             {hasPremiumAccess && <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === reference)} />}
             <VerseThreads key={reference} reference={reference} links={threadLinks(reference)} onNavigate={next=>navigateConnection(next,verse.number)} />
             {hasPremiumAccess && instructorExtras.facts[reference] && <p className="inline-flex items-center rounded-full border border-sky-500/45 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-brass">Did You Know? · Open the fact below</p>}

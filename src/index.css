@@ -2650,3 +2650,8 @@ select {
 .fc-dove-hat-crown { position:absolute; left:26%; top:3%; width:35%; height:22%; background:#c82432; clip-path:polygon(0 88%,15% 38%,44% 3%,70% 5%,93% 22%,100% 54%,78% 35%,70% 52%,77% 96%); }
 .fc-dove-hat-brim { position:absolute; left:25%; top:20%; width:33%; height:6.5%; border-radius:45% 40% 32% 35%; background:#fff; box-shadow:0 1px 1px #9da7b3; transform:rotate(-8deg); }
 .fc-dove-hat-pom { position:absolute; left:57%; top:10%; width:8.5%; height:8.5%; border-radius:50%; background:#fff; box-shadow:0 1px 1px #9da7b3; }
+
+/* A visible press acknowledgement helps residents know the one-second gesture began. */
+.verse-hold-target { -webkit-tap-highlight-color:transparent; padding:4px 7px; }
+.verse-hold-target[data-verse-holding="true"] { outline:2px solid rgba(255,255,255,.8); outline-offset:1px; }
+:is([data-theme="day"],[data-artwork-theme="day"]) .verse-hold-target[data-verse-holding="true"] { outline-color:#8291a5; }
