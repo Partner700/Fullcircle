@@ -1,7 +1,7 @@
 name: Stability Journey clock
 on:
   push:
-    branches: [stability/journey-clock-20261221]
+    branches: [stability/journey-clock-rebased-20261222]
 permissions:
   contents: read
 jobs:
