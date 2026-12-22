@@ -11,12 +11,14 @@ export function Dove({ size = 120, className }: {
   size?: number;
   className?: string;
 }) {
-  return (
+  const month=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Douala',month:'numeric'}).format(new Date());
+  const festive=month==='12';
+  const artwork=(
     <img
       src={stableDoveArtwork}
       width={size}
       height={size}
-      className={cn('block object-contain', className)}
+      className={cn('block object-contain', !festive&&className)}
       alt="Full Circle dove"
       loading="eager"
       decoding="sync"
@@ -27,6 +29,8 @@ export function Dove({ size = 120, className }: {
       }}
     />
   );
+  if(!festive)return artwork;
+  return <span className={cn('fc-festive-dove',className)} style={{width:size,height:size}}>{artwork}<span className="fc-dove-hat" aria-hidden="true"><span className="fc-dove-hat-crown"/><span className="fc-dove-hat-brim"/><span className="fc-dove-hat-pom"/></span></span>;
 }
 
 /**

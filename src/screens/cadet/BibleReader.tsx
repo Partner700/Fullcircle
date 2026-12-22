@@ -1,3 +1,5 @@
+import { useVerseLongPress } from '../../lib/useVerseLongPress';
+import { useReactedScriptureKeys } from '../../lib/useReactedScriptureKeys';
 import { LikedScriptures } from '../../components/LikedScriptures';
 import { BIBLE_LIKES_CHANGED,fetchBibleLikes,likeKey,likeLocation,setBibleVerseLike,type BibleLike } from '../../lib/bibleLikes';
 import { ScriptureBookmark, type ReadingOrigin } from '../../components/ScriptureBookmark';
@@ -43,6 +45,8 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
   const [likePending,setLikePending]=useState<string|null>(null);
   const myLikes=likes?.userId===profile?.id?likes?.rows||[]:[];
   const likedKeys=new Set(myLikes.map(row=>likeKey(row.book_index,row.chapter,row.verse)));
+  const reactedDailyKeys=useReactedScriptureKeys(profile?.id);
+  const bindVerseHold=useVerseLongPress();
   useEffect(()=>{if(!profile?.id){setLikesLoading(false);return}let active=true;setLikesLoading(true);setLikesError('');void fetchBibleLikes(profile.id).then(rows=>{if(active)setLikes({userId:profile.id,rows})}).catch(()=>{if(active)setLikesError('Liked scriptures could not load.')}).finally(()=>{if(active)setLikesLoading(false)});return()=>{active=false}},[profile?.id,likeRevision]);
   useEffect(()=>{const changed=()=>setLikeRevision(value=>value+1);window.addEventListener(BIBLE_LIKES_CHANGED,changed);return()=>window.removeEventListener(BIBLE_LIKES_CHANGED,changed)},[]);
   const changeLike=async(location:BibleReadingLocation,verseText:string,edition:string,liked:boolean)=>{
@@ -247,7 +251,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
       data-artwork-theme={artwork?.url ? 'night' : undefined}>
       <PanelImageBackdrop image={artwork} opacityOverride={58} veilClassName="welcome-slide-veil" modeFilter={false} />
       <div className="relative z-10 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="flex items-center gap-2 font-display text-2xl font-bold text-peri"><BookOpen size={24} /> Bible</h1>{profile?.id&&<button className="btn-secondary text-xs" onClick={()=>{setLikedView(true);window.scrollTo({top:0,behavior:'instant'})}}><Heart size={15}/> Liked scriptures {myLikes.length>0?`(${myLikes.length})`:''}</button>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="flex items-center gap-2 font-display text-2xl font-bold text-peri"><BookOpen size={24} /> Bible</h1>{profile?.id&&<button className="btn-secondary text-xs" onClick={()=>{setLikedView(true);window.scrollTo({top:0,behavior:'instant'})}}>Liked scriptures</button>}</div>
         <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-3">
           <div className="min-w-0">
             <p className="mb-1 text-xs font-semibold text-stone">Book</p>
@@ -299,7 +303,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
       onTouchStart={startSwipe} onTouchEnd={finishSwipe}
       onTouchCancel={() => { swipeStart.current = null; }}>
       <div className="relative z-10">
-        {!embeddedVerse&&<h2 className="mb-3 font-display text-xl font-bold text-peri">{book.name} {chapter}</h2>}
+        {!embeddedVerse&&<><h2 className="mb-1 font-display text-xl font-bold text-peri">{book.name} {chapter}</h2><p className="mb-3 text-xs text-stone">Hold a verse for one second to save or remove its highlight.</p></>}
         {likesError&&<p role="alert" className="mb-2 text-xs text-coral">{likesError} <button className="underline" onClick={()=>setLikeRevision(v=>v+1)}>Retry</button></p>}
         {!embeddedVerse&&<ReadingContext key={`${book.name} ${chapter}`} reference={`${book.name} ${chapter}`} edition={edition} onNavigate={navigateConnection} />}
         {!text && !textError && <p role="status">Loading chapter…</p>}
@@ -309,12 +313,15 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
           return text.verses.filter(verse=>!embeddedVerse||verse.number===initialLocation?.verse).map(verse => {
           const reference = `${book.name} ${chapter}:${verse.number}`;
           const rows = insights.filter(item => item.verse_reference === reference && (hasPremiumAccess || (item.user_id === profile?.id && !item.is_question)));
+          const key=likeKey(bookIndex,chapter,verse.number);
+          const saved=likedKeys.has(key);
+          const reacted=reactedDailyKeys.has(key)||rows.some(item=>Object.values(item.reactions||{}).some(reaction=>Boolean((reaction as {reacted?:boolean})?.reacted)));
           const personalHighlight = verseMark(reference);
           const verseHighlightClass = personalHighlight === 'question-pending' ? 'verse-highlight-tagged'
             : personalHighlight === 'question-answered' ? 'verse-highlight-answered'
               : personalHighlight === 'insight' ? 'verse-highlight-mine' : '';
           return <article key={verse.number} data-bible-verse={verse.number} data-verse-reference={reference} style={{scrollMarginTop:'calc(var(--app-header-height, 64px) + 12px)', ...(threadHighlight?.bookIndex===bookIndex && threadHighlight?.chapter===chapter && threadHighlight?.verse===verse.number ? {backgroundColor:'rgba(59,130,246,0.22)',boxShadow:'inset 0 0 0 2px #3b82f6'} : {})}} className={`space-y-2 rounded-xl border px-2 py-3 transition-colors duration-300 ${verseHighlightClass || 'border-transparent'}`}>
-            <div className="flex items-start gap-2"><p className="min-w-0 flex-1 text-[15px] leading-8 text-ink"><span className="mr-2 font-bold text-brass">{verse.number}.</span>{verse.text}</p>{profile?.id&&<button type="button" className={`btn-ghost shrink-0 ${likedKeys.has(likeKey(bookIndex,chapter,verse.number))?'text-coral':'text-stone'}`} aria-label={`${likedKeys.has(likeKey(bookIndex,chapter,verse.number))?'Unlike':'Like'} ${reference}`} aria-pressed={likedKeys.has(likeKey(bookIndex,chapter,verse.number))} disabled={likesLoading||!!likePending||!likes} onClick={()=>void changeLike({bookIndex,chapter,verse:verse.number},verse.text,edition,!likedKeys.has(likeKey(bookIndex,chapter,verse.number)))}><Heart size={17} fill={likedKeys.has(likeKey(bookIndex,chapter,verse.number))?'currentColor':'none'}/></button>}</div>
+            <p className={`verse-hold-target text-[15px] leading-8 text-ink ${saved||reacted?'verse-liked-text':''}`} role={profile?.id?'button':undefined} tabIndex={profile?.id?0:undefined} aria-pressed={profile?.id?saved:undefined} aria-label={profile?.id?`${reference}. ${saved?'Saved. Hold to remove highlight.':'Hold to save scripture.'} ${verse.text}`:undefined} {...bindVerseHold(()=>void changeLike({bookIndex,chapter,verse:verse.number},verse.text,edition,!saved),!!profile?.id&&!likesLoading&&!likePending&&!!likes)}><span className="mr-2 font-bold text-brass">{verse.number}.</span>{verse.text}</p>
             {hasPremiumAccess && <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === reference)} />}
             <VerseThreads key={reference} reference={reference} links={threadLinks(reference)} onNavigate={next=>navigateConnection(next,verse.number)} />
             {hasPremiumAccess && instructorExtras.facts[reference] && <p className="inline-flex items-center rounded-full border border-sky-500/45 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-brass">Did You Know? · Open the fact below</p>}

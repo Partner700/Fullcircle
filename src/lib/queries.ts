@@ -2766,6 +2766,7 @@ export async function reactToDailyVerse(narrativeDate: string, reactorUserId: st
     p_reaction_type: reactionType,
   });
   if (error) throw error;
+  window.dispatchEvent(new Event('full-circle-daily-scripture-reactions-changed'));
 }
 
 export async function fetchDailyVerseComments(narrativeDate: string) {

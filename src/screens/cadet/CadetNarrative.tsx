@@ -1,3 +1,5 @@
+import { useReactedScriptureKeys } from '../../lib/useReactedScriptureKeys';
+import { BIBLE_LIKES_CHANGED,fetchBibleLikes,likeKey,setBibleVerseLike,type BibleLike } from '../../lib/bibleLikes';
 import { ScriptureBookmark, type ReadingOrigin } from '../../components/ScriptureBookmark';
 import { canonicalBibleVerseReference, parseBibleReadingReference, type BibleReadingLocation } from '../../lib/bibleBooks';
 import { useScriptureVerseMarks, SCRIPTURE_QUESTION_RESOLVED_EVENT } from '../../lib/useScriptureVerseMarks';
@@ -324,6 +326,10 @@ export function CadetNarrative({
   const { profile } = useAuth();
   const [scriptureQuestion, setScriptureQuestion] = useState<ScriptureQuestionTarget | null>(null);
   const profileId = profile?.id;
+  const reactedDailyKeys=useReactedScriptureKeys(profileId);
+  const [readingLikes,setReadingLikes]=useState<{userId:string;rows:BibleLike[]}|null>(null);
+  useEffect(()=>{if(!profileId)return;let active=true;const refresh=()=>void fetchBibleLikes(profileId).then(rows=>{if(active)setReadingLikes({userId:profileId,rows})}).catch(()=>{});refresh();window.addEventListener(BIBLE_LIKES_CHANGED,refresh);return()=>{active=false;window.removeEventListener(BIBLE_LIKES_CHANGED,refresh)}},[profileId]);
+  const readingLikedKeys=new Set((readingLikes?.userId===profileId?readingLikes?.rows||[]:[]).map(row=>likeKey(row.book_index,row.chapter,row.verse)));
   const { hasAccess, requireSubscription, hasPremiumAccess, requirePremiumAccess } = useSubscriptionAccess();
   const [narrative, setNarrative] = useState<DailyNarrative | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1017,6 +1023,15 @@ export function CadetNarrative({
 
     try {
       await toggleVerseInsightReaction(insightId, reactionType);
+      if(nextReacted&&insight){
+        const reference=canonicalBibleVerseReference(insight.verse_reference);
+        const location=parseBibleReadingReference(reference);
+        const verse=readerVerses.find(v=>canonicalBibleVerseReference(v.reference)===reference);
+        if(location?.verse!==undefined&&verse){
+          // The insight reaction is already committed; saving the verse must not roll it back.
+          await setBibleVerseLike(profile.id,location,editionContent?.translations.get(verse.reference)||verse.text,edition,true).catch(error=>console.warn('Could not save reacted scripture',error));
+        }
+      }
       if (narrative?.id) await reloadVerseInsights();
     } catch (error: any) {
       setVerseInsights((current) => current.map((item: any) => item.id === insightId ? {
@@ -1254,6 +1269,9 @@ export function CadetNarrative({
                 const sharedByMe = userInsights.some((item: any) => item.user_id === profile?.id);
                 const verseReferenceKey = readingVerseChallengeKey(sourceNarrativeId, verse.reference);
                 const hiddenVerseMarker = hiddenVerseMarkers.find((marker) => marker.reference_key === verseReferenceKey);
+                const likedLocation=parseBibleReadingReference(bibleReference);
+                const likedVerseKey=likedLocation?.verse!==undefined?likeKey(likedLocation.bookIndex,likedLocation.chapter,likedLocation.verse):'';
+                const hasWhiteHighlight=readingLikedKeys.has(likedVerseKey)||reactedDailyKeys.has(likedVerseKey)||userInsights.some(item=>Object.values(item.reactions||{}).some(reaction=>Boolean((reaction as {reacted?:boolean})?.reacted)));
                 const personalHighlight = verseMark(verse.reference);
                 const expanded = isSundayRest || openVerse === index;
                 const sundayInsightKey = `${sourceNarrativeId}:${verse.reference}`;
@@ -1280,7 +1298,7 @@ export function CadetNarrative({
                       className={cn('w-full px-1 py-1 text-left transition-colors', !isSundayRest && hasInsight ? 'hover:bg-peri-soft cursor-pointer' : 'cursor-default')}
                       aria-expanded={hasInsight ? expanded : undefined}
                     >
-                      <p className="text-[15px] leading-8 text-ink"><span className="mr-1.5 font-bold text-brass">{verseNumber}.</span><span data-no-translate lang={editionContent?.translations.has(verse.reference) ? selectedEdition?.language : undefined}>{editionContent?.translations.get(verse.reference) || verse.text}</span></p>
+                      <p className={cn("text-[15px] leading-8 text-ink",hasWhiteHighlight&&"verse-liked-text")}><span className="mr-1.5 font-bold text-brass">{verseNumber}.</span><span data-no-translate lang={editionContent?.translations.has(verse.reference) ? selectedEdition?.language : undefined}>{editionContent?.translations.get(verse.reference) || verse.text}</span></p>
                       <span className="mt-2 block text-[10px] font-bold uppercase tracking-widest text-brass">
                         {verse.reference}{hiddenVerseMarker ? ' · Tagged for you' : ''}{hasInsight ? ' · Instructor annotation available' : ''}{hasPremiumAccess && instructorExtras.facts[bibleReference || verse.reference] ? ' · Did You Know? fact' : ''}{userInsights.length ? ` · ${userInsights.length} reader insight${userInsights.length === 1 ? '' : 's'}` : ''}
                       </span>

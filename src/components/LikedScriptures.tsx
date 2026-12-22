@@ -1,5 +1,5 @@
 import { useEffect,useState,type ReactNode } from 'react';
-import { BookOpen, Heart, ChevronDown } from 'lucide-react';
+import { BookOpen, BookMarked, ChevronDown } from 'lucide-react';
 import { BIBLE_BOOKS,type BibleReadingLocation } from '../lib/bibleBooks';
 import { dailyScriptureLocation,fetchReactedDailyScriptures,likeKey,likeLocation,type BibleLike,type ReactedDailyScripture } from '../lib/bibleLikes';
 import { fetchDailyVerseReactions,reactToDailyVerse,fetchDailyVerseComments,commentOnDailyVerse,editDailyVerseComment } from '../lib/queries';
@@ -35,14 +35,14 @@ export function LikedScriptures({userId,likes,loading,error,onRetry,onNavigate,o
     finally{setPending(null)}
   };
   return <section className="space-y-3" aria-label="Liked scriptures">
-    <div className="card p-4"><h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink"><Heart size={19} className="text-coral" fill="currentColor"/> Liked scriptures</h2><p className="mt-1 text-xs text-stone">{entries.length} saved verses and reacted daily scriptures</p></div>
+    <div className="card p-4"><h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink"><BookMarked size={19} className="text-brass"/> Liked scriptures</h2><p className="mt-1 text-xs text-stone">{entries.length} saved verses and reacted daily scriptures</p></div>
     {(loading||dailyLoading)&&<p role="status" className="text-sm text-stone">Loading your scriptures…</p>}
     {(error||dailyError)&&<p role="alert" className="text-sm text-coral">{error||dailyError} <button className="underline" onClick={()=>{onRetry();setRevision(v=>v+1)}}>Retry</button></p>}
     {actionError&&<p role="alert" className="text-sm text-coral">{actionError}</p>}
-    {!loading&&!dailyLoading&&!entries.length&&!error&&!dailyError&&<div className="card p-5 text-center"><Heart size={28} className="mx-auto mb-2 text-stone"/><p className="font-semibold text-ink">No liked scriptures yet</p><p className="text-xs text-stone">Tap the heart next to a Bible verse, or react to the Verse of the Day.</p></div>}
+    {!loading&&!dailyLoading&&!entries.length&&!error&&!dailyError&&<div className="card p-5 text-center"><BookMarked size={28} className="mx-auto mb-2 text-stone"/><p className="font-semibold text-ink">No liked scriptures yet</p><p className="text-xs text-stone">Hold a Bible verse for one second, or react to the Verse of the Day.</p></div>}
     {groups.length>0&&<div className="card p-3"><label className="mb-1 block text-xs font-semibold text-stone" htmlFor="liked-bible-book">Book</label><select id="liked-bible-book" className="input-field w-full" value={activeBook} onChange={e=>{setSelectedBook(Number(e.target.value));setLimit(20);setExpanded(null)}}>{groups.map(index=><option key={index} value={index}>{BIBLE_BOOKS[index]?.name||'Other readings'} ({entries.filter(e=>e.bookIndex===index).length})</option>)}</select></div>}
     {visible.map(entry=><article className="card space-y-2 p-4" key={entry.key}>
-      <div className="flex items-center justify-between gap-2"><span className="font-display font-bold text-brass">{entry.reference}</span>{entry.kind==='saved'?<button className="btn-ghost text-coral" aria-label={`Unlike ${entry.reference}`} onClick={()=>void onUnlike(entry.like).catch(e=>setActionError(e.message))}><Heart size={18} fill="currentColor"/></button>:<span className="text-[10px] text-stone">{entry.date}</span>}</div>
+      <div className="flex items-center justify-between gap-2"><span className="font-display font-bold text-brass">{entry.reference}</span>{entry.kind==='saved'?<button className="btn-ghost text-xs text-stone" aria-label={`Unlike ${entry.reference}`} onClick={()=>void onUnlike(entry.like).catch(e=>setActionError(e.message))}>Remove highlight</button>:<span className="text-[10px] text-stone">{entry.date}</span>}</div>
       <p className="text-[15px] leading-7 text-ink whitespace-pre-line">{entry.text.replace(/\\n/g,'\n')}</p>
       {entry.kind==='daily'&&<QuoteReactions state={reactions[entry.date]} disabled={pending!==null||!reactions[entry.date]} onReact={type=>react(entry.date,type)} quoteUserId={userId} quoteRecordDate={entry.date} currentUserId={userId} fetchComments={loadComments} loadCommentPreview={false} onComment={async body=>{await commentOnDailyVerse(entry.date,userId,body)}} onEditComment={editDailyVerseComment} commentsTitle="Scripture comments" commentPlaceholder="Comment on this scripture…" />}
       {entry.location&&<div className="flex flex-wrap gap-2"><button className="btn-secondary text-xs" onClick={()=>onNavigate(entry.location!)}><BookOpen size={14}/> Open in Bible</button>{entry.location.verse!==undefined&&<button className="btn-ghost text-xs" aria-expanded={expanded===entry.key} onClick={()=>setExpanded(expanded===entry.key?null:entry.key)}><ChevronDown size={14}/> {expanded===entry.key?'Close verse interactions':'Verse interactions'}</button>}</div>}
