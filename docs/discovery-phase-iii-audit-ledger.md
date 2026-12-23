@@ -2968,3 +2968,13 @@ Live coverage checked: 2401 discoveries, 1189 chapters at minimum, zero deficit,
 |---|---|---|
 | 1 Samuel 26:20 | Revised; readability pass | BDB H7124 and Hebrew concordance https://www.blueletterbible.org/lexicon/h7124/esv/wlc/0-2/ ; species uncertain. |
 | 1 Samuel 30:12 | Revised; readability pass | NET 1 Samuel 30:11–15 https://classic.net.bible.org/passage.php?passage=1Sa+30%3A1-31&theme=false ; practical significance editorial. |
+
+
+### 23 December 2026 — 2 Samuel readability continuation
+
+Live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Two revisions saved and separately read back. Editorial assessment only; independent historical corroboration and production rendering pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 2 Samuel 6:14 | Revised; readability pass | NET primary text https://biblehub.com/net/2_samuel/6.htm ; existing Exodus 28 comparison retained; historical corroboration pending. |
+| 2 Samuel 6:19 | Revised; readability pass | NET translation notes https://www.bible.com/pt/bible/107/2SA.6.NET ; comparison https://www.biblegateway.com/passage/?search=2+Samuel+6&version=NET%3BCSB%3BNKJV%3BKJV ; disputed food identified as uncertain. |
