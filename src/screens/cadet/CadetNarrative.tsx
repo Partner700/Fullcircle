@@ -25,7 +25,8 @@ import { UserAvatar } from '../../components/UserAvatar';
 import { RelativeTime } from '../../components/RelativeTime';
 import { addVerseInsightComment, editVerseInsight, editVerseInsightComment, fetchCampMentionCandidates, fetchNarrative, fetchReadingArchivePage, type ReadingArchiveItem, fetchChallengeSubmission, fetchPanelImageSetting, fetchVerseInsights, recordExternalShare, recordSundayReadingOpen, saveVerseInsight, toggleVerseInsightReaction, uploadChallengeEvidence, upsertChallengeSubmission } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
-import { getDayType, getTodayISODate, getAppClock, cn } from '../../lib/utils';
+import { getDayType, cn } from '../../lib/utils';
+import { getPersonalTodayISODate as getTodayISODate, getPersonalClock as getAppClock } from '../../lib/personalDeadlineClock';
 import { MEDITATION_CUTOFF_HOUR, MEDITATION_CUTOFF_MINUTE } from '../../lib/constants';
 import type { DailyNarrative, ChallengeSubmission, ChallengeProofFormat, PanelImageSetting, Profile } from '../../lib/types';
 import type { CampMentionCandidate, VerseInsightReactionType } from '../../lib/queries';
@@ -421,7 +422,7 @@ export function CadetNarrative({
   const today = getTodayISODate();
   const activeDate = archiveDate || today;
   const isHistoricalReading = activeDate < today;
-  const dayType = getDayType(new Date(`${activeDate}T12:00:00`));
+  const dayType = getDayType(activeDate);
   const isSundayRest = dayType === 'sunday';
   const draftStorageKey = profile ? readingDraftStorageKey(profile.id, activeDate) : null;
   const cancelReadingRestore = useReadingPosition(

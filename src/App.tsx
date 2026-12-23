@@ -1,3 +1,4 @@
+import { usePersonalDeadlineTimezone } from './lib/usePersonalDeadlineTimezone';
 import { TentInvitationGate } from './TentInvitationGate';
 import { interfaceLanguage } from './lib/regionalPreferences';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -102,6 +103,7 @@ export default function App() {
     return () => { active = false; };
   }, [authenticatedUserId, campRetry]);
   const authenticatedProfileId = profile?.id || null;
+  usePersonalDeadlineTimezone(authenticatedProfileId);
   const language = interfaceLanguage(profile?.language_code);
   useFrenchUiTranslation(language);
   const passwordRecovery = useMemo(() => {

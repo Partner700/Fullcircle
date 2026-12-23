@@ -10,7 +10,8 @@ import { revealHiddenChallenge } from '../../lib/hiddenChallenges';
 import { fetchGameAttempts, fetchNarrative, fetchPanelImageSetting } from '../../lib/queries';
 import { safeStorageGet } from '../../lib/safeStorage';
 import type { DailyNarrative, GameAttempt, PanelImageSetting } from '../../lib/types';
-import { cn, formatDenarii, getDayType, getTodayISODate } from '../../lib/utils';
+import { cn, formatDenarii, getDayType } from '../../lib/utils';
+import { getPersonalTodayISODate as getTodayISODate } from '../../lib/personalDeadlineClock';
 import {
   ArrowRight,
   BookOpenCheck,

@@ -16,7 +16,8 @@ import {
 } from '../../lib/queries';
 import { HINT_COST, ANSWER_REVEAL_COST, RELIC_SLUGS } from '../../lib/constants';
 import { getLevelTimer, getLevelGameType, GAME_TYPE_LABELS, resetUsedQuestions } from '../../lib/gameEngines';
-import { getTodayISODate, getDayType, shiftISODate, cn, formatDenarii } from '../../lib/utils';
+import { getDayType, shiftISODate, cn, formatDenarii } from '../../lib/utils';
+import { getPersonalTodayISODate as getTodayISODate } from '../../lib/personalDeadlineClock';
 import { playRoundWarningBeep, playSoundEffect, setScenarioSound } from '../../lib/soundscape';
 import { revealHiddenChallenge } from '../../lib/hiddenChallenges';
 import { DAILY_GAME_LEVELS, DAILY_GAME_CAP, GAME_PASS_THRESHOLD, GAME_QUESTIONS_PER_ROUND } from '../../lib/constants';
@@ -104,7 +105,7 @@ export function CadetGame({ onRewardEarned, onBackToDailyGames, initialDate }: {
   const load = useCallback(async () => {
     if (!profile) return;
     setLoading(true);
-    const weekly = isWeeklyNarrativeDay ? await fetchNarratives(8) : [];
+    const weekly = isWeeklyNarrativeDay ? await fetchNarratives(8, false, today) : [];
     const todayWeekday = new Date(`${today}T12:00:00.000Z`).getUTCDay();
     const weekStartDate = shiftISODate(today, -((todayWeekday + 6) % 7));
     const playable = weekly.filter((item) =>

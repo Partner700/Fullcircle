@@ -6,7 +6,8 @@ import { StatCard, SectionHeader, EmptyState } from '../../components/AppShell';
 import { LaurelWreath, MeanderBorder } from '../../components/AncientMotifs';
 import { supabase } from '../../lib/supabase';
 import { fetchDailyRecords, fetchStrictStreak } from '../../lib/queries';
-import { getRemovalState, getDayType, getTodayISODate, getAppClock, getDateDaysAgoISO, formatShortDate, cn, isWeekdayValid, visibleStreakFreezersForCurrentWeek } from '../../lib/utils';
+import { getRemovalState, getDayType, formatShortDate, cn, isWeekdayValid, visibleStreakFreezersForCurrentWeek } from '../../lib/utils';
+import { getPersonalTodayISODate as getTodayISODate, getPersonalClock as getAppClock, getPersonalDateDaysAgoISO as getDateDaysAgoISO } from '../../lib/personalDeadlineClock';
 import type { DailyRecord, RemovalState, StreakInfo } from '../../lib/types';
 import {
   Flame, Calendar, TrendingUp, AlertTriangle, ShieldCheck, XCircle,
@@ -386,11 +387,11 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
           </div>
         </div>
 
-        {visibleStreakFreezersForCurrentWeek(freezers).length > 0 && (
+        {visibleStreakFreezersForCurrentWeek(freezers,todayISO).length > 0 && (
           <div className="mt-4 pt-4 border-t border-border">
             <p className="text-xs font-medium text-stone mb-2">Your freezers:</p>
             <div className="flex flex-wrap gap-2">
-              {visibleStreakFreezersForCurrentWeek(freezers).map((f) => (
+              {visibleStreakFreezersForCurrentWeek(freezers,todayISO).map((f) => (
                 <span
                   key={f.id}
                   className={`badge text-[10px] ${f.used_at || f.applied_to_date ? 'badge-neutral' : 'badge-brass'}`}
@@ -407,6 +408,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
       {/* ── How streaks work ── */}
       <div className="card p-5">
         <SectionHeader title="How Streaks Work" />
+        {appClock.pending && <p className="text-xs text-stone">Your device timezone change will take effect at the next safe day boundary, so the current streak day is preserved.</p>}
         <div className="space-y-3 text-sm text-stone">
           <div className="flex gap-3">
             <CheckCircle2
@@ -414,7 +416,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
               className="text-moss flex-shrink-0 mt-0.5"
 	            />
 	            <p>
-	              <strong className="text-ink">Daily Streak:</strong> Complete any one: submit meditation or pass at least one Daily Game level before 9 PM, or write at least three insights totaling 100 words that day.
+	              <strong className="text-ink">Daily Streak:</strong> Complete any one: submit meditation or pass at least one Daily Game level before 9 PM, or write at least three insights totaling 100 words before midnight. These deadlines use your device's local time.
 	            </p>
 	          </div>
 	          <div className="flex gap-3">

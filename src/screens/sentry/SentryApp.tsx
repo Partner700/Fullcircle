@@ -1,3 +1,4 @@
+import { getPersonalTodayISODate } from '../../lib/personalDeadlineClock';
 import { ResidentVideoWidget } from '../../components/ResidentVideoWidget';
 import type { ReadingOrigin } from '../../components/ScriptureBookmark';
 import { TentPositionBadges, TentPositionControls } from '../../components/TentPositions';
@@ -178,6 +179,7 @@ export function SentryApp() {
   const narrativeRef = useRef<DailyNarrative | null>(null);
 
   const today = getTodayISODate();
+  const personalToday = getPersonalTodayISODate();
   const dayType = getDayType(new Date());
 
   const loadOwnStats = useCallback(() => {
@@ -309,7 +311,7 @@ export function SentryApp() {
     ]);
     const contentRequest = Promise.allSettled([
       fetchDailyQuoteFeed(100),
-      fetchNarrative(today),
+      fetchNarrative(personalToday),
     ]);
     const secondaryRequest = Promise.allSettled([
       fetchActiveFcxExperience(),
@@ -378,7 +380,7 @@ export function SentryApp() {
       if (sentryAnnouncements.status === 'fulfilled') setAnnouncements(sentryAnnouncements.value);
       if (sentryPanelImages.status === 'fulfilled') setPanelImages(sentryPanelImages.value);
     });
-  }, [loadMemberData, profile, refreshSocialStats, today]);
+  }, [loadMemberData, profile, refreshSocialStats, today, personalToday]);
 
   const load = useCallback(() => {
     if (!profile) { setLoading(false); return Promise.resolve(); }

@@ -1,6 +1,5 @@
 import { ResidentVideoWidget } from '../../components/ResidentVideoWidget';
 import { GamePoints } from '../../components/GamePoints';
-import { regionalDateTime } from '../../lib/regionalPreferences';
 import { useState, useEffect, useCallback, useRef, type ReactNode, type TouchEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { StatCard, SectionHeader, EmptyState } from '../../components/AppShell';
@@ -22,7 +21,8 @@ import { CurrentUserAvatarMarker } from '../../components/CurrentUserAvatarMarke
 import { UserAvatar } from '../../components/UserAvatar';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance';
 import { fetchNarrative, fetchDailyRecords, fetchLedgerEntries, fetchGameAttempts, fetchChallengeSubmission, fetchStrictStreak, fetchDailyQuoteFeed, fetchAnnouncements, fetchPanelImageSettings, fetchDailyQuoteReactions, reactToDailyQuote, fetchDailyQuoteComments, commentOnDailyQuote, editDailyQuoteComment, fetchDailyVerseReactions, reactToDailyVerse, fetchDailyVerseComments, commentOnDailyVerse, editDailyVerseComment, fetchActiveFcxExperience, fetchAwards, fetchLatestWeeklyQuizRankings } from '../../lib/queries';
-import { getAppDateTimeMs, getRemovalState, formatDenarii, formatNumericDate, getDayType, getTodayISODate, cn } from '../../lib/utils';
+import { getRemovalState, formatDenarii, formatNumericDate, getDayType, cn } from '../../lib/utils';
+import { getPersonalTodayISODate as getTodayISODate } from '../../lib/personalDeadlineClock';
 import { publicAsset } from '../../lib/publicAsset';
 import { updateReactionOptimistically } from '../../lib/reactionState';
 import { openProfileCv } from '../../lib/profileCv';
@@ -107,8 +107,8 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
   const lastForegroundRefreshRef = useRef(0);
 
   const today = getTodayISODate();
-  const todayDate = new Date();
-  const dayType = getDayType(todayDate);
+  const todayDate = new Date(today+'T12:00:00');
+  const dayType = getDayType(today);
 
   const load = useCallback(() => {
     if (!profile) return Promise.resolve();
@@ -404,7 +404,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
       <div data-artwork-theme={(panelImages.progress)?.url ? 'night' : undefined} className="card relative overflow-hidden p-4">
         <PanelImageBackdrop image={panelImages.progress} />
         <div className="relative">
-          <SectionHeader title="Today's Progress" subtitle="Earn a streak through meditation, one game level (before 9 PM), or 3 insights totaling 100 words." />
+          <SectionHeader title="Today's Progress" subtitle="Earn a streak through meditation or one game level before 9 PM, or 3 insights totaling 100 words before midnight (local time)." />
           <div className="space-y-2">
             <TodayCheckItem
               icon={Sunrise}
@@ -415,7 +415,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
             />
             <TodayCheckItem
               icon={Moon}
-              label={`Meditation submitted (before ${regionalDateTime(getAppDateTimeMs(today, 21), profile)})`}
+              label="Meditation submitted (before 9 PM local time)"
               done={todayRecord?.meditation_submitted === true}
               n_a={false}
               onClick={() => onNavigate('narrative')}
@@ -430,7 +430,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
             />
             <TodayCheckItem
               icon={Gamepad2}
-              label="Daily Trivia: pass at least one level before 9 PM"
+              label="Daily Trivia: pass at least one level before 9 PM local time"
               done={completedLevels > 0}
               n_a={false}
               note={`${completedLevels} of ${DAILY_GAME_LEVELS} levels cleared`}

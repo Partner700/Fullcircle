@@ -498,12 +498,12 @@ export async function fetchNarrative(date: string) {
   });
 }
 
-export async function fetchNarratives(days = 7, includeFuture = false) {
+export async function fetchNarratives(days = 7, includeFuture = false, asOfDate = getTodayISODate()) {
   let query = supabase
     .from('daily_narratives')
     .select('*');
   if (!includeFuture) {
-    query = query.lte('narrative_date', getTodayISODate());
+    query = query.lte('narrative_date', asOfDate);
   }
   const { data, error } = await query
     .order('narrative_date', { ascending: false })
