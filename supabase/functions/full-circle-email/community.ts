@@ -30,10 +30,11 @@ export async function verifyCommunity(db:SupabaseClient,provider:Provider,sender
  let draftId:number|null=null;
  let step='read-scopes',status=contacts.ok?campaigns.status:contacts.status;
  let providerCode:string|null=null;
+ let providerMessage:string|null=null;
  async function operation(path:string,body:unknown){
   const res=await provider(path,'POST',body);status=res.status;
   const data=await res.json().catch(()=>({}));
-  if(!res.ok){providerCode=typeof data.code==='string'?data.code.slice(0,100):null;throw new Error('Provider operation failed');}
+  if(!res.ok){providerCode=typeof data.code==='string'?data.code.slice(0,100):null;providerMessage=typeof data.message==='string'?data.message.replace(/xkeysib-[\w-]+/g,'[redacted]').slice(0,200):null;throw new Error('Provider operation failed');}
   return data;
  }
  try{
@@ -50,19 +51,34 @@ export async function verifyCommunity(db:SupabaseClient,provider:Provider,sender
    const saved=await db.from('email_campaign_config').upsert({key:'brevo_folder_id',value:String(folderId)});
    if(saved.error)throw new Error('Folder ID persistence failed');
   }
-  step='create-empty-verification-list';
-  const list=await operation('/contacts/lists',{folderId,name:'VERIFICATION ONLY – no contacts'});
+  // This is an owner-only draft, never sent. No member records are involved.
+  step='create-owner-verification-list';
+  const owner='tnsorganization@gmail.com';
+  const lists=await checkedJson(await provider('/contacts/folders/'+folderId+'/lists?limit=50'));
+  const prior=Array.isArray(lists.lists)?lists.lists.find((x:{id:number,name:string})=>validId(x.id)&&x.name.startsWith('FC owner-only verification ')):null;
+  const list=prior||await operation('/contacts/lists',{folderId,name:'FC owner-only verification '+crypto.randomUUID().slice(0,8)});
   if(!validId(list.id))throw new Error('List ID missing');
+  step='add-authorized-test-address';
+  const existingOwner=await provider('/contacts/'+encodeURIComponent(owner));
+  if(existingOwner.status===404)await operation('/contacts',{email:owner,listIds:[list.id],updateEnabled:false});
+  else{
+   const details=await checkedJson(existingOwner);
+   if(details.emailBlacklisted===true||(Array.isArray(details.listUnsubscribed)&&details.listUnsubscribed.length))throw new Error('Owner contact is unsubscribed');
+   if(!Array.isArray(details.listIds)||!details.listIds.includes(list.id)){
+    const added=await provider('/contacts/'+encodeURIComponent(owner),'PUT',{listIds:[list.id]});status=added.status;
+    if(!added.ok)throw new Error('Owner contact list addition failed');
+   }
+  }
   const membership=await checkedJson(await provider('/contacts/lists/'+list.id+'/contacts?limit=50'));
-  if(!Array.isArray(membership.contacts)||membership.contacts.length!==0)throw new Error('Verification list is not empty');
+  if(!Array.isArray(membership.contacts)||membership.contacts.length!==1||normalize(membership.contacts[0].email)!==owner)throw new Error('Verification list contains unexpected recipients');
   const e=renderEmail('event','en');
   step='create-campaign-draft';
-  const draft=await operation('/emailCampaigns',{name:'[VERIFICATION ONLY] Full Circle community email (empty recipients)',sender:{name:'Full Circle',email:sender},subject:'[DRAFT — NOT SENT] '+e.subject,htmlContent:e.htmlContent,recipients:{listIds:[list.id]},tag:'full-circle-verification'});
+  const draft=await operation('/emailCampaigns',{name:'Full Circle owner-only campaign verification',sender:{name:'Full Circle',email:sender},subject:'[DRAFT - NOT SENT] '+e.subject,htmlContent:e.htmlContent,recipients:{listIds:[list.id]}});
   if(validId(draft.id))draftId=draft.id;
  }catch{}
  const passed=draftId!==null;
  await db.from('email_worker_verifications').upsert({run_kind:'community-health',status:passed?'passed':'failed',provider_status:status,provider_message_id:draftId?String(draftId):null,updated_at:new Date().toISOString()});
- return {contacts:contacts.status,campaigns:campaigns.status,draftVerified:passed,providerStatus:status,step,providerCode};
+ return {contacts:contacts.status,campaigns:campaigns.status,draftVerified:passed,providerStatus:status,step,providerCode,providerMessage};
 }
 
 async function setStatus(db:SupabaseClient,ids:string[],status:string,extra:Record<string,unknown>={}){
@@ -131,7 +147,7 @@ export async function runCommunity(db:SupabaseClient,provider:Provider,sender:st
   const expected=new Set(included.map(x=>normalize(x.email)));
   if(actual.size!==expected.size||[...actual].some(x=>!expected.has(x)))throw new Error('Contact list mismatch');
   const e=renderEmail(jobs[0].kind,jobs[0].language,jobs[0].detail);
-  const draft=await checkedJson(await provider('/emailCampaigns','POST',{name:'FC '+jobs[0].kind+' '+jobs[0].language+' '+key,sender:{name:'Full Circle',email:sender},subject:e.subject,htmlContent:e.htmlContent,recipients:{listIds:[listId]},tag:'full-circle-community'}));
+  const draft=await checkedJson(await provider('/emailCampaigns','POST',{name:'FC '+jobs[0].kind+' '+jobs[0].language+' '+key,sender:{name:'Full Circle',email:sender},subject:e.subject,htmlContent:e.htmlContent,recipients:{listIds:[listId]}}));
   if(!validId(draft.id))throw new Error('Campaign creation uncertain');
   campaignId=draft.id;
   const record=await db.from('email_community_outbox').update({provider_campaign_id:campaignId}).in('id',included.map(x=>x.id)).eq('status','claimed');

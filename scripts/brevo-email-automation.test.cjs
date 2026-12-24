@@ -16,6 +16,7 @@ assert(community.includes("interval '7 days'"));
 assert(worker.indexOf("if(!enabled)")<worker.indexOf("claim_email_rewards"));
 assert(worker.indexOf('authenticate_full_circle_email_worker')<worker.indexOf('deliver(TEST_EMAIL'));
 assert(campaigns.includes('actual.size!==expected.size'));
+assert(!campaigns.includes("tag:'full-circle-community'"));
 assert(campaigns.includes('emailBlacklisted===true'));
 assert(campaigns.indexOf('Consent or schedule changed before send')<campaigns.indexOf('/sendNow'));
 assert(!read('src/components/EmailCommunicationSettings.tsx').includes('BREVO_API_KEY'));

@@ -11,3 +11,5 @@ This integration does not change authentication SMTP, financial rules, or streak
 - **Activation:** two scheduler entries for reward checks every 10 minutes and community checks every 20 minutes, only after approved release and provider health check. Keep BREVO_SEND_ENABLED false if paused; community campaign sending requires BREVO_COMMUNITY_SEND_ENABLED=true independently after provider draft verification. No retroactive queue. Monitor email_reward_outbox and email_community_outbox grouped by status only.
 - **Deployment:** migrations and endpoint installed on live Full Circle project ovusyeqbmtvfcrlflrbf. The scheduler request URL is deliberately pinned to the production project; change it and configure separate secrets for other environments. A production release of the preference UI is required before members can opt in.
 Provider docs: https://developers.brevo.com/reference/send-transac-email and https://developers.brevo.com/reference/create-email-campaign.
+
+Campaign API creation omits paid-only campaign tags; the owner-only draft verification never invokes sendNow. Campaigns are named uniquely rather than tagged.
