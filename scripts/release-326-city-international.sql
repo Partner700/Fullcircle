@@ -4396,3 +4396,7 @@ BEGIN
 END;
 $function$
 ;
+
+-- The competitive ranking entry point is not a public-share API. Anonymous callers may not use the administrative fallback.
+REVOKE EXECUTE ON FUNCTION public.get_competitive_board_movements(text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_competitive_board_movements(text) TO authenticated,service_role;
