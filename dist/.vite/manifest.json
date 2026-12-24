@@ -1,159 +1,183 @@
 {
-  "_AncientMotifs-eNEDeStk.js": {
-    "file": "assets/AncientMotifs-eNEDeStk.js",
+  "_AncientMotifs-EQyF3fmF.js": {
+    "file": "assets/AncientMotifs-EQyF3fmF.js",
     "name": "AncientMotifs",
     "imports": [
       "index.html",
       "_app-runtime-BAWKHZq9.js"
     ]
   },
-  "_CadetArena-D0gJXD08.js": {
-    "file": "assets/CadetArena-D0gJXD08.js",
+  "_CadetArena-CZilo-_X.js": {
+    "file": "assets/CadetArena-CZilo-_X.js",
     "name": "CadetArena",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
+      "_ContextRelicShop-A7WDqAad.js",
       "index.html",
-      "_UserAvatar-dWPZyMDw.js",
-      "_clock-3-BzsDn22s.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_user-plus-CDl9TpVm.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_search-Bi1acxjw.js",
-      "_save-DCx05nfW.js",
-      "_lightbulb-Cc03BTzA.js"
+      "_UserAvatar-25M1RdPs.js",
+      "_clock-3-CMX26rfz.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_user-plus-DxDLD6lA.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_search-6S1QGarz.js",
+      "_lightbulb-CbnSnN2n.js"
     ]
   },
-  "_CadetQuiz-C20w_IAX.js": {
-    "file": "assets/CadetQuiz-C20w_IAX.js",
+  "_CadetQuiz-DxH1HHwY.js": {
+    "file": "assets/CadetQuiz-DxH1HHwY.js",
     "name": "CadetQuiz",
     "imports": [
       "_app-runtime-BAWKHZq9.js",
       "index.html",
-      "_birthdays-BC-uI6Re.js",
-      "_gameEngines-DW005k1s.js",
-      "_CadetArena-D0gJXD08.js",
-      "_ScriptureQuestion-BXeN9y8L.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_AncientMotifs-eNEDeStk.js",
-      "_help-circle-Dw_JAFpq.js",
-      "_user-plus-CDl9TpVm.js",
-      "_lightbulb-Cc03BTzA.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_clock-3-BzsDn22s.js",
-      "_RelativeTime-CdlWkCx5.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_save-DCx05nfW.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_TentHouseSymbol-C54e9mkg.js"
+      "_birthdays-nLuS_xnw.js",
+      "_gameEngines-BB1cezE9.js",
+      "_CadetArena-CZilo-_X.js",
+      "_ScriptureQuestion-CfXuMrlp.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_AncientMotifs-EQyF3fmF.js",
+      "_help-circle-BcdLNKPZ.js",
+      "_user-plus-DxDLD6lA.js",
+      "_lightbulb-CbnSnN2n.js",
+      "_ContextRelicShop-A7WDqAad.js",
+      "_clock-3-CMX26rfz.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_RelativeTime-0VzRH6-e.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_TentHouseSymbol-Cvik2aMB.js"
     ]
   },
-  "_CadetStore-pgQB1rOV.js": {
-    "file": "assets/CadetStore-pgQB1rOV.js",
+  "_CadetStore-BKzXU5GF.js": {
+    "file": "assets/CadetStore-BKzXU5GF.js",
     "name": "CadetStore",
     "imports": [
       "index.html",
       "_app-runtime-BAWKHZq9.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_gameEngines-DW005k1s.js",
-      "_CadetArena-D0gJXD08.js",
-      "_flame-BIUZ_l-R.js",
-      "_user-plus-CDl9TpVm.js",
-      "_AncientMotifs-eNEDeStk.js",
-      "_clock-3-BzsDn22s.js",
-      "_appNavigation-C4hT_XZg.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_search-Bi1acxjw.js"
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_ContextRelicShop-A7WDqAad.js",
+      "_gameEngines-BB1cezE9.js",
+      "_CadetArena-CZilo-_X.js",
+      "_flame-BFTFFiiM.js",
+      "_user-plus-DxDLD6lA.js",
+      "_AncientMotifs-EQyF3fmF.js",
+      "_clock-3-CMX26rfz.js",
+      "_appNavigation-CIA5149c.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_search-6S1QGarz.js"
     ]
   },
-  "_CadetStreak-DL8lnbX5.js": {
-    "file": "assets/CadetStreak-DL8lnbX5.js",
+  "_CadetStreak-BFioGwtJ.js": {
+    "file": "assets/CadetStreak-BFioGwtJ.js",
     "name": "CadetStreak",
     "imports": [
       "_app-runtime-BAWKHZq9.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_appNavigation-C4hT_XZg.js",
-      "_flame-BIUZ_l-R.js",
+      "_ContextRelicShop-A7WDqAad.js",
+      "_appNavigation-CIA5149c.js",
+      "_flame-BFTFFiiM.js",
       "index.html",
-      "_CadetStore-pgQB1rOV.js",
-      "_CadetArena-D0gJXD08.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_AncientMotifs-eNEDeStk.js",
-      "_gameEngines-DW005k1s.js",
-      "_CadetQuiz-C20w_IAX.js",
-      "_birthdays-BC-uI6Re.js",
-      "_QuoteReleaseTime-BO9XzCU6.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_quote-io90NqPd.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_clock-3-BzsDn22s.js"
+      "_CadetStore-BKzXU5GF.js",
+      "_CadetArena-CZilo-_X.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_AncientMotifs-EQyF3fmF.js",
+      "_gameEngines-BB1cezE9.js",
+      "_CadetQuiz-DxH1HHwY.js",
+      "_birthdays-nLuS_xnw.js",
+      "_QuoteReleaseTime-PW4El2cN.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_quote-mqUSjoYY.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_clock-3-CMX26rfz.js"
     ],
     "dynamicImports": [
-      "_CadetArena-D0gJXD08.js"
+      "_CadetArena-CZilo-_X.js"
     ]
   },
-  "_ContextRelicShop-Bgo6HmsR.js": {
-    "file": "assets/ContextRelicShop-Bgo6HmsR.js",
+  "_ContextRelicShop-A7WDqAad.js": {
+    "file": "assets/ContextRelicShop-A7WDqAad.js",
     "name": "ContextRelicShop",
     "imports": [
       "index.html",
       "_app-runtime-BAWKHZq9.js",
-      "_clock-3-BzsDn22s.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_lightbulb-Cc03BTzA.js"
+      "_clock-3-CMX26rfz.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_lightbulb-CbnSnN2n.js",
+      "_InternationalBenefits-B2-vHNHP.js"
     ]
   },
-  "_MeditationHistoryPanel-DDCjrm_V.js": {
-    "file": "assets/MeditationHistoryPanel-DDCjrm_V.js",
+  "_InternationalBenefits-B2-vHNHP.js": {
+    "file": "assets/InternationalBenefits-B2-vHNHP.js",
+    "name": "InternationalBenefits",
+    "imports": [
+      "_app-runtime-BAWKHZq9.js",
+      "index.html"
+    ]
+  },
+  "_MeditationHistoryPanel-C-x6KSpY.js": {
+    "file": "assets/MeditationHistoryPanel-C-x6KSpY.js",
     "name": "MeditationHistoryPanel",
     "imports": [
       "index.html",
       "_app-runtime-BAWKHZq9.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_gameEngines-DW005k1s.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_CadetStore-pgQB1rOV.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_search-Bi1acxjw.js"
+      "_ContextRelicShop-A7WDqAad.js",
+      "_gameEngines-BB1cezE9.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_CadetStore-BKzXU5GF.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_search-6S1QGarz.js"
     ]
   },
-  "_QuoteReleaseTime-BO9XzCU6.js": {
-    "file": "assets/QuoteReleaseTime-BO9XzCU6.js",
+  "_QuoteReleaseTime-PW4El2cN.js": {
+    "file": "assets/QuoteReleaseTime-PW4El2cN.js",
     "name": "QuoteReleaseTime",
     "imports": [
       "_app-runtime-BAWKHZq9.js",
       "index.html"
     ]
   },
-  "_RelativeTime-CdlWkCx5.js": {
-    "file": "assets/RelativeTime-CdlWkCx5.js",
+  "_RelativeTime-0VzRH6-e.js": {
+    "file": "assets/RelativeTime-0VzRH6-e.js",
     "name": "RelativeTime",
     "imports": [
       "_app-runtime-BAWKHZq9.js",
       "index.html"
     ]
   },
-  "_ScriptureQuestion-BXeN9y8L.js": {
-    "file": "assets/ScriptureQuestion-BXeN9y8L.js",
+  "_ScriptureQuestion-CfXuMrlp.js": {
+    "file": "assets/ScriptureQuestion-CfXuMrlp.js",
     "name": "ScriptureQuestion",
     "imports": [
       "_app-runtime-BAWKHZq9.js",
       "index.html",
-      "_help-circle-Dw_JAFpq.js"
+      "_help-circle-BcdLNKPZ.js"
     ]
   },
-  "_TentHouseSymbol-C54e9mkg.js": {
-    "file": "assets/TentHouseSymbol-C54e9mkg.js",
+  "_SubscriptionAccessContext-DGeaJ1B8.js": {
+    "file": "assets/SubscriptionAccessContext-DGeaJ1B8.js",
+    "name": "SubscriptionAccessContext",
+    "imports": [
+      "index.html",
+      "_app-runtime-BAWKHZq9.js",
+      "_InternationalBenefits-B2-vHNHP.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_UserAvatar-25M1RdPs.js"
+    ],
+    "dynamicImports": [
+      "src/components/PlayerNumberPicker.tsx"
+    ]
+  },
+  "_TentHouseSymbol-Cvik2aMB.js": {
+    "file": "assets/TentHouseSymbol-Cvik2aMB.js",
     "name": "TentHouseSymbol",
     "imports": [
       "_app-runtime-BAWKHZq9.js",
@@ -166,24 +190,21 @@
       "assets/laureats-symbol-D0OtGeTM.svg"
     ]
   },
-  "_TentMessenger-BpOpGvm3.js": {
-    "file": "assets/TentMessenger-BpOpGvm3.js",
+  "_TentMessenger-BZUgjR3N.js": {
+    "file": "assets/TentMessenger-BZUgjR3N.js",
     "name": "TentMessenger",
     "imports": [
       "index.html",
       "_app-runtime-BAWKHZq9.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_RelativeTime-CdlWkCx5.js",
-      "_save-DCx05nfW.js"
-    ],
-    "dynamicImports": [
-      "src/components/PlayerNumberPicker.tsx"
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_RelativeTime-0VzRH6-e.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_audioCalls-BtXEcm6a.js"
     ]
   },
-  "_UserAvatar-dWPZyMDw.js": {
-    "file": "assets/UserAvatar-dWPZyMDw.js",
+  "_UserAvatar-25M1RdPs.js": {
+    "file": "assets/UserAvatar-25M1RdPs.js",
     "name": "UserAvatar",
     "imports": [
       "index.html",
@@ -197,32 +218,32 @@
     "file": "assets/app-runtime-BAWKHZq9.js",
     "name": "app-runtime"
   },
-  "_appNavigation-C4hT_XZg.js": {
-    "file": "assets/appNavigation-C4hT_XZg.js",
+  "_appNavigation-CIA5149c.js": {
+    "file": "assets/appNavigation-CIA5149c.js",
     "name": "appNavigation",
     "imports": [
       "index.html",
       "_app-runtime-BAWKHZq9.js",
-      "_ContextRelicShop-Bgo6HmsR.js"
+      "_ContextRelicShop-A7WDqAad.js"
     ]
   },
-  "_audioCalls-BB5Gc_jz.js": {
-    "file": "assets/audioCalls-BB5Gc_jz.js",
+  "_audioCalls-BtXEcm6a.js": {
+    "file": "assets/audioCalls-BtXEcm6a.js",
     "name": "audioCalls",
     "imports": [
       "index.html",
       "_app-runtime-BAWKHZq9.js"
     ]
   },
-  "_birthdays-BC-uI6Re.js": {
-    "file": "assets/birthdays-BC-uI6Re.js",
+  "_birthdays-nLuS_xnw.js": {
+    "file": "assets/birthdays-nLuS_xnw.js",
     "name": "birthdays",
     "imports": [
       "index.html"
     ]
   },
-  "_clock-3-BzsDn22s.js": {
-    "file": "assets/clock-3-BzsDn22s.js",
+  "_clock-3-CMX26rfz.js": {
+    "file": "assets/clock-3-CMX26rfz.js",
     "name": "clock-3",
     "imports": [
       "index.html"
@@ -232,99 +253,93 @@
     "file": "assets/denariiAnimation-5uQR2H4u.js",
     "name": "denariiAnimation"
   },
-  "_doveQuestions-QsOx79ZQ.js": {
-    "file": "assets/doveQuestions-QsOx79ZQ.js",
+  "_doveQuestions-CzqSKoIH.js": {
+    "file": "assets/doveQuestions-CzqSKoIH.js",
     "name": "doveQuestions",
     "imports": [
       "index.html"
     ]
   },
-  "_flame-BIUZ_l-R.js": {
-    "file": "assets/flame-BIUZ_l-R.js",
+  "_flame-BFTFFiiM.js": {
+    "file": "assets/flame-BFTFFiiM.js",
     "name": "flame",
     "imports": [
       "index.html"
     ]
   },
-  "_gameEngines-DW005k1s.js": {
-    "file": "assets/gameEngines-DW005k1s.js",
+  "_gameEngines-BB1cezE9.js": {
+    "file": "assets/gameEngines-BB1cezE9.js",
     "name": "gameEngines",
     "imports": [
       "index.html",
       "_app-runtime-BAWKHZq9.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_RelativeTime-CdlWkCx5.js",
-      "_CadetArena-D0gJXD08.js",
-      "_flame-BIUZ_l-R.js",
-      "_lightbulb-Cc03BTzA.js"
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_RelativeTime-0VzRH6-e.js",
+      "_CadetArena-CZilo-_X.js",
+      "_flame-BFTFFiiM.js",
+      "_lightbulb-CbnSnN2n.js"
     ]
   },
-  "_hash-BfYvJhd9.js": {
-    "file": "assets/hash-BfYvJhd9.js",
+  "_hash-BUC3IXeB.js": {
+    "file": "assets/hash-BUC3IXeB.js",
     "name": "hash",
     "imports": [
       "index.html"
     ]
   },
-  "_help-circle-Dw_JAFpq.js": {
-    "file": "assets/help-circle-Dw_JAFpq.js",
+  "_help-circle-BcdLNKPZ.js": {
+    "file": "assets/help-circle-BcdLNKPZ.js",
     "name": "help-circle",
     "imports": [
       "index.html"
     ]
   },
-  "_hiddenChallenges-GaVj8BsU.js": {
-    "file": "assets/hiddenChallenges-GaVj8BsU.js",
+  "_hiddenChallenges-DiS3WpNK.js": {
+    "file": "assets/hiddenChallenges-DiS3WpNK.js",
     "name": "hiddenChallenges",
     "imports": [
       "index.html"
     ]
   },
-  "_home-W9UeN4Hx.js": {
-    "file": "assets/home-W9UeN4Hx.js",
+  "_home-C4o5SfH3.js": {
+    "file": "assets/home-C4o5SfH3.js",
     "name": "home",
     "imports": [
       "index.html"
     ]
   },
-  "_lightbulb-Cc03BTzA.js": {
-    "file": "assets/lightbulb-Cc03BTzA.js",
+  "_lightbulb-CbnSnN2n.js": {
+    "file": "assets/lightbulb-CbnSnN2n.js",
     "name": "lightbulb",
     "imports": [
       "index.html"
     ]
   },
-  "_quote-io90NqPd.js": {
-    "file": "assets/quote-io90NqPd.js",
+  "_quote-mqUSjoYY.js": {
+    "file": "assets/quote-mqUSjoYY.js",
     "name": "quote",
     "imports": [
       "index.html"
     ]
   },
-  "_save-DCx05nfW.js": {
-    "file": "assets/save-DCx05nfW.js",
-    "name": "save",
-    "imports": [
-      "index.html"
-    ]
-  },
-  "_search-Bi1acxjw.js": {
-    "file": "assets/search-Bi1acxjw.js",
+  "_search-6S1QGarz.js": {
+    "file": "assets/search-6S1QGarz.js",
     "name": "search",
     "imports": [
       "index.html"
     ]
   },
-  "_user-plus-CDl9TpVm.js": {
-    "file": "assets/user-plus-CDl9TpVm.js",
+  "_user-plus-DxDLD6lA.js": {
+    "file": "assets/user-plus-DxDLD6lA.js",
     "name": "user-plus",
     "imports": [
       "index.html"
     ]
   },
   "index.html": {
-    "file": "assets/index-vbYZvw-j.js",
+    "file": "assets/index-CVtOr-eI.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -381,251 +396,259 @@
     "src": "src/assets/fonts/nunito-latin-wght-normal.woff2"
   },
   "src/components/AuthenticatedOverlays.tsx": {
-    "file": "assets/AuthenticatedOverlays-Do610i2n.js",
+    "file": "assets/AuthenticatedOverlays-DdLX4t3N.js",
     "name": "AuthenticatedOverlays",
     "src": "src/components/AuthenticatedOverlays.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
-      "_ScriptureQuestion-BXeN9y8L.js",
+      "_ScriptureQuestion-CfXuMrlp.js",
       "index.html",
-      "_audioCalls-BB5Gc_jz.js",
-      "_appNavigation-C4hT_XZg.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_appNavigation-CIA5149c.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_ContextRelicShop-A7WDqAad.js",
       "_denariiAnimation-5uQR2H4u.js",
-      "_doveQuestions-QsOx79ZQ.js",
-      "_help-circle-Dw_JAFpq.js",
-      "_flame-BIUZ_l-R.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_lightbulb-Cc03BTzA.js",
-      "_clock-3-BzsDn22s.js"
+      "_doveQuestions-CzqSKoIH.js",
+      "_help-circle-BcdLNKPZ.js",
+      "_flame-BFTFFiiM.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_lightbulb-CbnSnN2n.js",
+      "_clock-3-CMX26rfz.js",
+      "_InternationalBenefits-B2-vHNHP.js"
     ]
   },
   "src/components/PlayerNumberPicker.tsx": {
-    "file": "assets/PlayerNumberPicker-D1WaoLbY.js",
+    "file": "assets/PlayerNumberPicker-B5kjraHx.js",
     "name": "PlayerNumberPicker",
     "src": "src/components/PlayerNumberPicker.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
       "index.html",
-      "_UserAvatar-dWPZyMDw.js",
-      "_hash-BfYvJhd9.js",
-      "_clock-3-BzsDn22s.js",
-      "_search-Bi1acxjw.js",
-      "_audioCalls-BB5Gc_jz.js"
+      "_UserAvatar-25M1RdPs.js",
+      "_hash-BUC3IXeB.js",
+      "_clock-3-CMX26rfz.js",
+      "_search-6S1QGarz.js",
+      "_audioCalls-BtXEcm6a.js"
     ]
   },
   "src/components/ProfileCvModal.tsx": {
-    "file": "assets/ProfileCvModal-BWwIMiFI.js",
+    "file": "assets/ProfileCvModal-Budd5nSx.js",
     "name": "ProfileCvModal",
     "src": "src/components/ProfileCvModal.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
       "index.html",
-      "_UserAvatar-dWPZyMDw.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_hash-BfYvJhd9.js",
-      "_save-DCx05nfW.js",
-      "_flame-BIUZ_l-R.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_RelativeTime-CdlWkCx5.js"
+      "_UserAvatar-25M1RdPs.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_hash-BUC3IXeB.js",
+      "_flame-BFTFFiiM.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_InternationalBenefits-B2-vHNHP.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_RelativeTime-0VzRH6-e.js"
     ]
   },
   "src/screens/MemberShareDestination.tsx": {
-    "file": "assets/MemberShareDestination-DPTe3IZL.js",
+    "file": "assets/MemberShareDestination-B1NZAZ9u.js",
     "name": "MemberShareDestination",
     "src": "src/screens/MemberShareDestination.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
-      "_CadetArena-D0gJXD08.js",
-      "_CadetQuiz-C20w_IAX.js",
+      "_CadetArena-CZilo-_X.js",
+      "_CadetQuiz-DxH1HHwY.js",
       "index.html",
-      "_UserAvatar-dWPZyMDw.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_birthdays-BC-uI6Re.js",
-      "_home-W9UeN4Hx.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_clock-3-BzsDn22s.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_lightbulb-Cc03BTzA.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_user-plus-CDl9TpVm.js",
-      "_search-Bi1acxjw.js",
-      "_save-DCx05nfW.js",
-      "_gameEngines-DW005k1s.js",
-      "_RelativeTime-CdlWkCx5.js",
-      "_flame-BIUZ_l-R.js",
-      "_ScriptureQuestion-BXeN9y8L.js",
-      "_help-circle-Dw_JAFpq.js",
-      "_AncientMotifs-eNEDeStk.js",
-      "_hiddenChallenges-GaVj8BsU.js"
+      "_UserAvatar-25M1RdPs.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_birthdays-nLuS_xnw.js",
+      "_home-C4o5SfH3.js",
+      "_ContextRelicShop-A7WDqAad.js",
+      "_clock-3-CMX26rfz.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_lightbulb-CbnSnN2n.js",
+      "_InternationalBenefits-B2-vHNHP.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_user-plus-DxDLD6lA.js",
+      "_search-6S1QGarz.js",
+      "_gameEngines-BB1cezE9.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_RelativeTime-0VzRH6-e.js",
+      "_flame-BFTFFiiM.js",
+      "_ScriptureQuestion-CfXuMrlp.js",
+      "_help-circle-BcdLNKPZ.js",
+      "_AncientMotifs-EQyF3fmF.js"
     ]
   },
   "src/screens/PublicArenaScreen.tsx": {
-    "file": "assets/PublicArenaScreen-2bT8lECM.js",
+    "file": "assets/PublicArenaScreen-CeyDIIH4.js",
     "name": "PublicArenaScreen",
     "src": "src/screens/PublicArenaScreen.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
-      "_CadetArena-D0gJXD08.js",
+      "_CadetArena-CZilo-_X.js",
       "index.html",
-      "_UserAvatar-dWPZyMDw.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_user-plus-CDl9TpVm.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_clock-3-BzsDn22s.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_search-Bi1acxjw.js",
-      "_save-DCx05nfW.js",
-      "_lightbulb-Cc03BTzA.js"
+      "_UserAvatar-25M1RdPs.js",
+      "_ContextRelicShop-A7WDqAad.js",
+      "_user-plus-DxDLD6lA.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_clock-3-CMX26rfz.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_InternationalBenefits-B2-vHNHP.js",
+      "_search-6S1QGarz.js",
+      "_lightbulb-CbnSnN2n.js"
     ]
   },
   "src/screens/PublicShareScreen.tsx": {
-    "file": "assets/PublicShareScreen-tCDkpEeH.js",
+    "file": "assets/PublicShareScreen-BEn_9Xe8.js",
     "name": "PublicShareScreen",
     "src": "src/screens/PublicShareScreen.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
-      "_AncientMotifs-eNEDeStk.js",
+      "_AncientMotifs-EQyF3fmF.js",
       "index.html",
-      "_UserAvatar-dWPZyMDw.js",
-      "_QuoteReleaseTime-BO9XzCU6.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_RelativeTime-CdlWkCx5.js",
-      "_birthdays-BC-uI6Re.js",
-      "_user-plus-CDl9TpVm.js",
-      "_lightbulb-Cc03BTzA.js",
-      "_quote-io90NqPd.js",
-      "_flame-BIUZ_l-R.js"
+      "_UserAvatar-25M1RdPs.js",
+      "_QuoteReleaseTime-PW4El2cN.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_RelativeTime-0VzRH6-e.js",
+      "_birthdays-nLuS_xnw.js",
+      "_user-plus-DxDLD6lA.js",
+      "_lightbulb-CbnSnN2n.js",
+      "_quote-mqUSjoYY.js",
+      "_flame-BFTFFiiM.js"
     ]
   },
   "src/screens/admin/CampWorkspace.tsx": {
-    "file": "assets/CampWorkspace-CSQlR-nz.js",
+    "file": "assets/CampWorkspace-CCKpZU15.js",
     "name": "CampWorkspace",
     "src": "src/screens/admin/CampWorkspace.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
+      "_InternationalBenefits-B2-vHNHP.js",
       "index.html"
     ]
   },
   "src/screens/cadet/CadetApp.tsx": {
-    "file": "assets/CadetApp-DCFbniMU.js",
+    "file": "assets/CadetApp-Dqts4jTy.js",
     "name": "CadetApp",
     "src": "src/screens/cadet/CadetApp.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
       "index.html",
-      "_TentMessenger-BpOpGvm3.js",
-      "_CadetArena-D0gJXD08.js",
-      "_CadetStreak-DL8lnbX5.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_CadetStore-pgQB1rOV.js",
-      "_CadetQuiz-C20w_IAX.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_user-plus-CDl9TpVm.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_flame-BIUZ_l-R.js",
-      "_save-DCx05nfW.js",
-      "_gameEngines-DW005k1s.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_CadetArena-CZilo-_X.js",
+      "_CadetStreak-BFioGwtJ.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_CadetStore-BKzXU5GF.js",
+      "_CadetQuiz-DxH1HHwY.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_user-plus-DxDLD6lA.js",
+      "_ContextRelicShop-A7WDqAad.js",
+      "_flame-BFTFFiiM.js",
+      "_gameEngines-BB1cezE9.js",
       "_denariiAnimation-5uQR2H4u.js",
-      "_appNavigation-C4hT_XZg.js",
-      "_home-W9UeN4Hx.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_RelativeTime-CdlWkCx5.js",
-      "_clock-3-BzsDn22s.js",
-      "_search-Bi1acxjw.js",
-      "_lightbulb-Cc03BTzA.js",
-      "_AncientMotifs-eNEDeStk.js",
-      "_birthdays-BC-uI6Re.js",
-      "_QuoteReleaseTime-BO9XzCU6.js",
-      "_quote-io90NqPd.js",
-      "_ScriptureQuestion-BXeN9y8L.js",
-      "_help-circle-Dw_JAFpq.js"
+      "_appNavigation-CIA5149c.js",
+      "_home-C4o5SfH3.js",
+      "_InternationalBenefits-B2-vHNHP.js",
+      "_clock-3-CMX26rfz.js",
+      "_search-6S1QGarz.js",
+      "_lightbulb-CbnSnN2n.js",
+      "_AncientMotifs-EQyF3fmF.js",
+      "_birthdays-nLuS_xnw.js",
+      "_QuoteReleaseTime-PW4El2cN.js",
+      "_quote-mqUSjoYY.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_ScriptureQuestion-CfXuMrlp.js",
+      "_help-circle-BcdLNKPZ.js",
+      "_RelativeTime-0VzRH6-e.js"
     ]
   },
   "src/screens/instructor/InstructorApp.tsx": {
-    "file": "assets/InstructorApp-C5KLjJFZ.js",
+    "file": "assets/InstructorApp-BOk10KOi.js",
     "name": "InstructorApp",
     "src": "src/screens/instructor/InstructorApp.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
-      "_CadetStore-pgQB1rOV.js",
+      "_CadetStore-BKzXU5GF.js",
       "index.html",
-      "_CadetArena-D0gJXD08.js",
-      "_MeditationHistoryPanel-DDCjrm_V.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_gameEngines-DW005k1s.js",
-      "_QuoteReleaseTime-BO9XzCU6.js",
-      "_save-DCx05nfW.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_doveQuestions-QsOx79ZQ.js",
-      "_help-circle-Dw_JAFpq.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_search-Bi1acxjw.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_appNavigation-C4hT_XZg.js",
-      "_user-plus-CDl9TpVm.js",
-      "_flame-BIUZ_l-R.js",
-      "_home-W9UeN4Hx.js",
-      "_AncientMotifs-eNEDeStk.js",
-      "_clock-3-BzsDn22s.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_lightbulb-Cc03BTzA.js",
-      "_RelativeTime-CdlWkCx5.js"
+      "_CadetArena-CZilo-_X.js",
+      "_MeditationHistoryPanel-C-x6KSpY.js",
+      "_ContextRelicShop-A7WDqAad.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_gameEngines-BB1cezE9.js",
+      "_QuoteReleaseTime-PW4El2cN.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_doveQuestions-CzqSKoIH.js",
+      "_help-circle-BcdLNKPZ.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_search-6S1QGarz.js",
+      "_appNavigation-CIA5149c.js",
+      "_user-plus-DxDLD6lA.js",
+      "_flame-BFTFFiiM.js",
+      "_TentMessenger-BZUgjR3N.js",
+      "_home-C4o5SfH3.js",
+      "_AncientMotifs-EQyF3fmF.js",
+      "_clock-3-CMX26rfz.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_lightbulb-CbnSnN2n.js",
+      "_InternationalBenefits-B2-vHNHP.js",
+      "_RelativeTime-0VzRH6-e.js"
     ]
   },
   "src/screens/sentry/SentryApp.tsx": {
-    "file": "assets/SentryApp-Dwz1zxG9.js",
+    "file": "assets/SentryApp-1DrOSls_.js",
     "name": "SentryApp",
     "src": "src/screens/sentry/SentryApp.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_app-runtime-BAWKHZq9.js",
       "index.html",
-      "_CadetStreak-DL8lnbX5.js",
-      "_TentMessenger-BpOpGvm3.js",
-      "_CadetArena-D0gJXD08.js",
-      "_UserAvatar-dWPZyMDw.js",
-      "_TentHouseSymbol-C54e9mkg.js",
-      "_CadetStore-pgQB1rOV.js",
-      "_save-DCx05nfW.js",
-      "_AncientMotifs-eNEDeStk.js",
-      "_MeditationHistoryPanel-DDCjrm_V.js",
+      "_CadetStreak-BFioGwtJ.js",
+      "_SubscriptionAccessContext-DGeaJ1B8.js",
+      "_CadetArena-CZilo-_X.js",
+      "_UserAvatar-25M1RdPs.js",
+      "_TentHouseSymbol-Cvik2aMB.js",
+      "_CadetStore-BKzXU5GF.js",
+      "_AncientMotifs-EQyF3fmF.js",
+      "_MeditationHistoryPanel-C-x6KSpY.js",
+      "_TentMessenger-BZUgjR3N.js",
       "_denariiAnimation-5uQR2H4u.js",
-      "_gameEngines-DW005k1s.js",
-      "_appNavigation-C4hT_XZg.js",
-      "_CadetQuiz-C20w_IAX.js",
-      "_audioCalls-BB5Gc_jz.js",
-      "_ContextRelicShop-Bgo6HmsR.js",
-      "_user-plus-CDl9TpVm.js",
-      "_flame-BIUZ_l-R.js",
-      "_birthdays-BC-uI6Re.js",
-      "_QuoteReleaseTime-BO9XzCU6.js",
-      "_quote-io90NqPd.js",
-      "_hiddenChallenges-GaVj8BsU.js",
-      "_clock-3-BzsDn22s.js",
-      "_RelativeTime-CdlWkCx5.js",
-      "_search-Bi1acxjw.js",
-      "_lightbulb-Cc03BTzA.js",
-      "_ScriptureQuestion-BXeN9y8L.js",
-      "_help-circle-Dw_JAFpq.js"
+      "_gameEngines-BB1cezE9.js",
+      "_appNavigation-CIA5149c.js",
+      "_CadetQuiz-DxH1HHwY.js",
+      "_audioCalls-BtXEcm6a.js",
+      "_ContextRelicShop-A7WDqAad.js",
+      "_user-plus-DxDLD6lA.js",
+      "_flame-BFTFFiiM.js",
+      "_birthdays-nLuS_xnw.js",
+      "_QuoteReleaseTime-PW4El2cN.js",
+      "_quote-mqUSjoYY.js",
+      "_hiddenChallenges-DiS3WpNK.js",
+      "_clock-3-CMX26rfz.js",
+      "_InternationalBenefits-B2-vHNHP.js",
+      "_search-6S1QGarz.js",
+      "_lightbulb-CbnSnN2n.js",
+      "_RelativeTime-0VzRH6-e.js",
+      "_ScriptureQuestion-CfXuMrlp.js",
+      "_help-circle-BcdLNKPZ.js"
     ]
   },
   "style.css": {
-    "file": "assets/style-DitfXwDk.css",
+    "file": "assets/style-D6GWcMQ0.css",
     "src": "style.css"
   }
 }
