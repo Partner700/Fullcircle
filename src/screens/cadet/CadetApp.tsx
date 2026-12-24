@@ -1101,7 +1101,7 @@ export function CadetApp() {
   }, [showNotifications]);
 
   return (
-    <SubscriptionAccessProvider isExpired={isExpired} hasPremiumAccess={subscriptionHasPremiumAccess(subStatus, subscriptionClock)} onSubscriptionRequired={() => setTab('subscribe')}>
+    <SubscriptionAccessProvider isExpired={isExpired} hasPremiumAccess={subscriptionHasPremiumAccess(subStatus, subscriptionClock)} onSubscriptionRequired={() => setTab('subscribe')} onSubscriptionActivated={async status=>{setSubStatus(status);await refreshCadetState();}}>
     <>
     <AppShell
       navItems={NAV_ITEMS}

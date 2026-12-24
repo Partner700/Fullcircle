@@ -1,4 +1,5 @@
 import { useBillingTier } from '../lib/billingTier';
+import { SUBSCRIPTION_REQUIRED_EVENT } from '../lib/commentInteractions';
 import { MobileMoneyFailureMessage } from './MobileMoneyFailureMessage';
 import { SavedMobileMoneyNumber, rememberMobileMoneyNumber } from './SavedMobileMoneyNumber';
 import { MobileMoneyApprovalHelp } from './MobileMoneyApprovalHelp';
@@ -56,6 +57,7 @@ function errorMessage(reason: unknown, fallback: string) {
 }
 
 export function SubscriptionGate({ onSubscribe }: { onSubscribe: () => void }) {
+  useEffect(()=>{const timer=window.setTimeout(()=>window.dispatchEvent(new CustomEvent(SUBSCRIPTION_REQUIRED_EVENT,{detail:{feature:'This feature requires a subscription'}})),0);return()=>window.clearTimeout(timer);},[]);
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center animate-fade-in">
       <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-coral-soft">
@@ -65,7 +67,7 @@ export function SubscriptionGate({ onSubscribe }: { onSubscribe: () => void }) {
       <p className="mb-6 max-w-md text-sm text-stone">
         Reading and community duties remain available. Subscribe to open games, the Arena, quizzes, boards, awards, and the Market.
       </p>
-      <button onClick={onSubscribe} className="btn-primary">
+      <button onClick={()=>{if(window.dispatchEvent(new CustomEvent(SUBSCRIPTION_REQUIRED_EVENT,{cancelable:true,detail:{feature:'This feature requires a subscription'}})))onSubscribe();}} className="btn-primary">
         <CreditCard size={16} /> Open Subscription
       </button>
     </div>

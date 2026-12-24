@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createEgressDiagnostics } from './egressDiagnostics';
 import { connectionError, readableFetch } from './connectionErrors';
 import { isSlowArenaRead, networkAttemptTimeout } from './networkRequestTimeout';
+import { SUBSCRIPTION_REQUIRED_EVENT, isSubscriptionRequired } from './commentInteractions';
 
 const diagnostics = import.meta.env.DEV ? createEgressDiagnostics() : null;
 if (diagnostics && typeof window !== 'undefined') {
@@ -71,6 +72,20 @@ async function networkFetch(input: RequestInfo | URL, init?: RequestInit): Promi
       if (canRetry && attempt === 0 && RETRYABLE_RESPONSE_STATUSES.has(response.status)) {
         await pause(350);
         continue;
+      }
+      // Only failed write attempts can surface an entitlement checkout. Background reads stay silent.
+      if (!response.ok && method !== 'GET' && method !== 'HEAD' && typeof window !== 'undefined') {
+        const rawUrl = typeof Request!=='undefined' && input instanceof Request ? input.url : String(input);
+        try {
+          const url=new URL(rawUrl);
+          const rpc=url.pathname.match(/\/rpc\/([^/]+)$/)?.[1];
+          const mutation=!rpc || /^(?:add|edit|save|set|toggle|comment|create|join|submit|purchase|use|ask|reply|post|start|react|send|record|claim|buy|register)_/.test(rpc);
+          if (url.origin===supabaseUrl && mutation) {
+            const payload=await response.clone().json();
+            const message=String(payload?.message||payload?.error||'');
+            if (isSubscriptionRequired(message)) window.dispatchEvent(new CustomEvent(SUBSCRIPTION_REQUIRED_EVENT,{detail:{feature:message.replace(/^SUBSCRIPTION_REQUIRED:\s*/i,'')}}));
+          }
+        } catch { /* Leave the original response and its error untouched. */ }
       }
       return response;
     } catch (error) {

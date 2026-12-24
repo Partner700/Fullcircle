@@ -16,6 +16,8 @@ import { ChapterDiscoveryPanel } from '../../components/ChapterDiscoveryPanel';
 import { ChapterSummary, ReadingContext, VerseThreads, useScriptureThreads } from '../../components/ScriptureConnections';
 import { passageDiscoveryFacts } from '../../lib/chapterDiscoveryFacts';
 import { useSubscriptionAccess } from '../../context/SubscriptionAccessContext';
+import { CommentMentionPicker } from '../../components/CommentMentionPicker';
+import { selectedMentionIds, type SelectedMention } from '../../lib/commentInteractions';
 import { ScrollEdge, SealBullet } from '../../components/AncientMotifs';
 import { PanelImageBackdrop } from '../../components/PanelImageBackdrop';
 import { AppSelect } from '../../components/AppSelect';
@@ -23,7 +25,7 @@ import { MessageAvatar } from '../../components/TentMessenger';
 import { AvatarDove } from '../../components/Dove';
 import { UserAvatar } from '../../components/UserAvatar';
 import { RelativeTime } from '../../components/RelativeTime';
-import { addVerseInsightComment, editVerseInsight, editVerseInsightComment, fetchCampMentionCandidates, fetchNarrative, fetchReadingArchivePage, type ReadingArchiveItem, fetchChallengeSubmission, fetchPanelImageSetting, fetchVerseInsights, recordExternalShare, recordSundayReadingOpen, saveVerseInsight, toggleVerseInsightReaction, uploadChallengeEvidence, upsertChallengeSubmission } from '../../lib/queries';
+import { addVerseInsightComment, editVerseInsight, editVerseInsightComment, deleteVerseInsightComment, fetchCampMentionCandidates, fetchNarrative, fetchReadingArchivePage, type ReadingArchiveItem, fetchChallengeSubmission, fetchPanelImageSetting, fetchVerseInsights, recordExternalShare, recordSundayReadingOpen, saveVerseInsight, toggleVerseInsightReaction, uploadChallengeEvidence, upsertChallengeSubmission } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 import { getDayType, cn } from '../../lib/utils';
 import { getPersonalTodayISODate as getTodayISODate, getPersonalClock as getAppClock } from '../../lib/personalDeadlineClock';
@@ -400,6 +402,7 @@ export function CadetNarrative({
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentBody, setEditingCommentBody] = useState('');
   const [reactionPendingKey, setReactionPendingKey] = useState<string | null>(null);
+  const [commentMentions,setCommentMentions] = useState<Record<string,SelectedMention[]>>({});
   const [campMentionCandidates, setCampMentionCandidates] = useState<CampMentionCandidate[]>([]);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -978,13 +981,13 @@ export function CadetNarrative({
         insightId: insight.id,
         userId: profile.id,
         body,
-        mentionedUserId: target?.userId || insight.user_id,
-        mentionedUserIds: mentionedUserIds(body, campMentionCandidates),
+        mentionedUserIds: selectedMentionIds(body,commentMentions[insight.id]||[]),
         parentCommentId: target?.parentCommentId || null,
       });
       await reloadVerseInsights();
       window.dispatchEvent(new Event(SCRIPTURE_QUESTION_RESOLVED_EVENT));
       setReplyDrafts((current) => ({ ...current, [insight.id]: '' }));
+      setCommentMentions(current=>({...current,[insight.id]:[]}));
       setReplyTargets((current) => ({ ...current, [insight.id]: null }));
       setOpenInsightReplies(insight.id);
     } catch (error: any) {
@@ -1003,6 +1006,10 @@ export function CadetNarrative({
     } catch (error: any) { alert(error.message || 'Could not edit your insight.'); }
   };
 
+  const deleteInsightComment = async (id:string) => {
+    if(!window.confirm('Delete your comment? Other replies will remain.'))return;
+    try{await deleteVerseInsightComment(id);await reloadVerseInsights();}catch(error:any){alert(error.message||'Could not delete your comment.');}
+  };
   const submitInsightCommentEdit = async () => {
     if (!requirePremiumAccess()) return;
     if (!editingCommentId || !editingCommentBody.trim() || !narrative?.id) return;
@@ -1322,7 +1329,7 @@ export function CadetNarrative({
                         {verse.reference}{hiddenVerseMarker ? ' · Tagged for you' : ''}{hasInsight ? ' · Instructor annotation available' : ''}{hasPremiumAccess && instructorExtras.facts[bibleReference || verse.reference] ? ' · Did You Know? fact' : ''}{userInsights.length ? ` · ${userInsights.length} reader insight${userInsights.length === 1 ? '' : 's'}` : ''}
                       </span>
                     </button>
-                    {hasPremiumAccess && <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === (bibleReference || verse.reference))} />}
+                    {hasPremiumAccess ? <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === (bibleReference || verse.reference))} /> : discoveries.some(fact=>fact.reference===(bibleReference||verse.reference)) && <button type="button" className="btn-ghost text-xs" onClick={()=>requirePremiumAccess('Unlock Scripture discoveries')}>Unlock Scripture discoveries</button>}
                     {bibleReference && <VerseThreads key={bibleReference} reference={bibleReference} links={threadLinks(bibleReference)} onNavigate={onOpenBible ? next=>followReadingThread(next,verse.reference) : undefined} />}
                     {hasInsight && expanded && (
                       <div className="mt-3 border-l-2 border-brass/50 bg-brass-soft px-4 py-3 animate-slide-up">
@@ -1344,8 +1351,8 @@ export function CadetNarrative({
                     <div className="mt-3 rounded-xl border border-border bg-surface/70 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <p className="mr-auto text-[10px] font-bold uppercase tracking-widest text-stone">Reader insights</p>
-                        <button type="button" className="btn-ghost px-2 py-1 text-[10px]" disabled={!hasPremiumAccess} title="Ask a question (paid plan)" aria-label={`Ask a question about ${verse.reference}`}
-                          onClick={() => { if (sourceNarrativeId && requirePremiumAccess()) setScriptureQuestion({ reference: verse.reference, narrativeId: sourceNarrativeId }); }}>
+                        <button type="button" className="btn-ghost px-2 py-1 text-[10px]" title="Ask a question (paid plan)" aria-label={`Ask a question about ${verse.reference}`}
+                          onClick={() => { if (sourceNarrativeId && requirePremiumAccess('Ask a scripture question')) setScriptureQuestion({ reference: verse.reference, narrativeId: sourceNarrativeId }); }}>
                           <HelpCircle size={15} />
                         </button>
                         <button type="button" className="btn-ghost px-2 py-1 text-[10px]" onClick={() => {
@@ -1449,7 +1456,7 @@ export function CadetNarrative({
                                     );
                                   })}
                                   <button type="button" className="btn-ghost px-2 py-1 text-[10px]" aria-label="Ask a question" title="Ask a question"
-                                    onClick={() => { if (sourceNarrativeId && requirePremiumAccess()) setScriptureQuestion({ reference: verse.reference, narrativeId: sourceNarrativeId }); }}>
+                                    onClick={() => { if (sourceNarrativeId && requirePremiumAccess('Ask a scripture question')) setScriptureQuestion({ reference: verse.reference, narrativeId: sourceNarrativeId }); }}>
                                     <HelpCircle size={15} />
                                   </button>
                                 </div>
@@ -1484,7 +1491,7 @@ export function CadetNarrative({
                                   if (!requirePremiumAccess()) return;
                                   setOpenInsightReplies(repliesOpen ? null : item.id);
                                   setReplyTargets((current) => ({ ...current, [item.id]: { userId: item.user_id, displayName: authorName } }));
-                                  setReplyDrafts((current) => ({ ...current, [item.id]: current[item.id] || `@${authorName} ` }));
+                                  setReplyDrafts((current) => ({ ...current, [item.id]: current[item.id] || '' }));
                                 }}>
                                   <MessageCircle size={13} /> {comments.length ? `${comments.length} ${comments.length === 1 ? 'reply' : 'replies'}` : 'Reply'}
                                 </button>
@@ -1507,12 +1514,13 @@ export function CadetNarrative({
                                               </div>
                                             ) : <p className="mt-0.5 whitespace-pre-wrap text-xs leading-relaxed text-stone">{comment.body}</p>}
                                             {comment.user_id === profile?.id && editingCommentId !== comment.id && <button type="button" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" onClick={() => { if (!requirePremiumAccess()) return; setEditingCommentId(comment.id); setEditingCommentBody(comment.body); }}><Pencil size={10} /> Edit</button>}
-                                            <button type="button" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" onClick={() => {
-                                              if (!requirePremiumAccess()) return;
+                                            {comment.user_id===profile?.id && <button type="button" className="ml-2 mt-1 text-[10px] font-semibold text-coral" onClick={()=>void deleteInsightComment(comment.id)}>Delete</button>}
+                                            <button type="button" className="ml-2 mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" onClick={() => {
+                                              if (!requirePremiumAccess('Reply to a scripture insight')) return;
                                               const displayName = comment.profile?.display_name || 'Reader';
                                               setOpenInsightReplies(item.id);
                                               setReplyTargets((current) => ({ ...current, [item.id]: { userId: comment.user_id, displayName, parentCommentId: comment.id } }));
-                                              setReplyDrafts((current) => ({ ...current, [item.id]: `@${displayName} ` }));
+                                              setReplyDrafts((current) => ({ ...current, [item.id]: '' }));setCommentMentions(current=>({...current,[item.id]:[]}));
                                             }}><Reply size={11} /> Reply</button>
                                           </div>
                                         </div>
@@ -1523,8 +1531,9 @@ export function CadetNarrative({
                                         {replyTargets[item.id] && <p className="text-[10px] font-semibold text-peri">Replying to @{replyTargets[item.id]?.displayName}</p>}
                                         <div className="flex items-end gap-2">
                                           <div className="min-w-0 flex-1">
-                                            <MentionTextarea className="input-field min-h-[4rem] w-full text-xs" value={replyDrafts[item.id] || ''} onChange={(value) => setReplyDrafts((current) => ({ ...current, [item.id]: value }))} candidates={campMentionCandidates} placeholder={`Respond to @${authorName}...`} />
+                                            <textarea className="input-field min-h-[4rem] w-full text-xs" value={replyDrafts[item.id] || ''} onChange={event=>setReplyDrafts(current=>({...current,[item.id]:event.target.value}))} placeholder={`Respond to ${authorName}...`} maxLength={1200}/>
                                           </div>
+                                          <CommentMentionPicker onSelect={candidate=>{setCommentMentions(current=>({...current,[item.id]:[...(current[item.id]||[]),candidate]}));setReplyDrafts(current=>({...current,[item.id]:`${current[item.id]||''} @${candidate.display_name} `}));}}/>
                                           <button type="button" className="icon-btn mb-1" aria-label="Post reply" disabled={savingReply === item.id || !(replyDrafts[item.id] || '').trim()} onClick={() => void submitInsightReply(item)}><Send size={15} /></button>
                                         </div>
                                       </>
@@ -1534,6 +1543,7 @@ export function CadetNarrative({
                               </div>
                             );
                           })}
+                          {!hasPremiumAccess && <button type="button" className="btn-secondary text-xs" onClick={()=>requirePremiumAccess('Read and participate in camp scripture discussions')}>Unlock camp discussions</button>}
                           <MentionTextarea
                             className="input-field min-h-[5.5rem] w-full text-sm"
                             value={myInsightDrafts[verse.reference] || ''}

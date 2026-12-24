@@ -2,7 +2,7 @@ import { useEffect,useState,type ReactNode } from 'react';
 import { BookOpen, BookMarked, ChevronDown } from 'lucide-react';
 import { BIBLE_BOOKS,type BibleReadingLocation } from '../lib/bibleBooks';
 import { dailyScriptureLocation,fetchReactedDailyScriptures,likeKey,likeLocation,type BibleLike,type ReactedDailyScripture } from '../lib/bibleLikes';
-import { fetchDailyVerseReactions,reactToDailyVerse,fetchDailyVerseComments,commentOnDailyVerse,editDailyVerseComment } from '../lib/queries';
+import { fetchDailyVerseReactions,reactToDailyVerse,fetchDailyVerseComments,commentOnDailyVerse,editDailyVerseComment,deleteDailyVerseComment } from '../lib/queries';
 import { QuoteReactions,type QuoteReactionState } from './QuoteReactions';
 
 type Entry={kind:'saved';key:string;bookIndex:number;location:BibleReadingLocation;reference:string;text:string;like:BibleLike}|{kind:'daily';key:string;bookIndex:number;location:BibleReadingLocation|null;reference:string;text:string;date:string};
@@ -44,7 +44,7 @@ export function LikedScriptures({userId,likes,loading,error,onRetry,onNavigate,o
     {visible.map(entry=><article className="card space-y-2 p-4" key={entry.key}>
       <div className="flex items-center justify-between gap-2"><span className="font-display font-bold text-brass">{entry.reference}</span>{entry.kind==='saved'?<button className="btn-ghost text-xs text-stone" aria-label={`Unlike ${entry.reference}`} onClick={()=>void onUnlike(entry.like).catch(e=>setActionError(e.message))}>Remove highlight</button>:<span className="text-[10px] text-stone">{entry.date}</span>}</div>
       <p className="text-[15px] leading-7 text-ink whitespace-pre-line">{entry.text.replace(/\\n/g,'\n')}</p>
-      {entry.kind==='daily'&&<QuoteReactions state={reactions[entry.date]} disabled={pending!==null||!reactions[entry.date]} onReact={type=>react(entry.date,type)} quoteUserId={userId} quoteRecordDate={entry.date} currentUserId={userId} fetchComments={loadComments} loadCommentPreview={false} onComment={async body=>{await commentOnDailyVerse(entry.date,userId,body)}} onEditComment={editDailyVerseComment} commentsTitle="Scripture comments" commentPlaceholder="Comment on this scripture…" />}
+      {entry.kind==='daily'&&<QuoteReactions state={reactions[entry.date]} disabled={pending!==null||!reactions[entry.date]} onReact={type=>react(entry.date,type)} quoteUserId={userId} quoteRecordDate={entry.date} currentUserId={userId} fetchComments={loadComments} loadCommentPreview={false} onComment={(body,mentions)=>commentOnDailyVerse(entry.date,userId,body,null,mentions)} onReply={(body,parent,mentions)=>commentOnDailyVerse(entry.date,userId,body,parent,mentions)} onEditComment={editDailyVerseComment} onDeleteComment={deleteDailyVerseComment} commentsTitle="Scripture comments" commentPlaceholder="Comment on this scripture…" />}
       {entry.location&&<div className="flex flex-wrap gap-2"><button className="btn-secondary text-xs" onClick={()=>onNavigate(entry.location!)}><BookOpen size={14}/> Open in Bible</button>{entry.location.verse!==undefined&&<button className="btn-ghost text-xs" aria-expanded={expanded===entry.key} onClick={()=>setExpanded(expanded===entry.key?null:entry.key)}><ChevronDown size={14}/> {expanded===entry.key?'Close verse interactions':'Verse interactions'}</button>}</div>}
       {expanded===entry.key&&entry.location&&renderVerse(entry.location)}
     </article>)}

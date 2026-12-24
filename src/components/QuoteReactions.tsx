@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { AtSign, Check, Flame, HeartHandshake, Lightbulb, Loader2, MessageCircle, Pencil, Reply, Send } from 'lucide-react';
+import { Check, Flame, HeartHandshake, Lightbulb, Loader2, MessageCircle, Pencil, Reply, Send, Trash2 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { CommentMentionPicker } from './CommentMentionPicker';
+import { hasMention, selectedMentionIds, newestComments, type SelectedMention } from '../lib/commentInteractions';
+import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
+import { useAuth } from '../context/AuthContext';
 import type { DailyQuoteComment } from '../lib/types';
 import { MessageAvatar } from './TentMessenger';
 import { RelativeTime } from './RelativeTime';
@@ -34,6 +38,7 @@ export function QuoteReactions({
   onComment,
   onReply,
   onEditComment,
+  onDeleteComment,
   onCommentOpenChange,
   onMessageOpenChange,
   guideScope,
@@ -52,9 +57,10 @@ export function QuoteReactions({
   quoteRecordDate?: string;
   currentUserId?: string;
   fetchComments?: (quoteUserId: string, quoteRecordDate: string) => Promise<DailyQuoteComment[]>;
-  onComment?: (body: string) => Promise<void>;
-  onReply?: (body: string, parentCommentId: string, mentionedUserIds: string[]) => Promise<void>;
+  onComment?: (body: string, mentionedUserIds: string[]) => Promise<unknown>;
+  onReply?: (body: string, parentCommentId: string, mentionedUserIds: string[]) => Promise<unknown>;
   onEditComment?: (commentId: string, body: string) => Promise<void>;
+  onDeleteComment?: (commentId: string) => Promise<void>;
   onCommentOpenChange?: (open: boolean) => void;
   onMessageOpenChange?: (open: boolean) => void;
   guideScope?: QuoteReactionGuideScope;
@@ -66,6 +72,9 @@ export function QuoteReactions({
   commentButtonLabel?: string;
   emptyCommentsText?: string;
 }) {
+  const { role } = useAuth();
+  const { requirePremiumAccess } = useSubscriptionAccess();
+  const [selectedMentions, setSelectedMentions] = useState<SelectedMention[]>([]);
   const [comments, setComments] = useState<DailyQuoteComment[]>([]);
   const [body, setBody] = useState('');
   const [loadingComments, setLoadingComments] = useState(false);
@@ -153,16 +162,19 @@ export function QuoteReactions({
 
   const submitComment = async () => {
     if (!onComment || !body.trim()) return;
+    if (hasMention(body) && role !== 'instructor' && !requirePremiumAccess('Tag someone in a comment')) return;
+    const mentions = selectedMentionIds(body, selectedMentions);
     setCommentError(null);
     setCommenting(true);
     try {
       if (replyTarget && onReply) {
-        await onReply(body.trim(), replyTarget.id, [replyTarget.commenter_user_id]);
+        await onReply(body.trim(), replyTarget.id, mentions);
       } else {
-        await onComment(body.trim());
+        await onComment(body.trim(), mentions);
         if (guideScope) announceNewcomerGuidanceAction(guideCommentAction);
       }
       setBody('');
+      setSelectedMentions([]);
       setReplyTarget(null);
       if (quoteUserId && quoteRecordDate && fetchComments) {
         setComments(await fetchComments(quoteUserId, quoteRecordDate));
@@ -175,6 +187,7 @@ export function QuoteReactions({
 
   const submitEdit = async () => {
     if (!onEditComment || !editingCommentId || !editingBody.trim()) return;
+    if (hasMention(editingBody) && role !== 'instructor' && !requirePremiumAccess('Tag someone in a comment')) return;
     setCommenting(true);
     try {
       await onEditComment(editingCommentId, editingBody.trim());
@@ -187,16 +200,19 @@ export function QuoteReactions({
     setCommenting(false);
   };
 
-  const commentTotal = Math.max(Number(state?.comments?.count || 0), comments.length);
-  const previewComments = scrollableCommentPreview ? comments : comments.slice(0, Math.max(0, previewLimit));
-  const topLevelComments = comments.filter((comment) => !comment.parent_comment_id);
-  const repliesByParent = comments.reduce<Record<string, DailyQuoteComment[]>>((map, comment) => {
-    if (comment.parent_comment_id) {
-      if (!map[comment.parent_comment_id]) map[comment.parent_comment_id] = [];
-      map[comment.parent_comment_id].push(comment);
-    }
-    return map;
-  }, {});
+  const deleteComment = async (commentId: string) => {
+    if (!onDeleteComment || !window.confirm('Delete your comment? Replies from other people will remain.')) return;
+    setCommentError(null);setCommenting(true);
+    try {await onDeleteComment(commentId);setComments(current=>current.filter(comment=>comment.id!==commentId));
+      if (replyTarget?.id===commentId) setReplyTarget(null);
+      if (editingCommentId===commentId) setEditingCommentId(null);
+      if (quoteUserId && quoteRecordDate && fetchComments) setComments(await fetchComments(quoteUserId,quoteRecordDate));
+    } catch(err:any) {setCommentError(err?.message||'Could not delete comment.');}
+    finally {setCommenting(false);}
+  };
+  const orderedComments = newestComments(comments);
+  const commentTotal = loadedCommentsKeyRef.current===commentsKey && !loadingComments ? comments.length : Math.max(Number(state?.comments?.count || 0), comments.length);
+  const previewComments = scrollableCommentPreview ? orderedComments : orderedComments.slice(0, Math.max(0, previewLimit));
   const reactionActors = Array.from(new Map(
     REACTIONS.flatMap((reaction) => state?.[reaction.type]?.actors || [])
       .map((actor) => [actor.user_id, actor]),
@@ -307,14 +323,14 @@ export function QuoteReactions({
                 <p className="text-[11px] font-extrabold text-ink">{comment.display_name || 'User'} <RelativeTime value={comment.created_at} className="font-medium text-stone-dim" /></p>
                 <p className="line-clamp-2 text-xs leading-snug text-stone">{comment.body}</p>
               </div>
-              {scrollableCommentPreview && !comment.parent_comment_id && <button
+              {scrollableCommentPreview && onReply && <button
                 type="button"
                 className="icon-btn h-7 w-7 shrink-0 p-0"
                 title={`Reply to ${comment.display_name || 'User'}`}
                 aria-label={`Reply to ${comment.display_name || 'User'}`}
                 onClick={() => {
                   setReplyTarget(comment);
-                  setBody(`@${comment.display_name || 'User'} `);
+                  setBody(''); setSelectedMentions([]);
                   setShowComments(true);
                 }}
               ><Reply size={13} /></button>}
@@ -340,6 +356,7 @@ export function QuoteReactions({
               onClick={() => {
                 setReplyTarget(null);
                 setBody('');
+                setSelectedMentions([]);
                 setShowComments(false);
                 onCommentOpenChange?.(false);
               }}
@@ -357,15 +374,7 @@ export function QuoteReactions({
             </div>
           )}
           <div className="mb-3 flex min-w-0 items-end gap-2">
-            <button
-              type="button"
-              onClick={() => setBody((current) => /(^|\s)@all(?:\s|$)/i.test(current) ? current : `${current}${current && !/\s$/.test(current) ? ' ' : ''}@all `)}
-              className="icon-btn mb-1 h-9 w-9 flex-shrink-0 p-0"
-              aria-label="Mention everyone in Full Circle"
-              title="Mention everyone in Full Circle"
-            >
-              <AtSign size={15} />
-            </button>
+            <CommentMentionPicker disabled={commenting} onSelect={candidate=>{setSelectedMentions(current=>[...current,candidate]);setBody(current=>`${current}${current&&!/\s$/.test(current)?' ':''}@${candidate.display_name} `);commentInputRef.current?.focus();}} />
             <textarea
               ref={commentInputRef}
               rows={2}
@@ -385,7 +394,7 @@ export function QuoteReactions({
           <div className="max-h-[min(42svh,22rem)] space-y-2 overflow-y-auto overscroll-contain pr-1" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }} data-no-scroll-fade>
             {loadingComments && <p className="text-xs text-stone flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> Loading comments...</p>}
             {!loadingComments && comments.length === 0 && <p className="text-xs text-stone">{emptyCommentsText}</p>}
-            {topLevelComments.map((comment) => (
+            {orderedComments.map((comment) => (
               <div key={comment.id} className="space-y-2">
                 <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-2 p-2">
                   <MessageAvatar
@@ -404,6 +413,7 @@ export function QuoteReactions({
                     onOpenChange={onMessageOpenChange || onCommentOpenChange}
                   />
                   <div className="min-w-0 flex-1">
+                    {comment.parent_comment_id && <p className="text-[10px] text-stone">Reply{comments.find(parent=>parent.id===comment.parent_comment_id)?.display_name ? ` to ${comments.find(parent=>parent.id===comment.parent_comment_id)?.display_name}` : ''}</p>}
                     <p className="text-xs font-bold text-ink">
                       {comment.display_name} <span className="font-medium text-brass">({comment.rank_label})</span> <RelativeTime value={comment.created_at} className="font-medium text-stone-dim" />
                     </p>
@@ -414,47 +424,19 @@ export function QuoteReactions({
                       </div>
                     ) : <p className="text-sm text-stone leading-snug">{comment.body}</p>}
                     {onEditComment && comment.commenter_user_id === currentUserId && editingCommentId !== comment.id && <button type="button" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" onClick={() => { setEditingCommentId(comment.id); setEditingBody(comment.body); }}><Pencil size={10} /> Edit</button>}
-                    <button
+                    {onDeleteComment && comment.commenter_user_id === currentUserId && <button type="button" disabled={commenting} onClick={()=>void deleteComment(comment.id)} className="ml-2 mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-coral" aria-label="Delete comment"><Trash2 size={11}/> Delete</button>}
+                    {onReply && <button
                       type="button"
-                      className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri"
+                      className="ml-2 mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri"
                       onClick={() => {
                         setReplyTarget(comment);
-                        setBody(`@${comment.display_name || 'User'} `);
+                        setBody(''); setSelectedMentions([]);
                       }}
                     >
                       <Reply size={11} /> Reply
-                    </button>
+                    </button>}
                   </div>
                 </div>
-                {(repliesByParent[comment.id] || []).map((reply) => (
-                  <div key={reply.id} className="ml-8 flex items-start gap-2 rounded-lg border border-border bg-surface/75 p-2">
-                    <MessageAvatar
-                      profile={{
-                        id: reply.commenter_user_id,
-                        display_name: reply.display_name || 'User',
-                        email: null,
-                        avatar_url: reply.avatar_url,
-                        whatsapp_number: null,
-                        language_code: null,
-                        country_code: null,
-                        created_at: reply.created_at,
-                      }}
-                      currentUserId={currentUserId}
-                      size="sm"
-                      onOpenChange={onMessageOpenChange || onCommentOpenChange}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-bold text-ink">{reply.display_name || 'User'} <RelativeTime value={reply.created_at} className="font-medium text-stone-dim" /></p>
-                      {editingCommentId === reply.id ? (
-                        <div className="mt-1 flex items-end gap-2">
-                          <textarea value={editingBody} onChange={(event) => setEditingBody(event.target.value)} className="input-field min-h-14 flex-1 text-xs" autoFocus />
-                          <button type="button" onClick={() => void submitEdit()} disabled={!editingBody.trim() || commenting} className="icon-btn" aria-label="Save reply"><Check size={13} /></button>
-                        </div>
-                      ) : <p className="text-xs leading-snug text-stone">{reply.body}</p>}
-                      {onEditComment && reply.commenter_user_id === currentUserId && editingCommentId !== reply.id && <button type="button" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-peri" onClick={() => { setEditingCommentId(reply.id); setEditingBody(reply.body); }}><Pencil size={10} /> Edit</button>}
-                    </div>
-                  </div>
-                ))}
               </div>
             ))}
           </div>

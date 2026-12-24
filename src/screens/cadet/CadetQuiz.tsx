@@ -241,7 +241,7 @@ export function CadetQuiz({ onQuizSubmitted, sharedSession }: { onQuizSubmitted:
     <div role="group" aria-label="Quiz category" className="flex flex-wrap gap-2">
       {(['saturday', 'fortune', 'valediction'] as const).map((type) => <button key={type} type="button"
         className={quizType === type ? 'btn-primary text-xs' : 'btn-secondary text-xs'}
-        onClick={() => { if (quizType !== type) { signalActiveQuizExitIntent(); setQuizType(type); } }}>
+        onClick={() => { if (type !== 'saturday' && !requirePremiumAccess(type === 'fortune' ? 'Play Fortune Quiz' : 'Play Valediction Quiz')) return; if (quizType !== type) { signalActiveQuizExitIntent(); setQuizType(type); } }}>
         {type === 'valediction' ? 'Valediction Quiz' : type === 'fortune' ? 'Fortune Quiz' : 'Saturday Quiz'}
       </button>)}
     </div>

@@ -562,7 +562,7 @@ export function SentryApp() {
   };
 
   return (
-    <SubscriptionAccessProvider isExpired={isExpired} hasPremiumAccess={subscriptionHasPremiumAccess(subStatus, subscriptionClock)} onSubscriptionRequired={() => setTab('subscribe')}>
+    <SubscriptionAccessProvider isExpired={isExpired} hasPremiumAccess={subscriptionHasPremiumAccess(subStatus, subscriptionClock)} onSubscriptionRequired={() => setTab('subscribe')} onSubscriptionActivated={async status=>{setSubStatus(status);await load();}}>
     <>
     <AppShell
       navItems={NAV_ITEMS}
@@ -686,11 +686,7 @@ export function SentryApp() {
       )}
       {tab === 'story' && <StoryModeUnderDevelopment onBackToDailyGames={() => handleNavigate('games')} />}
       {tab === 'streak' && <CadetStreak />}
-      {tab === 'quiz' && (
-        isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : (
-          <CadetQuiz onQuizSubmitted={load} />
-        )
-      )}
+      {tab === 'quiz' && <CadetQuiz onQuizSubmitted={load} />}
       {tab === 'leaderboard' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetLeaderboard allowAudienceSwitch />)}
       {tab === 'awards' && (
         isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : (

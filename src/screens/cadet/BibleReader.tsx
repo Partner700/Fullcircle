@@ -7,6 +7,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from 'r
 import { BookOpen, ChevronLeft, ChevronRight, HelpCircle, Heart, Lightbulb, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSubscriptionAccess } from '../../context/SubscriptionAccessContext';
+import { CommentMentionPicker } from '../../components/CommentMentionPicker';
+import { selectedMentionIds, type SelectedMention } from '../../lib/commentInteractions';
 import { AppSelect } from '../../components/AppSelect';
 import { PanelImageBackdrop } from '../../components/PanelImageBackdrop';
 import { ScriptureQuestionComposer, type ScriptureQuestionTarget } from '../../components/ScriptureQuestion';
@@ -15,7 +17,7 @@ import { readBibleReadingLocation, saveBibleReadingLocation } from '../../lib/bi
 import { useScriptureVerseMarks, SCRIPTURE_QUESTION_RESOLVED_EVENT } from '../../lib/useScriptureVerseMarks';
 import { fetchEditionChapter, readScriptureEdition, saveScriptureEdition, SCRIPTURE_EDITIONS } from '../../lib/scriptureEditions';
 import { useReadingPosition } from '../../lib/useReadingPosition';
-import { addVerseInsightComment, fetchPanelImageSetting, fetchVerseInsights, toggleVerseInsightReaction } from '../../lib/queries';
+import { addVerseInsightComment, deleteVerseInsightComment, fetchPanelImageSetting, fetchVerseInsights, toggleVerseInsightReaction } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 import { InstructorVerseExtras, useInstructorVerseExtras } from '../../components/InstructorVerseExtras';
 import { ChapterDiscoveryPanel } from '../../components/ChapterDiscoveryPanel';
@@ -37,6 +39,7 @@ const reactions = [
 export function BibleReader({ initialLocation, readingOrigin, onReturnToReading, embeddedVerse, onEmbeddedNavigate }: { initialLocation?: BibleReadingLocation | null; readingOrigin?: ReadingOrigin | null; onReturnToReading?: () => void; embeddedVerse?: boolean; onEmbeddedNavigate?: (location:BibleReadingLocation)=>void } = {}) {
   const { profile } = useAuth();
   const { hasPremiumAccess, requirePremiumAccess } = useSubscriptionAccess();
+  const [commentMentions,setCommentMentions]=useState<SelectedMention[]>([]);
   const [likedView,setLikedView]=useState(false);
   const [likes,setLikes]=useState<{userId:string;rows:BibleLike[]}|null>(null);
   const [likesLoading,setLikesLoading]=useState(true);
@@ -332,7 +335,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
               : personalHighlight === 'insight' ? 'verse-highlight-mine' : '';
           return <article key={verse.number} data-bible-verse={verse.number} data-verse-reference={reference} style={{scrollMarginTop:'calc(var(--app-header-height, 64px) + 12px)', ...(threadHighlight?.bookIndex===bookIndex && threadHighlight?.chapter===chapter && threadHighlight?.verse===verse.number ? {backgroundColor:'rgba(59,130,246,0.22)',boxShadow:'inset 0 0 0 2px #3b82f6'} : {})}} className={`space-y-2 rounded-xl border px-2 py-3 transition-colors duration-300 ${verseHighlightClass || 'border-transparent'}`}>
             <p className={`verse-hold-target text-[15px] leading-8 text-ink ${saved||reacted?'verse-liked-text':''}`} role={profile?.id?'button':undefined} tabIndex={profile?.id?0:undefined} aria-pressed={profile?.id?saved:undefined} aria-label={profile?.id?`${reference}. ${saved?'Saved. Hold to remove highlight.':'Hold to save scripture.'} ${verse.text}`:undefined} {...bindVerseHold(()=>void changeLike({bookIndex,chapter,verse:verse.number},verse.text,edition,!saved),!!profile?.id&&!likePending)}><span className="mr-2 font-bold text-brass">{verse.number}.</span>{verse.text}</p>
-            {hasPremiumAccess && <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === reference)} />}
+            {hasPremiumAccess ? <ChapterDiscoveryPanel facts={discoveries.filter(fact => fact.reference === reference)} /> : discoveries.some(fact=>fact.reference===reference) && <button type="button" className="btn-ghost text-xs" onClick={()=>requirePremiumAccess('Unlock Scripture discoveries')}>Unlock Scripture discoveries</button>}
             <VerseThreads key={reference} reference={reference} links={threadLinks(reference)} onNavigate={next=>navigateConnection(next,verse.number)} />
             {hasPremiumAccess && instructorExtras.facts[reference] && <p className="inline-flex items-center rounded-full border border-sky-500/45 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-brass">Did You Know? · Open the fact below</p>}
             {(instructorExtras.contexts[reference] || instructorExtras.facts[reference] || instructorExtras.quests[reference]) && (
@@ -346,7 +349,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
                 setOpenVerse(openVerse === verse.number ? null : verse.number);
                 resetThread();
               }}><MessageCircle size={14} /> {`Insights & comments${rows.length ? ` (${rows.length})` : ''}`}</button>
-              {hasPremiumAccess && <button type="button" className="btn-ghost text-xs" aria-label={`Ask a question about ${reference}`} onClick={() => ask(reference, verse.number)}><HelpCircle size={16} /> Ask a question</button>}
+              <button type="button" className="btn-ghost text-xs" aria-label={`Ask a question about ${reference}`} onClick={() => ask(reference, verse.number)}><HelpCircle size={16} /> Ask a question</button>
             </div>
             {openVerse === verse.number && <div className="space-y-3 rounded-xl border border-border bg-surface p-3">
               {insightError && <p role="alert" className="text-xs text-coral">{insightError} <button type="button" className="underline" onClick={() => setRefresh(value => value + 1)}>Retry</button></p>}
@@ -360,22 +363,25 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
                     <Icon size={14} fill={item.reactions?.[key]?.reacted ? 'currentColor' : 'none'} /> {item.reactions?.[key]?.count ?? 0}
                   </button>)}
                   <button className="btn-ghost text-xs" aria-label="Ask a question" onClick={() => ask(reference, verse.number)}><HelpCircle size={15} /></button>
-                  <button type="button" className="btn-ghost text-xs" onClick={() => { setReplyTarget(replyTarget === item.id ? null : item.id); setReply(''); }}>Comment</button>
+                  <button type="button" className="btn-ghost text-xs" onClick={() => { if(!requirePremiumAccess('Comment on scripture insights'))return; setReplyTarget(replyTarget === item.id ? null : item.id); setReply('');setCommentMentions([]); }}>Comment</button>
                 </div>
                 {item.comments?.map(comment => <div key={comment.id} className="ml-3 border-l border-brass/40 pl-3 text-sm">
-                  <p className="font-semibold">{comment.profile?.display_name || 'Reader'}</p><p className="whitespace-pre-wrap">{comment.body}</p>
+                  <p className="font-semibold">{comment.profile?.display_name || 'Reader'}</p><p className="whitespace-pre-wrap">{comment.body}</p>{comment.user_id===profile?.id && <button type="button" className="text-xs text-coral" onClick={()=>{if(window.confirm('Delete your comment? Other replies will remain.'))void updateThread(()=>deleteVerseInsightComment(comment.id),true);}}>Delete</button>}
                 </div>)}
                 {replyTarget === item.id && <div className="space-y-2">
                   <textarea className="input-field w-full" aria-label="Your comment" value={reply} maxLength={1200} onChange={event => setReply(event.target.value)} />
+                  <CommentMentionPicker disabled={busy} onSelect={candidate=>{setCommentMentions(current=>[...current,candidate]);setReply(current=>`${current} @${candidate.display_name} `);}}/>
                   <button className="btn-secondary text-xs" disabled={busy || !reply.trim()} onClick={() => void updateThread(async () => {
                     if (!profile?.id) return;
-                    await addVerseInsightComment({ insightId: item.id, userId: profile.id, body: reply });
+                    await addVerseInsightComment({ insightId: item.id, userId: profile.id, body: reply, mentionedUserIds: selectedMentionIds(reply,commentMentions) });
                     window.dispatchEvent(new Event(SCRIPTURE_QUESTION_RESOLVED_EVENT));
                     setReply('');
+                    setCommentMentions([]);
                     setReplyTarget(null);
                   })}>Send comment</button>
                 </div>}
               </div>)}
+              {!hasPremiumAccess && <button type="button" className="btn-secondary text-xs" onClick={()=>requirePremiumAccess('Read and participate in camp scripture discussions')}>Unlock camp discussions</button>}
               <textarea className="input-field w-full" aria-label="Your insight" placeholder="Write an insight" maxLength={3000}
                 value={draft} onChange={event => setDraft(event.target.value)} />
               <button className="btn-secondary text-xs" disabled={busy || !draft.trim()} onClick={() => void postInsight(reference)}>Post insight</button>

@@ -20,7 +20,7 @@ import { QuizResponders } from '../../components/QuizResponders';
 import { CurrentUserAvatarMarker } from '../../components/CurrentUserAvatarMarker';
 import { UserAvatar } from '../../components/UserAvatar';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance';
-import { fetchNarrative, fetchDailyRecords, fetchLedgerEntries, fetchGameAttempts, fetchChallengeSubmission, fetchStrictStreak, fetchDailyQuoteFeed, fetchAnnouncements, fetchPanelImageSettings, fetchDailyQuoteReactions, reactToDailyQuote, fetchDailyQuoteComments, commentOnDailyQuote, editDailyQuoteComment, fetchDailyVerseReactions, reactToDailyVerse, fetchDailyVerseComments, commentOnDailyVerse, editDailyVerseComment, fetchActiveFcxExperience, fetchAwards, fetchLatestWeeklyQuizRankings } from '../../lib/queries';
+import { fetchNarrative, fetchDailyRecords, fetchLedgerEntries, fetchGameAttempts, fetchChallengeSubmission, fetchStrictStreak, fetchDailyQuoteFeed, fetchAnnouncements, fetchPanelImageSettings, fetchDailyQuoteReactions, reactToDailyQuote, fetchDailyQuoteComments, commentOnDailyQuote, editDailyQuoteComment, deleteDailyQuoteComment, deleteDailyVerseComment, fetchDailyVerseReactions, reactToDailyVerse, fetchDailyVerseComments, commentOnDailyVerse, editDailyVerseComment, fetchActiveFcxExperience, fetchAwards, fetchLatestWeeklyQuizRankings } from '../../lib/queries';
 import { getRemovalState, formatDenarii, formatNumericDate, getDayType, cn } from '../../lib/utils';
 import { getPersonalTodayISODate as getTodayISODate } from '../../lib/personalDeadlineClock';
 import { publicAsset } from '../../lib/publicAsset';
@@ -782,10 +782,12 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
                         fetchComments={fetchVerseCommentsForWelcome}
                         loadCommentPreview={isDisplayedSlide}
                         scrollableCommentPreview
-                        onComment={async (body) => {
+                        onComment={async (body, mentions) => {
                           if (!currentUserId) throw new Error('Sign in to comment.');
-                          await commentOnDailyVerse(slide.narrative.narrative_date, currentUserId, body);
+                          await commentOnDailyVerse(slide.narrative.narrative_date, currentUserId, body, null, mentions);
                         }}
+                        onReply={(body, parent, mentions)=>currentUserId ? commentOnDailyVerse(slide.narrative.narrative_date,currentUserId,body,parent,mentions) : Promise.reject(new Error('Sign in to reply.'))}
+                        onDeleteComment={deleteDailyVerseComment}
                         onEditComment={(commentId, body) => editDailyVerseComment(commentId, body)}
                         onCommentOpenChange={(open) => { setConversationOpen(open); onCommentOpenChange(open); }}
                         previewLimit={1}
@@ -873,13 +875,14 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
                           fetchComments={fetchDailyQuoteComments}
                           loadCommentPreview={isDisplayedSlide}
                           scrollableCommentPreview
-                          onComment={(body) => currentUserId
-                            ? commentOnDailyQuote(slide.quote.user_id, slide.quote.record_date, currentUserId, body)
+                          onComment={(body, mentions) => currentUserId
+                            ? commentOnDailyQuote(slide.quote.user_id, slide.quote.record_date, currentUserId, body, null, mentions)
                             : Promise.reject(new Error('Sign in to comment.'))}
                           onReply={(body, parentCommentId, mentionedUserIds) => currentUserId
                             ? commentOnDailyQuote(slide.quote.user_id, slide.quote.record_date, currentUserId, body, parentCommentId, mentionedUserIds)
                             : Promise.reject(new Error('Sign in to reply.'))}
                           onEditComment={(commentId, body) => editDailyQuoteComment(commentId, body)}
+                          onDeleteComment={deleteDailyQuoteComment}
                           onCommentOpenChange={(open) => { setConversationOpen(open); onCommentOpenChange(open); }}
                           onMessageOpenChange={onCommentOpenChange}
                           previewLimit={1}

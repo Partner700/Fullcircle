@@ -82,7 +82,7 @@ import {
   fetchAllAnnouncements, createAnnouncement, updateAnnouncement, deleteAnnouncement,
   deleteQuestionsForSession, updateGeneratedQuestion,
   fetchQuizAnswerSheets, fetchDailyQuoteFeed, fetchDailyQuoteReactions, reactToDailyQuote,
-  fetchDailyQuoteComments, commentOnDailyQuote, editDailyQuoteComment, fetchStrictStreak, savePanelImageSetting, fetchPanelImageSetting,
+  fetchDailyQuoteComments, commentOnDailyQuote, editDailyQuoteComment, deleteDailyQuoteComment, fetchStrictStreak, savePanelImageSetting, fetchPanelImageSetting,
   fetchMarksBoard, fetchWeeklyAwardMetrics, fetchWeeklyAngelAwardMetrics,
 } from '../../lib/queries';
 
@@ -1722,10 +1722,12 @@ function InstructorDashboard({ tents, members, roles, narratives, instructorId, 
                 quoteRecordDate={featuredQuote.record_date}
                 currentUserId={instructorId || undefined}
                 fetchComments={fetchDailyQuoteComments}
-                onComment={(body) => instructorId
-                  ? commentOnDailyQuote(featuredQuote.user_id, featuredQuote.record_date, instructorId, body)
+                onComment={(body, mentions) => instructorId
+                  ? commentOnDailyQuote(featuredQuote.user_id, featuredQuote.record_date, instructorId, body, null, mentions)
                   : Promise.resolve()}
                 onEditComment={(commentId, body) => editDailyQuoteComment(commentId, body)}
+                onDeleteComment={deleteDailyQuoteComment}
+                onReply={(body,parent,mentions)=>instructorId?commentOnDailyQuote(featuredQuote.user_id,featuredQuote.record_date,instructorId,body,parent,mentions):Promise.reject(new Error('Sign in to reply.'))}
                 onCommentOpenChange={setQuotePaused}
                 onMessageOpenChange={setQuotePaused}
               />

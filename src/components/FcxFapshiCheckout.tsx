@@ -37,7 +37,7 @@ export function FcxFapshiCheckout({ experience, className, children, onConfirmed
     quantityLimit={available} attendeeEventId={experience.id} onOpenChange={onOpenChange}>{children}</MarketCartCheckout>;
 }
 
-export function MarketCartCheckout({ lines, className, children, onConfirmed, quantityLimit, onQuantity, onPendingChange, aboveOverlay, onOpenChange, attendeeEventId, giftRecipientId, tournamentRoomId }: {
+export function MarketCartCheckout({ lines, className, children, onConfirmed, quantityLimit, onQuantity, onPendingChange, aboveOverlay, onOpenChange, attendeeEventId, giftRecipientId, tournamentRoomId, autoOpen = false }: {
   lines: MarketCartLine[];
   className: string;
   children: ReactNode;
@@ -47,6 +47,7 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
   attendeeEventId?: string;
   giftRecipientId?: string | null;
   tournamentRoomId?: string;
+  autoOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   quantityLimit?: number;
   onQuantity?: (quantity: number) => void;
@@ -229,6 +230,13 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
     }
   }
 
+  const openedAutomatically = useRef(false);
+  useEffect(()=>{
+    if(!autoOpen || !userId || openedAutomatically.current)return;
+    openedAutomatically.current=true;
+    void openCheckout();
+  },[autoOpen,userId]);
+
   async function prepare(retry = false) {
     const order = retry ? purchasedLines.current : pricedLines;
     const orderAmount = retry ? displayedAmount : amount;
@@ -278,7 +286,7 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
   if (!userId || (!lines.length && !open && !activePayment.current)) return null;
   return (
     <>
-      <button type="button" className={className} aria-label={attendeeEventId || onQuantity ? `Buy FCX ticket for ${lines[0]?.unitPrice.toLocaleString('en-US')} francs` : "Open market cart"} onClick={() => void openCheckout()}>{children}</button>
+      {!autoOpen && <button type="button" className={className} aria-label={attendeeEventId || onQuantity ? `Buy FCX ticket for ${lines[0]?.unitPrice.toLocaleString('en-US')} francs` : "Open market cart"} onClick={() => void openCheckout()}>{children}</button>}
       {open && createPortal(
         <div onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()}
           className={`fixed inset-0 ${aboveOverlay ? 'z-[2147483641]' : 'z-[165]'} flex items-center justify-center bg-ink/50 p-4 animate-fade-in`}>

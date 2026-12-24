@@ -2037,7 +2037,7 @@ export async function fetchVerseInsights(location: string | string[] | BibleChap
       .from('scripture_insight_comments')
       .select('id,insight_id,user_id,mentioned_user_id,mentioned_user_ids,parent_comment_id,body,created_at')
       .in('insight_id', insightIds)
-      .order('created_at', { ascending: true }),
+      .order('created_at', { ascending: false }).order('id', { ascending: false }),
     supabase.rpc('get_scripture_insight_reaction_summaries', {
       p_insight_ids: insightIds,
     }),
@@ -2137,17 +2137,15 @@ export async function addVerseInsightComment(input: {
     p_mentioned_user_ids: input.mentionedUserIds || (input.mentionedUserId ? [input.mentionedUserId] : []),
     p_parent_comment_id: input.parentCommentId || null,
   });
-  if (!rpcError) return;
-  const { error } = await supabase.from('scripture_insight_comments').insert({
-    insight_id: input.insightId,
-    user_id: input.userId,
-    body: input.body.trim(),
-    mentioned_user_id: input.mentionedUserId || null,
-    mentioned_user_ids: input.mentionedUserIds || (input.mentionedUserId ? [input.mentionedUserId] : []),
-    parent_comment_id: input.parentCommentId || null,
-  });
-  if (error) throw error;
+  if (rpcError) throw rpcError;
 }
+
+async function deleteOwnedComment(table: 'daily_quote_comments' | 'daily_verse_comments' | 'scripture_insight_comments', commentId: string) {
+  const { data, error } = await supabase.from(table).delete().eq('id', commentId).select('id').maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('You can only delete your own comment.');
+}
+export async function deleteVerseInsightComment(commentId: string) { await deleteOwnedComment('scripture_insight_comments', commentId); }
 
 export async function editVerseInsightComment(commentId: string, body: string) {
   const { error } = await supabase.rpc('edit_scripture_insight_comment', { p_comment_id: commentId, p_body: body });
@@ -2731,6 +2729,9 @@ export async function editDailyQuoteComment(commentId: string, body: string) {
   quoteCommentReads.clear();
 }
 
+export async function deleteDailyQuoteComment(commentId: string) { await deleteOwnedComment('daily_quote_comments', commentId); quoteCommentReads.clear(); }
+export async function deleteDailyVerseComment(commentId: string) { await deleteOwnedComment('daily_verse_comments', commentId); quoteCommentReads.clear(); }
+
 export async function fetchDailyVerseReactions(narrativeDates: string[], reactorId?: string) {
   if (narrativeDates.length === 0) return {};
   const { data, error } = await supabase
@@ -2773,9 +2774,9 @@ export async function fetchDailyVerseComments(narrativeDate: string) {
   return quoteCommentReads.read(`verse:${panelImageReader||'anonymous'}:${narrativeDate}`,async()=>{
   const { data, error } = await supabase
     .from('daily_verse_comments')
-    .select('id,body,created_at,edited_at,commenter_user_id,profiles!daily_verse_comments_commenter_user_id_fkey(display_name,avatar_url)')
+    .select('id,body,created_at,edited_at,commenter_user_id,parent_comment_id,mentioned_user_ids,profiles!daily_verse_comments_commenter_user_id_fkey(display_name,avatar_url)')
     .eq('narrative_date', narrativeDate)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false }).order('id', { ascending: false });
   if (error) throw error;
   return (data || []).map((row: any) => ({
     id: row.id,
@@ -2786,14 +2787,16 @@ export async function fetchDailyVerseComments(narrativeDate: string) {
     display_name: row.profiles?.display_name || 'User',
     avatar_url: row.profiles?.avatar_url || null,
     rank_label: 'Verse',
+    parent_comment_id: row.parent_comment_id,
+    mentioned_user_ids: row.mentioned_user_ids,
   })) as import('./types').DailyQuoteComment[];
   });
 }
 
-export async function commentOnDailyVerse(narrativeDate: string, commenterUserId: string, body: string) {
+export async function commentOnDailyVerse(narrativeDate: string, commenterUserId: string, body: string, parentCommentId?: string | null, mentionedUserIds: string[] = []) {
   const { data, error } = await supabase
     .from('daily_verse_comments')
-    .insert({ narrative_date: narrativeDate, commenter_user_id: commenterUserId, body })
+    .insert({ narrative_date: narrativeDate, commenter_user_id: commenterUserId, body, parent_comment_id: parentCommentId || null, mentioned_user_ids: mentionedUserIds })
     .select('id')
     .maybeSingle();
   if (error) throw error;

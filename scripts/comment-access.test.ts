@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { newestComments, selectedMentionIds, hasMention, isSubscriptionRequired } from '../src/lib/commentInteractions.ts';
+assert.deepEqual(newestComments([{id:'a',created_at:'2026-12-21T01:00:00Z'},{id:'b',created_at:'2026-12-21T03:00:00Z'}]).map(x=>x.id),['b','a']);
+assert.deepEqual(selectedMentionIds('Hello @Alice Smith',[{user_id:'one',display_name:'Alice Smith'}]),['one']);
+assert.deepEqual(selectedMentionIds('Hello',[{user_id:'one',display_name:'Alice Smith'}]),[]);
+assert.equal(hasMention('Hi @Alice'),true);assert.equal(hasMention('person@example.com'),false);
+assert.equal(isSubscriptionRequired('SUBSCRIPTION_REQUIRED: Tagging people'),true);
+assert.equal(isSubscriptionRequired('TOURNAMENT_ENTRY_REQUIRED'),false);
+const sql=readFileSync('supabase/migrations/20261224061041_comment_mentions_and_author_deletion.sql','utf8');
+assert.match(sql,/ORDER BY c.created_at DESC/);assert.match(sql,/DROP POLICY IF EXISTS premium_insight_comments/);assert.ok((sql.match(/ON DELETE SET NULL/g)||[]).length>=3);assert.match(sql,/has_current_subscription_access\(v_actor\)/);assert.match(sql,/FOR DELETE TO authenticated USING/);
+const arena=readFileSync('src/screens/cadet/CadetArena.tsx','utf8');assert.match(arena,/entryCheckout=entryRoom \? <MarketCartCheckout key=\{entryRoom\} autoOpen/);assert.match(arena,/unitPrice:200/);
+console.log('Comment order, mention selection, ownership, and checkout tests passed.');

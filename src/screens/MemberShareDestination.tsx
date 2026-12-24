@@ -85,7 +85,7 @@ export function MemberShareDestination({ target, onHome }: { target: ShareDestin
     navItems={[{ key: 'home', label: 'Home', icon: Home }, { key: 'shared', label: title, icon: Link },
       ...(target.kind === 'reading' ? [{ key: 'bible', label: 'Bible', icon: Link }] : [])]}
     onNavigate={(key) => { if (key === 'home') home(); else { setOpenBible(key === 'bible'); setSubscribe(false); } }}>
-    <SubscriptionAccessProvider isExpired={expired} hasPremiumAccess={role === "instructor" || subscriptionHasPremiumAccess(status, Date.now())} onSubscriptionRequired={() => setSubscribe(true)}>
+    <SubscriptionAccessProvider isExpired={expired} hasPremiumAccess={role === "instructor" || subscriptionHasPremiumAccess(status, Date.now())} onSubscriptionRequired={() => setSubscribe(true)} onSubscriptionActivated={next=>setStatus(next)}>
       {subscribe ? <SubscriptionScreen subStatus={status} onActivated={(next) => { setStatus(next); setSubscribe(false); }} />
         : (protectedTarget || target.kind === "quiz") && loading ? <p role="status"><Loader2 className="animate-spin" />Opening {title}…</p>
         : (protectedTarget || target.kind === "quiz") && error ? <div role="alert">{error}<button className="btn-secondary" onClick={() => setRetry((n) => n + 1)}>Retry</button></div>
