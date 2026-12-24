@@ -38,7 +38,11 @@ begin
   on conflict(notification_id) do nothing;
  end if;
  return new;
-end
+exception when others then
+ -- Never block an in-app notification because an optional email queue fails.
+ raise warning 'Email reward enqueue failed (SQLSTATE %)', SQLSTATE;
+ return new;
+end;
 $$;
 revoke all on function public.enqueue_email_reward() from public,anon,authenticated;
 create trigger enqueue_email_reward_after_insert after insert on public.user_notifications
@@ -73,6 +77,71 @@ begin
  )
  select c.id,u.email::text,case when lower(coalesce(p.language_code,'')) like 'fr%' then 'fr' else 'en' end,c.kind
  from claimed c join auth.users u on u.id=c.user_id join public.profiles p on p.id=c.user_id;
-end $$;
+end;
+$$;
 revoke all on function public.claim_email_rewards(integer) from public,anon,authenticated;
 grant execute on function public.claim_email_rewards(integer) to service_role;
+
+-- Dedicated HMAC request authentication: no service-role key or Brevo key is sent by pg_net.
+create table public.email_worker_requests (
+ nonce uuid primary key,
+ used_at timestamptz not null default now()
+);
+alter table public.email_worker_requests enable row level security;
+revoke all on public.email_worker_requests from anon, authenticated, public;
+create table public.email_worker_verifications (
+ run_kind text primary key check(run_kind in ('health','test')),
+ status text not null check(status in ('running','passed','failed','review')),
+ updated_at timestamptz not null default now(),
+ provider_message_id text,
+ provider_status integer
+);
+alter table public.email_worker_verifications enable row level security;
+revoke all on public.email_worker_verifications from anon, authenticated, public;
+grant select, insert, update on public.email_worker_verifications to service_role;
+
+do $$
+begin
+ if not exists(select 1 from vault.secrets where name='full_circle_email_worker_hmac') then
+  perform vault.create_secret(encode(extensions.gen_random_bytes(32),'hex'),'full_circle_email_worker_hmac','Dedicated signing secret for Full Circle email scheduler');
+ end if;
+end;
+$$;
+
+create or replace function public.authenticate_full_circle_email_worker(p_action text, p_epoch bigint, p_nonce uuid, p_signature text)
+returns boolean
+language plpgsql security definer set search_path='' as $$
+declare expected text; accepted uuid;
+begin
+ if p_action not in ('health','test','dispatch') or p_epoch is null or p_nonce is null or p_signature is null or length(p_signature)<>64 or abs(extract(epoch from clock_timestamp())-p_epoch)>120 then return false; end if;
+ select encode(extensions.hmac(p_action||':'||p_epoch::text||':'||p_nonce::text,s.decrypted_secret,'sha256'),'hex')
+ into expected from vault.decrypted_secrets s where s.name='full_circle_email_worker_hmac';
+ if expected is null or expected<>p_signature then return false; end if;
+ delete from public.email_worker_requests where used_at<now()-interval '1 day';
+ insert into public.email_worker_requests(nonce) values(p_nonce) on conflict do nothing returning nonce into accepted;
+ return accepted is not null;
+end;
+$$;
+revoke all on function public.authenticate_full_circle_email_worker(text,bigint,uuid,text) from public,anon,authenticated;
+grant execute on function public.authenticate_full_circle_email_worker(text,bigint,uuid,text) to service_role;
+
+create or replace function public.request_full_circle_email_worker(p_action text default 'dispatch')
+returns bigint
+language plpgsql security definer set search_path='' as $$
+declare p_epoch bigint:=floor(extract(epoch from clock_timestamp()))::bigint;
+ p_nonce uuid:=gen_random_uuid(); sig text; request_id bigint;
+begin
+ if p_action not in ('health','test','dispatch') then raise exception 'Invalid email worker action'; end if;
+ select encode(extensions.hmac(p_action||':'||p_epoch::text||':'||p_nonce::text,s.decrypted_secret,'sha256'),'hex')
+ into sig from vault.decrypted_secrets s where s.name='full_circle_email_worker_hmac';
+ if sig is null then raise exception 'Worker signing secret unavailable'; end if;
+ select net.http_post(
+  url:='https://ovusyeqbmtvfcrlflrbf.supabase.co/functions/v1/full-circle-email',
+  headers:=jsonb_build_object('Content-Type','application/json','X-FC-Email-Action',p_action,'X-FC-Email-Epoch',p_epoch::text,'X-FC-Email-Nonce',p_nonce::text,'X-FC-Email-Signature',sig),
+  body:='{}'::jsonb, timeout_milliseconds:=85000
+ ) into request_id;
+ return request_id;
+end;
+$$;
+revoke all on function public.request_full_circle_email_worker(text) from public,anon,authenticated;
+grant execute on function public.request_full_circle_email_worker(text) to service_role;

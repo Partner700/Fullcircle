@@ -27,10 +27,19 @@ export function EmailCommunicationSettings() {
     setSaving(true);
     setError('');
     const next = {...prefs, [key]:value};
-    const {error} = await supabase.from('email_communication_preferences').upsert({user_id:profile.id,...next},{onConflict:'user_id'});
-    if (error) setError(french ? 'Échec de l’enregistrement.' : 'Unable to save preferences.');
-    else setPrefs(next);
-    setSaving(false);
+    try {
+      const {error} = await supabase.from('email_communication_preferences').upsert({user_id:profile.id,...next},{onConflict:'user_id'});
+      if (error) throw error;
+      setPrefs(next);
+      if (next.reward_emails || next.community_emails) {
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (timezone) void supabase.rpc('record_email_activity',{p_timezone:timezone}).then(() => {}, () => {});
+      }
+    } catch {
+      setError(french ? 'Échec de l’enregistrement.' : 'Unable to save preferences.');
+    } finally {
+      setSaving(false);
+    }
   }
   return <section className="card p-5 space-y-4" aria-busy={loading || saving}>
     <h3 className="font-display text-xl text-peri">{french ? 'Préférences e-mail' : 'Email preferences'}</h3>
