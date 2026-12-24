@@ -9,6 +9,7 @@ Deno.serve(async (req) => {
  const apiKey=Deno.env.get('BREVO_API_KEY');
  const sender=Deno.env.get('BREVO_SENDER_EMAIL');
  const enabled=Deno.env.get('BREVO_SEND_ENABLED')==='true';
+ const communityEnabled=Deno.env.get('BREVO_COMMUNITY_SEND_ENABLED')==='true';
  if (req.method!=='POST' || !serviceKey) return reply({error:'Unauthorized'},401);
  const action=req.headers.get('X-FC-Email-Action')||'';
  const epoch=Number(req.headers.get('X-FC-Email-Epoch'));
@@ -54,6 +55,7 @@ Deno.serve(async (req) => {
  }
  if(!enabled) return reply({enabled:false,reason:'Delivery disabled'},200);
  if(action==='community'){
+  if(!communityEnabled) return reply({enabled:false,reason:'Community campaign delivery disabled'},200);
   try{return reply(await runCommunity(db,provider,sender));}catch{return reply({error:'Community queue unavailable'},503);}
  }
  const {data,error}=await db.rpc('claim_email_rewards',{batch_size:5});

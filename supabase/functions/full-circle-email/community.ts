@@ -27,20 +27,42 @@ export async function verifyCommunity(db:SupabaseClient,provider:Provider,sender
  const existing=await db.from('email_worker_verifications').select('status,provider_status').eq('run_kind','community-health').maybeSingle();
  if(existing.data?.status==='passed') return {contacts:200,campaigns:200,draftVerified:true};
  const [contacts,campaigns]=await Promise.all([provider('/contacts/folders?limit=1'),provider('/emailCampaigns?limit=1')]);
- const healthy=contacts.ok&&campaigns.ok;
  let draftId:number|null=null;
- let draftStatus=0;
- if(healthy){
-  const e=renderEmail('event','en');
-  const draft=await provider('/emailCampaigns','POST',{
-   name:'[VERIFICATION ONLY] Full Circle community email (no recipients)',sender:{name:'Full Circle',email:sender},subject:'[DRAFT — NOT SENT] '+e.subject,htmlContent:e.htmlContent,tag:'full-circle-verification'
-  });
-  draftStatus=draft.status;
-  if(draft.ok){const body=await draft.json(); if(validId(body.id)) draftId=body.id;}
+ let step='read-scopes',status=contacts.ok?campaigns.status:contacts.status;
+ let providerCode:string|null=null;
+ async function operation(path:string,body:unknown){
+  const res=await provider(path,'POST',body);status=res.status;
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok){providerCode=typeof data.code==='string'?data.code.slice(0,100):null;throw new Error('Provider operation failed');}
+  return data;
  }
- const passed=healthy&&draftId!==null;
- await db.from('email_worker_verifications').upsert({run_kind:'community-health',status:passed?'passed':'failed',provider_status:draftStatus||(!contacts.ok?contacts.status:campaigns.status),provider_message_id:draftId?String(draftId):null,updated_at:new Date().toISOString()});
- return {contacts:contacts.status,campaigns:campaigns.status,draftVerified:passed,draftStatus};
+ try{
+  if(!contacts.ok||!campaigns.ok)throw new Error('Read scope denied');
+  // Verify the proper documented recipients payload using an empty list only.
+  const config=await db.from('email_campaign_config').select('value').eq('key','brevo_folder_id').maybeSingle();
+  if(config.error)throw new Error('Folder lookup failed');
+  let folderId=Number(config.data?.value);
+  if(!validId(folderId)){
+   step='create-folder';
+   const folder=await operation('/contacts/folders',{name:'Full Circle opted-in community campaigns'});
+   if(!validId(folder.id))throw new Error('Folder ID missing');
+   folderId=folder.id;
+   const saved=await db.from('email_campaign_config').upsert({key:'brevo_folder_id',value:String(folderId)});
+   if(saved.error)throw new Error('Folder ID persistence failed');
+  }
+  step='create-empty-verification-list';
+  const list=await operation('/contacts/lists',{folderId,name:'VERIFICATION ONLY – no contacts'});
+  if(!validId(list.id))throw new Error('List ID missing');
+  const membership=await checkedJson(await provider('/contacts/lists/'+list.id+'/contacts?limit=50'));
+  if(!Array.isArray(membership.contacts)||membership.contacts.length!==0)throw new Error('Verification list is not empty');
+  const e=renderEmail('event','en');
+  step='create-campaign-draft';
+  const draft=await operation('/emailCampaigns',{name:'[VERIFICATION ONLY] Full Circle community email (empty recipients)',sender:{name:'Full Circle',email:sender},subject:'[DRAFT — NOT SENT] '+e.subject,htmlContent:e.htmlContent,recipients:{listIds:[list.id]},tag:'full-circle-verification'});
+  if(validId(draft.id))draftId=draft.id;
+ }catch{}
+ const passed=draftId!==null;
+ await db.from('email_worker_verifications').upsert({run_kind:'community-health',status:passed?'passed':'failed',provider_status:status,provider_message_id:draftId?String(draftId):null,updated_at:new Date().toISOString()});
+ return {contacts:contacts.status,campaigns:campaigns.status,draftVerified:passed,providerStatus:status,step,providerCode};
 }
 
 async function setStatus(db:SupabaseClient,ids:string[],status:string,extra:Record<string,unknown>={}){
