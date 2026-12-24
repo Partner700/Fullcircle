@@ -449,6 +449,7 @@ export function CadetApp() {
   const loadNotificationsNow = useCallback(async () => {
     if (!profile) return;
     const notifs: CadetNotification[] = [];
+    const ledgerEntriesPromise = fetchLedgerEntries(profile.id, 60).catch(() => []);
     const persistedLedgerIds = new Set<string>();
     const persistedMessageIds = new Set<string>();
     const persistedReactionIds = new Set<string>();
@@ -493,10 +494,13 @@ export function CadetApp() {
       if (getDayType(new Date()) === 'weekday') {
         const attendanceStatus = rec?.attendance_status || 'unmarked';
         if (attendanceStatus === 'present') {
+          const attendanceReward = (await ledgerEntriesPromise).find((entry) => entry.source_type === 'attendance' && entry.source_reference === today && entry.amount > 0);
           notifs.push({
             id: `attendance-${today}`,
             title: rec?.attendance_late ? 'Morning call marked late' : 'Morning call confirmed',
-            text: `Your sentry marked you present for morning call. +${formatDenarii(200)} Ð awarded.`,
+            text: attendanceReward
+              ? `Your sentry marked you present for morning call. +${attendanceReward.amount.toLocaleString('en-US')} Ð awarded.`
+              : 'Your sentry marked you present for morning call.',
             type: 'success',
             actionTab: 'dashboard',
             actionLabel: 'Open Dashboard',
@@ -603,7 +607,7 @@ export function CadetApp() {
     } catch {}
 
     try {
-      const ledgerEntries = await fetchLedgerEntries(profile.id, 60);
+      const ledgerEntries = await ledgerEntriesPromise;
       ledgerEntries
         .filter((entry) => !persistedLedgerIds.has(entry.id))
         .filter((entry) => new Date(entry.created_at).getTime() >= Date.now() - 3 * 86400000)

@@ -28,7 +28,7 @@ import { updateReactionOptimistically } from '../../lib/reactionState';
 import { openProfileCv } from '../../lib/profileCv';
 import { subscribeToScopedChanges } from '../../lib/scopedRealtime';
 import { supabase } from '../../lib/supabase';
-import { DAILY_GAME_LEVELS } from '../../lib/constants';
+import { DAILY_GAME_LEVELS, morningCallRewardDenarii } from '../../lib/constants';
 import {
   announceNewcomerGuidanceAction,
   NEWCOMER_GUIDANCE_HERO_EVENT,
@@ -292,12 +292,14 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
   };
   const todayRecord = records.find((r) => r.record_date === today);
   const attendanceDone = todayRecord?.attendance_status === 'present';
+  const attendanceReward = ledger.find((entry) => entry.source_type === 'attendance' && entry.source_reference === today && entry.amount > 0);
+  const attendanceRewardLabel = (attendanceReward?.amount ?? morningCallRewardDenarii(today)).toLocaleString('en-US');
   const attendanceNote = dayType === 'saturday'
     ? 'No attendance on Saturdays'
     : dayType === 'sunday'
       ? 'No attendance on Sundays'
       : todayRecord?.attendance_status === 'present'
-        ? `${todayRecord.attendance_late ? 'Marked late · ' : ''}+1,000D awarded`
+        ? `${todayRecord.attendance_late ? 'Marked late · ' : ''}${attendanceReward ? `+${attendanceRewardLabel}D awarded` : 'Attendance confirmed'}`
         : todayRecord?.attendance_status === 'absent'
           ? 'Absent from morning call'
           : 'Waiting for sentry mark';
@@ -408,7 +410,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
           <div className="space-y-2">
             <TodayCheckItem
               icon={Sunrise}
-              label="Morning call attendance (+1,000D)"
+              label={`Morning call attendance (+${attendanceRewardLabel}D)`}
               done={attendanceDone}
               n_a={dayType !== 'weekday'}
               note={attendanceNote}

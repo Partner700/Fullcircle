@@ -14,7 +14,7 @@ import {
   CheckCircle2, MinusCircle, Award, Snowflake, Loader2, Coins,
 } from 'lucide-react';
 import { fetchStreakFreezers, purchaseDailyFreezer, purchaseWeeklyFreezer } from '../../lib/queries';
-import { FREEZER_DAILY_COST, FREEZER_WEEKLY_COST, RELIC_SLUGS } from '../../lib/constants';
+import { FREEZER_DAILY_COST, FREEZER_WEEKLY_COST, RELIC_SLUGS, MORNING_CALL_REWARD_DENARII } from '../../lib/constants';
 import type { StreakFreezer } from '../../lib/types';
 
 const REMOVAL_STATE_INFO: Record<
@@ -426,7 +426,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
 	            />
 	            <p>
 	              <strong className="text-ink">Morning Call Reward:</strong> When
-	              your sentry marks you present, you receive 1,000 denarii for that
+	              your sentry marks you present, you receive {MORNING_CALL_REWARD_DENARII.toLocaleString('en-US')} denarii for that
 	              day. The reward is only given once per day.
 	            </p>
 	          </div>

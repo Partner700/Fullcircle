@@ -36,7 +36,7 @@ import {
   reactToDailyVerse, getSubscriptionStatus, fetchAwards, fetchLatestWeeklyQuizRankings,
 } from '../../lib/queries';
 import { computeStreak, getDateDaysAgoISO, getDayType, getTodayISODate, getAppClock, cn, formatShortDate, getRemovalState, isAttendanceOnTime, whatsappUrl, formatDenarii } from '../../lib/utils';
-import { ATTENDANCE_CUTOFF_HOUR } from '../../lib/constants';
+import { ATTENDANCE_CUTOFF_HOUR, morningCallRewardDenarii } from '../../lib/constants';
 import type { Tent, TentMember, Profile, DailyRecord, DailyQuoteFeedItem, StreakInfo, PanelImageSetting, ScheduledAnnouncement, DenariiLedgerEntry, StreakProtectionState, DailyNarrative, FcxExperience, AwardWithRecipient, WeeklyQuizRanking } from '../../lib/types';
 import { TentAvatar, TentGroupMessenger } from '../../components/TentMessenger';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance';
@@ -1132,6 +1132,7 @@ function SentryAttendance({ members, allRecords, strictStreaks, today, dayType, 
   }
 
   const pastCutoff = getAppClock().hour >= ATTENDANCE_CUTOFF_HOUR;
+  const rewardLabel = morningCallRewardDenarii(today).toLocaleString('en-US');
   const attendance = members.map((member) => {
     const records = allRecords[member.user_id] || [];
     const todayRecord = records.find((record) => record.record_date === today);
@@ -1146,7 +1147,7 @@ function SentryAttendance({ members, allRecords, strictStreaks, today, dayType, 
     try {
       const result = await onMark(member.user_id, status);
       if (status === 'present') {
-        setFeedback(`${member.profiles.display_name}: morning call confirmed, +200 Denarii awarded${result?.devotion_submitted ? ', devotion also submitted.' : '. Devotion still needed.'}`);
+        setFeedback(`${member.profiles.display_name}: morning call confirmed${result?.reward_awarded ? `, +${rewardLabel} Denarii awarded` : ' (no additional reward)'}${result?.devotion_submitted ? ', devotion also submitted.' : '. Devotion still needed.'}`);
       } else {
         setFeedback(`${member.profiles.display_name}: marked absent from the morning call.`);
       }
@@ -1166,7 +1167,7 @@ function SentryAttendance({ members, allRecords, strictStreaks, today, dayType, 
       )}
 
       <div className="card p-4 bg-surface">
-        <SectionHeader title="Mark Attendance" subtitle={`${formatShortDate(today)} · Present cadets receive 200 Denarii`} />
+        <SectionHeader title="Mark Attendance" subtitle={`${formatShortDate(today)} · Present cadets receive ${rewardLabel} Denarii`} />
         <div className="mb-4 rounded-lg bg-surface-2 border border-border px-3 py-2.5">
           <div className="flex items-center justify-between text-xs text-stone mb-2">
             <span>{marked.length === members.length ? 'Attendance complete' : `${awaiting.length} cadet${awaiting.length === 1 ? '' : 's'} still to mark`}</span>
