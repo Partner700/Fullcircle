@@ -1,5 +1,5 @@
--- Release 326 draft: city context and International tier. Existing financial and social history is preserved.
--- This migration must be validated in an isolated/rollback test before production.
+-- Release 326: city context and International tier. Existing financial and social history is preserved.
+-- Verified in rollback transactions against the current production schema; apply once using a tracked migration.
 INSERT INTO public.subscription_plans(id,name,amount_xaf,duration_days,is_active,demo_amount_xaf)
 VALUES ('international','Full Circle International',10000,31,false,25)
 ON CONFLICT(id) DO NOTHING;
@@ -1245,7 +1245,7 @@ BEGIN
    RAISE EXCEPTION 'This interaction must use your own account.';
  END IF;
  current_city:=private.fc_active_region(actor);
- IF TG_TABLE_NAME='arena_rooms' AND to_jsonb(NEW)->>'play_mode'='machine' THEN NEW.region_id:=current_city; RETURN NEW; END IF;
+ IF TG_TABLE_NAME='arena_rooms' AND (to_jsonb(NEW)->>'play_mode'='machine' OR public.is_instructor(actor)) THEN NEW.region_id:=current_city; RETURN NEW; END IF;
  IF current_city IS NULL THEN RAISE EXCEPTION 'Confirm your home city to interact with your community.'; END IF;
  IF TG_TABLE_NAME='direct_messages' AND NOT public.fc_region_member_visible((to_jsonb(NEW)->>'recipient_id')::uuid) THEN RAISE EXCEPTION 'Choose the member''s city before messaging them.'; END IF;
  IF TG_TABLE_NAME='daily_verse_comments' AND nullif(to_jsonb(NEW)->>'parent_comment_id','') IS NOT NULL AND NOT EXISTS(
@@ -1264,7 +1264,8 @@ BEGIN
  ELSIF TG_TABLE_NAME IN ('scripture_insight_comments','scripture_insight_reactions') THEN
    IF NOT public.fc_insight_visible((to_jsonb(NEW)->>'insight_id')::uuid) THEN RAISE EXCEPTION 'This discussion belongs to a different city.'; END IF;
  ELSIF TG_TABLE_NAME IN ('arena_participants','arena_viewers','arena_room_messages','arena_room_invites') THEN
-   IF NOT public.fc_room_visible((to_jsonb(NEW)->>'room_id')::uuid) THEN RAISE EXCEPTION 'This Arena room belongs to a different city.'; END IF;
+   IF NOT public.fc_room_visible((to_jsonb(NEW)->>'room_id')::uuid) AND NOT public.is_instructor(actor) THEN RAISE EXCEPTION 'This Arena room belongs to a different city.'; END IF;
+   IF TG_TABLE_NAME='arena_room_invites' AND NOT public.is_instructor(actor) AND NOT public.fc_region_member_visible((to_jsonb(NEW)->>'invitee_id')::uuid) THEN RAISE EXCEPTION 'Invite players in your active city.'; END IF;
  END IF;
  RETURN NEW;
 END $$;
@@ -3591,3 +3592,807 @@ begin
   return query with leaders as (select distinct t.sentry_id as sid from public.tents t where (public.fc_region_resident_visible(t.sentry_id) OR (public.is_instructor(auth.uid()) AND t.camp_id=viewer_camp)) and t.sentry_id is not null), activity as (select h.sentry_id,count(distinct (h.cadet_id,d.day))::numeric/(today-first_day+1) as score from private.leadership_memberships h cross join lateral generate_series(greatest(h.started_on,first_day),least(coalesce(h.ended_on-1,today),today),'1 day'::interval) d(day) where (public.fc_region_resident_visible(h.sentry_id) OR (public.is_instructor(auth.uid()) AND h.camp_id=viewer_camp)) and public.streak_requirement_met(h.cadet_id,d.day::date) group by h.sentry_id), rites as (select r.sentry_id,count(*) as total from private.rite_developments r group by r.sentry_id)
   select p.id,p.display_name,round(coalesce(a.score,0),2),coalesce(r.total,0) from leaders l join public.profiles p on p.id=l.sid left join activity a on a.sentry_id=l.sid left join rites r on r.sentry_id=l.sid order by coalesce(a.score,0) desc,p.id;
 end; $function$;
+
+
+-- Release gate: secure legacy direct-link endpoints and preserve reserved administrative matches.
+CREATE OR REPLACE FUNCTION private.fc_room_visible_for(p_viewer uuid,p_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT coalesce(p_viewer IS NOT NULL AND EXISTS(SELECT 1 FROM public.arena_rooms r WHERE r.id=p_id AND (
+   private.fc_active_region(p_viewer)=coalesce(r.region_id,private.fc_home_region(r.creator_id))
+   OR (r.creator_id=p_viewer AND r.play_mode='machine')
+   OR EXISTS(SELECT 1 FROM public.arena_scheduled_matches s WHERE s.room_id=r.id AND (p_viewer=ANY(s.player_ids) OR p_viewer=s.scheduled_by OR public.is_instructor(p_viewer)))
+ )),false)
+$$;
+REVOKE ALL ON FUNCTION private.fc_room_visible_for(uuid,uuid) FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.fc_room_visible(p_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT private.fc_room_visible_for(auth.uid(),p_id) $$;
+CREATE OR REPLACE FUNCTION public.get_public_arena_room(p_room_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE v_room public.arena_rooms%ROWTYPE; v_schedule public.arena_scheduled_matches%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.fc_room_visible(p_room_id) THEN RETURN NULL; END IF;
+
+  SELECT * INTO v_room FROM public.arena_rooms WHERE id = p_room_id
+    AND status IN ('waiting', 'playing') AND completed_at IS NULL
+    AND (status <> 'waiting' OR coalesce(expires_at, created_at + interval '15 minutes') > now())
+    AND (status <> 'playing' OR (started_at IS NOT NULL AND EXISTS (
+      SELECT 1 FROM public.arena_participants participant
+      WHERE participant.room_id = p_room_id AND participant.forfeited_at IS NULL
+        AND participant.finished_at IS NULL
+        AND coalesce(participant.last_active_at, participant.joined_at, started_at) > now() - interval '3 minutes'
+    )));
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  SELECT * INTO v_schedule FROM public.arena_scheduled_matches WHERE room_id = p_room_id;
+  RETURN jsonb_build_object(
+    'id', v_room.id, 'room_name', v_room.room_name, 'status', v_room.status,
+    'game_type', CASE WHEN v_room.room_name ILIKE '%[arena:ludo]%' THEN 'ludo' ELSE 'standard' END,
+    'play_mode', v_room.play_mode, 'max_players', v_room.max_players,
+    'started_at', v_room.started_at, 'created_at', v_room.created_at,
+    'starts_at', v_schedule.starts_at, 'scheduled', v_schedule.room_id IS NOT NULL,
+    'participants', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('user_id', p.user_id, 'display_name', profile.display_name,
+        'avatar_url', profile.avatar_url, 'score', p.score, 'joined_at', p.joined_at)
+        ORDER BY p.joined_at)
+      FROM public.arena_participants p JOIN public.profiles profile ON profile.id = p.user_id
+      WHERE p.room_id = p_room_id AND p.forfeited_at IS NULL
+    ), '[]'::jsonb),
+    'selected_players', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('user_id', profile.id, 'display_name', profile.display_name,
+        'avatar_url', profile.avatar_url) ORDER BY chosen.ordinal)
+      FROM unnest(v_schedule.player_ids) WITH ORDINALITY AS chosen(id, ordinal)
+      JOIN public.profiles profile ON profile.id = chosen.id
+    ), '[]'::jsonb),
+    'witness_count',
+      (SELECT count(*) FROM public.arena_viewers WHERE room_id = p_room_id AND last_seen_at > now() - interval '2 minutes')
+      + (SELECT count(*) FROM public.arena_guest_witnesses WHERE room_id = p_room_id AND last_seen_at > now() - interval '2 minutes')
+  );
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.get_public_arena_chat(p_room_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.fc_room_visible(p_room_id) THEN RETURN '[]'::jsonb; END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.arena_rooms WHERE id = p_room_id
+    AND status IN ('waiting', 'playing') AND completed_at IS NULL
+    AND (status <> 'waiting' OR coalesce(expires_at, created_at + interval '15 minutes') > now())
+    AND (status <> 'playing' OR (started_at IS NOT NULL AND EXISTS (
+      SELECT 1 FROM public.arena_participants participant
+      WHERE participant.room_id = p_room_id AND participant.forfeited_at IS NULL
+        AND participant.finished_at IS NULL
+        AND coalesce(participant.last_active_at, participant.joined_at, arena_rooms.started_at) > now() - interval '3 minutes'
+    )))) THEN RETURN '[]'::jsonb; END IF;
+  RETURN coalesce((SELECT jsonb_agg(message ORDER BY created_at)
+    FROM (
+      SELECT jsonb_build_object('id', member.id, 'room_id', member.room_id,
+        'sender_id', member.sender_id, 'body', member.body, 'created_at', member.created_at,
+        'sender', jsonb_build_object('id', profile.id, 'display_name', profile.display_name,
+          'avatar_url', profile.avatar_url)) AS message, member.created_at
+      FROM public.arena_room_messages member JOIN public.profiles profile ON profile.id = member.sender_id
+      WHERE member.room_id = p_room_id
+      UNION ALL
+      SELECT jsonb_build_object('id', guest.id, 'room_id', guest.room_id,
+        'sender_id', NULL, 'body', guest.body, 'created_at', guest.created_at,
+        'sender', jsonb_build_object('id', NULL, 'display_name', 'Guest witness', 'avatar_url', NULL)), guest.created_at
+      FROM public.arena_guest_messages guest WHERE guest.room_id = p_room_id
+      ORDER BY created_at DESC LIMIT 80
+    ) recent), '[]'::jsonb);
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.get_public_arena_successor(p_room_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_current uuid := p_room_id; v_next uuid; v_steps integer := 0;
+begin
+  IF auth.uid() IS NOT NULL AND NOT public.fc_room_visible(p_room_id) THEN RETURN NULL; END IF;
+
+ loop
+  select room.restarted_as_room_id into v_next
+  from public.arena_rooms room
+  where room.id = v_current
+    and room.restarted_as_room_id is not null
+    and (
+      (room.status='completed' and room.completion_reason in ('round','draw','forfeit'))
+      or (room.status='cancelled' and room.completion_reason='cancelled')
+    );
+  if v_next is null or v_steps >= 32 then exit; end if;
+  v_current := v_next;
+  v_steps := v_steps + 1;
+ end loop;
+ return case when v_current=p_room_id then null else v_current end;
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.watch_public_arena_room(p_room_id uuid, p_guest_key text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.fc_room_visible(p_room_id) THEN RETURN false; END IF;
+
+  IF char_length(btrim(coalesce(p_guest_key, ''))) NOT BETWEEN 8 AND 200 THEN
+    RAISE EXCEPTION 'A guest session is required.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.arena_rooms room
+    WHERE room.id = p_room_id
+      AND room.status IN ('waiting', 'playing')
+      AND room.completed_at IS NULL
+      AND (room.status <> 'waiting'
+        OR coalesce(room.expires_at, room.created_at + interval '15 minutes') > now())
+      AND (room.status <> 'playing'
+        OR (room.started_at IS NOT NULL AND EXISTS (
+          SELECT 1 FROM public.arena_participants participant
+          WHERE participant.room_id = p_room_id
+            AND participant.forfeited_at IS NULL
+            AND participant.finished_at IS NULL
+            AND coalesce(participant.last_active_at, participant.joined_at, room.started_at)
+                > now() - interval '3 minutes'
+        )))
+  ) THEN
+    RETURN false;
+  END IF;
+
+  INSERT INTO public.arena_guest_witnesses(room_id, guest_key_hash, last_seen_at)
+  VALUES (p_room_id, md5(p_guest_key), now())
+  ON CONFLICT (room_id, guest_key_hash)
+  DO UPDATE SET last_seen_at = now();
+  RETURN true;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.get_public_arena_final_scorecard(p_room_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT CASE WHEN result IS NULL THEN NULL ELSE result
+    || jsonb_build_object('players', journey_private.add_journey_scores(p_room_id, result->'players'))
+    || CASE WHEN result->>'room_name' ILIKE '%[arena:journey]%'
+      THEN jsonb_build_object('game_type', 'journey',
+        'finish_reason', case
+          when game.state->'game'->>'closedByClock'='true' then 'time limit'
+          when exists(select 1 from jsonb_array_elements(game.state->'game'->'players') p where p->>'status'='FINISHED') then 'marathon'
+          when r.completion_reason='forfeit' or
+               (exists(select 1 from jsonb_array_elements(game.state->'game'->'players') p where p ? 'forfeitedPoints') and
+                (select count(*) from jsonb_array_elements(game.state->'game'->'players') p where not p ? 'forfeitedPoints')<=1) then 'forfeiture'
+          when game.state->'game'->>'pointsRemaining'='0' then 'pooling' end,
+        'original_scores', (select jsonb_object_agg(p->>'id',
+          case when p ? 'forfeitedPoints' then (p->>'forfeitedPoints')::integer
+               when p->>'id'=game.state->'game'->>'winnerId' then greatest(0,(p->>'score')::integer -
+                 (select coalesce(sum((other->>'forfeitedPoints')::integer),0) from jsonb_array_elements(game.state->'game'->'players') other))
+               else (p->>'score')::integer end)
+          from jsonb_array_elements(game.state->'game'->'players') p where p ? 'score'),
+        'forfeited_ids', array(select p.user_id from public.arena_participants p where p.room_id=p_room_id and p.forfeited_at is not null)) ELSE '{}'::jsonb END
+    || CASE WHEN result->>'room_name' ILIKE '%[arena:journey]%'
+      AND game.state->'game'->>'winnerId' IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM public.arena_match_series_rounds round WHERE round.room_id = p_room_id)
+      THEN jsonb_build_object('winner_id', game.state->'game'->>'winnerId')
+      ELSE '{}'::jsonb END END
+  FROM (SELECT journey_private.get_public_arena_final_scorecard(p_room_id) result) data
+  LEFT JOIN public.arena_journey_games game ON game.room_id = p_room_id
+  left join public.arena_rooms r on r.id=p_room_id WHERE auth.uid() IS NULL OR public.fc_room_visible(p_room_id);
+$function$
+;
+CREATE OR REPLACE FUNCTION public.get_public_arena_journey_matchup(p_room_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT journey_private.add_journey_scores(p_room_id,journey_private.get_public_arena_journey_matchup(p_room_id)) WHERE auth.uid() IS NULL OR public.fc_room_visible(p_room_id);
+$function$
+;
+CREATE OR REPLACE FUNCTION public.get_arena_chat_game_calls(p_source_room_id uuid)
+ RETURNS TABLE(id uuid, source_room_id uuid, target_room_id uuid, creator_id uuid, creator_name text, creator_avatar_url text, challenged_user_id uuid, challenged_user_name text, challenged_user_avatar_url text, challenge_status text, source_play_mode text, game_type text, room_name text, stake_amount integer, max_players integer, participant_count integer, participant_ids uuid[], room_status text, expires_at timestamp with time zone, created_at timestamp with time zone, updated_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NOT public.fc_room_visible(p_source_room_id) THEN RETURN; END IF;
+
+  IF auth.uid() IS NULL OR NOT (
+    EXISTS (
+      SELECT 1
+      FROM public.arena_chat_game_calls game_call
+      WHERE game_call.source_room_id = p_source_room_id
+        AND auth.uid() IN (game_call.creator_id, game_call.challenged_user_id)
+    )
+    OR
+    EXISTS (
+      SELECT 1
+      FROM public.arena_participants participant
+      WHERE participant.room_id = p_source_room_id
+        AND participant.user_id = auth.uid()
+        AND participant.forfeited_at IS NULL
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.arena_viewers viewer
+      WHERE viewer.room_id = p_source_room_id
+        AND viewer.user_id = auth.uid()
+        AND viewer.last_seen_at >= now() - interval '2 minutes'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Only players and current viewers can read this Arena chat.';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    game_call.id,
+    game_call.source_room_id,
+    game_call.target_room_id,
+    game_call.creator_id,
+    coalesce(creator.display_name, 'Arena player')::text,
+    creator.avatar_url,
+    game_call.challenged_user_id,
+    challenged.display_name,
+    challenged.avatar_url,
+    game_call.response_status,
+    source.play_mode,
+    game_call.game_type,
+    target.room_name,
+    target.stake_amount,
+    target.max_players,
+    count(participant.user_id)::integer,
+    coalesce(
+      array_agg(participant.user_id ORDER BY participant.joined_at)
+        FILTER (WHERE participant.user_id IS NOT NULL),
+      '{}'::uuid[]
+    ),
+    target.status,
+    target.expires_at,
+    game_call.created_at,
+    game_call.updated_at
+  FROM public.arena_chat_game_calls game_call
+  JOIN public.arena_rooms source ON source.id = game_call.source_room_id
+  JOIN public.arena_rooms target ON target.id = game_call.target_room_id
+  LEFT JOIN public.profiles creator ON creator.id = game_call.creator_id
+  LEFT JOIN public.profiles challenged ON challenged.id = game_call.challenged_user_id
+  LEFT JOIN public.arena_participants participant
+    ON participant.room_id = target.id
+    AND participant.forfeited_at IS NULL
+  WHERE game_call.source_room_id = p_source_room_id
+    AND game_call.created_at >= now() - interval '6 hours'
+  GROUP BY game_call.id, creator.display_name, creator.avatar_url,
+    challenged.display_name, challenged.avatar_url,
+    source.id, source.play_mode,
+    target.id, target.room_name, target.stake_amount, target.max_players,
+    target.status, target.expires_at
+  ORDER BY game_call.created_at ASC
+  LIMIT 20;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.get_arena_live_trivia_state(p_room_id uuid)
+ RETURNS TABLE(room_id uuid, question_index integer, actor_kind text, player_id uuid, actor_name text, actor_avatar_url text, phase text, question jsonb, selected_answer text, is_correct boolean, opened_at timestamp with time zone, answered_at timestamp with time zone, updated_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NOT public.fc_room_visible(p_room_id) THEN RETURN; END IF;
+
+  IF auth.uid() IS NULL OR NOT (
+    EXISTS (
+      SELECT 1
+      FROM public.arena_participants participant
+      JOIN public.arena_rooms room ON room.id = participant.room_id
+      WHERE participant.room_id = p_room_id
+        AND participant.user_id = auth.uid()
+        AND room.status = 'playing'
+        AND room.completed_at IS NULL
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.arena_viewers viewer
+      JOIN public.arena_rooms room ON room.id = viewer.room_id
+      WHERE viewer.room_id = p_room_id
+        AND viewer.user_id = auth.uid()
+        AND room.status = 'playing'
+        AND room.completed_at IS NULL
+    )
+    OR (
+      EXISTS (
+        SELECT 1
+        FROM public.role_assignments assignment
+        WHERE assignment.user_id = auth.uid()
+          AND assignment.role = 'instructor'
+          AND assignment.status IN ('active', 'approved')
+      )
+      AND EXISTS (
+        SELECT 1
+        FROM public.arena_rooms room
+        WHERE room.id = p_room_id
+          AND room.status = 'playing'
+          AND room.completed_at IS NULL
+      )
+    )
+  ) THEN
+    RAISE EXCEPTION 'Only players and admitted witnesses can read this Arena turn.';
+  END IF;
+
+  RETURN QUERY
+  SELECT live.room_id,
+    live.question_index,
+    live.actor_kind,
+    live.player_id,
+    CASE
+      WHEN live.actor_kind = 'machine' THEN 'The Scribe'
+      ELSE COALESCE(profile.display_name, 'Arena player')
+    END,
+    CASE WHEN live.actor_kind = 'machine' THEN NULL::text ELSE profile.avatar_url END,
+    live.phase,
+    COALESCE(public.sanitise_arena_questions(room.question_set) -> live.question_index, '{}'::jsonb),
+    live.selected_answer,
+    live.is_correct,
+    live.opened_at,
+    live.answered_at,
+    live.updated_at
+  FROM public.arena_live_trivia_states live
+  JOIN public.arena_rooms room ON room.id = live.room_id
+  LEFT JOIN public.profiles profile ON profile.id = live.player_id
+  WHERE live.room_id = p_room_id
+    AND room.status = 'playing'
+    AND room.completed_at IS NULL;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.get_arena_trivia_feed(p_room_id uuid)
+ RETURNS TABLE(user_id uuid, display_name text, avatar_url text, question_index integer, submitted_answer text, is_correct boolean, figs_earned integer, created_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NOT public.fc_room_visible(p_room_id) THEN RETURN; END IF;
+
+  IF auth.uid() IS NULL OR NOT (
+    EXISTS (
+      SELECT 1 FROM public.arena_participants participant
+      WHERE participant.room_id = p_room_id
+        AND participant.user_id = auth.uid()
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.arena_viewers viewer
+      WHERE viewer.room_id = p_room_id
+        AND viewer.user_id = auth.uid()
+        AND viewer.last_seen_at >= now() - interval '2 minutes'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Only players and current viewers can watch this Arena feed.';
+  END IF;
+
+  RETURN QUERY
+  SELECT feed.user_id, feed.display_name, feed.avatar_url,
+    feed.question_index, feed.submitted_answer, feed.is_correct,
+    feed.figs_earned, feed.created_at
+  FROM (
+    SELECT response.user_id, profile.display_name, profile.avatar_url,
+      response.question_index, response.submitted_answer, response.is_correct,
+      response.figs_earned, response.created_at
+    FROM public.arena_trivia_responses response
+    JOIN public.profiles profile ON profile.id = response.user_id
+    WHERE response.room_id = p_room_id
+
+    UNION ALL
+
+    SELECT '00000000-0000-0000-0000-000000000000'::uuid, 'The Scribe'::text, NULL::text,
+      machine.question_index, machine.submitted_answer, machine.is_correct,
+      machine.figs_earned, machine.created_at
+    FROM public.arena_machine_trivia_responses machine
+    WHERE machine.room_id = p_room_id
+  ) feed
+  ORDER BY feed.created_at DESC
+  LIMIT 160;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.get_arena_guest_witness_counts(p_room_ids uuid[])
+ RETURNS TABLE(room_id uuid, guest_count bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in to see the Arena lobby.'; END IF;
+  IF coalesce(array_length(p_room_ids, 1), 0) > 50 THEN RAISE EXCEPTION 'Too many rooms requested.'; END IF;
+  RETURN QUERY
+  SELECT guest.room_id, count(*)
+  FROM public.arena_guest_witnesses guest
+  JOIN public.arena_rooms room ON room.id = guest.room_id
+  WHERE guest.room_id = ANY(p_room_ids) AND public.fc_room_visible(guest.room_id)
+    AND guest.last_seen_at > now() - interval '2 minutes'
+    AND room.status IN ('waiting', 'playing') AND room.completed_at IS NULL
+  GROUP BY guest.room_id;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.join_arena_room(p_room_id uuid, p_user_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_room public.arena_rooms%ROWTYPE;
+  v_balance bigint;
+  v_count integer;
+  v_joiner_name text;
+  v_participant record;
+BEGIN
+  IF NOT public.fc_room_visible(p_room_id) THEN RAISE EXCEPTION 'This room is outside your active community.'; END IF;
+
+  IF auth.uid() IS NOT NULL AND auth.uid() <> p_user_id THEN
+    RAISE EXCEPTION 'You can only join arena rooms as yourself.';
+  END IF;
+
+  PERFORM public.expire_stale_arena_rooms();
+
+  SELECT * INTO v_room
+  FROM public.arena_rooms
+  WHERE id = p_room_id AND status = 'waiting'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Room not found or not accepting players.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.arena_participants
+    WHERE room_id = p_room_id AND user_id = p_user_id
+  ) THEN
+    UPDATE public.arena_room_invites
+    SET status = 'accepted', responded_at = now()
+    WHERE room_id = p_room_id AND invitee_id = p_user_id AND status = 'pending';
+    RETURN;
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.arena_participants WHERE room_id = p_room_id;
+  IF v_count >= v_room.max_players THEN
+    RAISE EXCEPTION 'Room is full.';
+  END IF;
+
+  SELECT public.get_user_denarii_total(p_user_id) INTO v_balance;
+  IF v_balance < v_room.stake_amount THEN
+    RAISE EXCEPTION 'Insufficient denarii for stake. You need % but have %.', v_room.stake_amount, v_balance;
+  END IF;
+
+  INSERT INTO public.arena_participants (room_id, user_id, stake_paid)
+  VALUES (p_room_id, p_user_id, true);
+
+  IF v_count = 1 THEN
+    UPDATE public.arena_rooms
+    SET expires_at = now() + interval '10 minutes'
+    WHERE id = p_room_id AND status = 'waiting';
+  END IF;
+
+  INSERT INTO public.denarii_ledger_entries (user_id, amount, source_type, source_reference, description)
+  VALUES (p_user_id, -v_room.stake_amount, 'arena_stake', p_room_id::text, 'Arena stake for room ' || v_room.room_name);
+
+  UPDATE public.arena_room_invites
+  SET status = 'accepted', responded_at = now()
+  WHERE room_id = p_room_id AND invitee_id = p_user_id AND status = 'pending';
+
+  SELECT display_name INTO v_joiner_name FROM public.profiles WHERE id = p_user_id;
+
+  FOR v_participant IN
+    SELECT user_id FROM public.arena_participants
+    WHERE room_id = p_room_id AND user_id <> p_user_id
+  LOOP
+    PERFORM public.notify_user(
+      v_participant.user_id,
+      p_user_id,
+      'arena',
+      'Arena player joined',
+      COALESCE(v_joiner_name, 'A player') || ' joined "' || v_room.room_name || '". Launch within 10 minutes.',
+      'arena',
+      jsonb_build_object('room_id', p_room_id, 'joined_user_id', p_user_id)
+    );
+  END LOOP;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.watch_arena_room(p_room_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_status text;
+  v_started_at timestamptz;
+  v_completed_at timestamptz;
+  v_intertent boolean;
+BEGIN
+  IF NOT public.fc_room_visible(p_room_id) THEN RAISE EXCEPTION 'This room is outside your active community.'; END IF;
+
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Sign in before witnessing an Arena match.';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM private.intertent_fixtures WHERE room_id=p_room_id
+  ) INTO v_intertent;
+
+  -- Spectators read room status but never alter the room; do not acquire
+  -- the row lock used by active players and turn commands.
+  SELECT room.status,room.started_at,room.completed_at
+  INTO v_status,v_started_at,v_completed_at
+  FROM public.arena_rooms room WHERE room.id=p_room_id;
+
+  IF NOT FOUND OR v_status NOT IN ('waiting','playing')
+     OR v_completed_at IS NOT NULL
+     OR (v_status='playing' AND v_started_at IS NULL) THEN
+    RAISE EXCEPTION 'This Arena match has ended and cannot be witnessed.';
+  END IF;
+
+  -- Even a selected competitor who opens a witness link enters as a player.
+  -- The join function takes the proper lock and controls admission.
+  IF v_intertent AND v_status IN ('waiting','playing')
+     AND EXISTS(
+       SELECT 1 FROM public.arena_scheduled_matches s
+       WHERE s.room_id=p_room_id AND v_user_id=ANY(s.player_ids)
+     ) THEN
+    RETURN public.join_instructor_arena_match(p_room_id);
+  END IF;
+
+  IF EXISTS(
+    SELECT 1 FROM public.arena_participants a
+    WHERE a.room_id=p_room_id AND a.user_id=v_user_id
+  ) THEN
+    RAISE EXCEPTION 'You are already playing in this Arena match.';
+  END IF;
+
+  DELETE FROM public.arena_viewers
+  WHERE user_id=v_user_id AND room_id<>p_room_id;
+
+  -- Verify eligibility again at insertion time without locking game rows.
+  INSERT INTO public.arena_viewers(room_id,user_id)
+  SELECT p_room_id,v_user_id
+  FROM public.arena_rooms room
+  WHERE room.id=p_room_id
+    AND room.status IN ('waiting','playing')
+    AND room.completed_at IS NULL
+    AND (room.status='waiting' OR room.started_at IS NOT NULL)
+  ON CONFLICT(room_id,user_id) DO UPDATE SET last_seen_at=now();
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'This Arena match has ended and cannot be witnessed.';
+  END IF;
+  RETURN true;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.post_public_arena_comment(p_room_id uuid, p_guest_key text, p_body text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE v_hash text; v_id uuid;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.fc_room_visible(p_room_id) THEN RAISE EXCEPTION 'Sign in and select this city to comment.'; END IF;
+
+  IF char_length(btrim(coalesce(p_guest_key, ''))) NOT BETWEEN 8 AND 200 THEN
+    RAISE EXCEPTION 'A guest session is required.';
+  END IF;
+  IF char_length(btrim(coalesce(p_body, ''))) NOT BETWEEN 1 AND 500 THEN
+    RAISE EXCEPTION 'Write a message of at most 500 characters.';
+  END IF;
+  IF public.get_public_arena_room(p_room_id) IS NULL THEN
+    RAISE EXCEPTION 'This Arena room is no longer live.';
+  END IF;
+  v_hash := md5(p_guest_key);
+  IF EXISTS (SELECT 1 FROM public.arena_guest_messages
+             WHERE room_id = p_room_id AND guest_key_hash = v_hash
+               AND created_at > now() - interval '8 seconds') THEN
+    RAISE EXCEPTION 'Wait a moment before commenting again.';
+  END IF;
+  IF (SELECT count(*) FROM public.arena_guest_messages
+      WHERE room_id = p_room_id AND guest_key_hash = v_hash
+        AND created_at > now() - interval '1 hour') >= 30 THEN
+    RAISE EXCEPTION 'The guest message limit has been reached for now.';
+  END IF;
+  INSERT INTO public.arena_guest_messages(room_id, guest_key_hash, body)
+  VALUES (p_room_id, v_hash, btrim(p_body)) RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.toggle_public_scripture_insight_reaction(p_insight_id uuid, p_guest_key text, p_reaction_type text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_guest_hash text;
+BEGIN
+  IF NOT public.fc_insight_visible(p_insight_id) THEN RAISE EXCEPTION 'This insight is outside your active community.'; END IF;
+ IF NOT public.has_current_subscription_access(auth.uid()) THEN RAISE EXCEPTION 'This feature requires a subscription.' USING ERRCODE = '42501'; END IF;
+  IF char_length(btrim(coalesce(p_guest_key, ''))) < 8
+     OR char_length(btrim(coalesce(p_guest_key, ''))) > 200 THEN
+    RAISE EXCEPTION 'A valid guest session is required.';
+  END IF;
+  IF p_reaction_type NOT IN ('heart', 'lightbulb') THEN
+    RAISE EXCEPTION 'Unsupported insight reaction.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.scripture_verse_insights insight WHERE insight.id = p_insight_id) THEN
+    RAISE EXCEPTION 'Insight not found.';
+  END IF;
+
+  v_guest_hash := md5(btrim(p_guest_key));
+
+  DELETE FROM public.public_scripture_insight_reactions reaction
+  WHERE reaction.insight_id = p_insight_id
+    AND reaction.guest_key_hash = v_guest_hash
+    AND reaction.reaction_type = p_reaction_type;
+
+  IF FOUND THEN
+    RETURN false;
+  END IF;
+
+  INSERT INTO public.public_scripture_insight_reactions(insight_id, guest_key_hash, reaction_type)
+  VALUES (p_insight_id, v_guest_hash, p_reaction_type)
+  ON CONFLICT (insight_id, guest_key_hash, reaction_type) DO NOTHING;
+
+  RETURN true;
+END;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.set_daily_quote_reaction(p_quote_user_id uuid, p_quote_record_date date, p_reactor_user_id uuid, p_reaction_type text, p_reacted boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_changed integer := 0;
+  v_reactor_name text;
+BEGIN
+  IF NOT public.fc_region_resident_visible(p_quote_user_id) THEN RAISE EXCEPTION 'This quote is outside your active community.'; END IF;
+
+  IF auth.uid() IS NULL OR auth.uid() IS DISTINCT FROM p_reactor_user_id THEN
+    RAISE EXCEPTION 'You can only change your own reaction.';
+  END IF;
+  IF p_reaction_type NOT IN ('amen', 'spark', 'thoughtful') THEN
+    RAISE EXCEPTION 'Unsupported reaction type.';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.daily_records record
+    WHERE record.user_id = p_quote_user_id
+      AND record.record_date = p_quote_record_date
+      AND nullif(btrim(coalesce(record.daily_quote, '')), '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Quote not found.';
+  END IF;
+
+  IF coalesce(p_reacted, false) THEN
+    INSERT INTO public.daily_quote_reactions(
+      quote_user_id, quote_record_date, reactor_user_id, reaction_type
+    ) VALUES (
+      p_quote_user_id, p_quote_record_date, p_reactor_user_id, p_reaction_type
+    )
+    ON CONFLICT (quote_user_id, quote_record_date, reactor_user_id, reaction_type)
+    DO NOTHING;
+    GET DIAGNOSTICS v_changed = ROW_COUNT;
+
+    IF v_changed > 0 AND p_quote_user_id <> p_reactor_user_id THEN
+      SELECT profile.display_name INTO v_reactor_name
+      FROM public.profiles profile WHERE profile.id = p_reactor_user_id;
+      PERFORM public.notify_user(
+        p_quote_user_id,
+        p_reactor_user_id,
+        'social',
+        'Quote reaction',
+        coalesce(v_reactor_name, 'Someone') || ' reacted to your quote.',
+        'dashboard',
+        jsonb_build_object(
+          'quote_record_date', p_quote_record_date,
+          'reaction_type', p_reaction_type
+        )
+      );
+    END IF;
+  ELSE
+    DELETE FROM public.daily_quote_reactions reaction
+    WHERE reaction.quote_user_id = p_quote_user_id
+      AND reaction.quote_record_date = p_quote_record_date
+      AND reaction.reactor_user_id = p_reactor_user_id
+      AND reaction.reaction_type = p_reaction_type;
+  END IF;
+
+  RETURN jsonb_build_object('success', true, 'reacted', coalesce(p_reacted, false));
+END;
+$function$
+;
+
+CREATE POLICY fc_region_read ON public.arena_chat_game_calls AS RESTRICTIVE FOR SELECT TO PUBLIC USING(public.fc_room_visible(source_room_id) AND public.fc_room_visible(target_room_id));
+CREATE POLICY fc_region_read ON public.arena_scheduled_matches AS RESTRICTIVE FOR SELECT TO PUBLIC USING(public.fc_room_visible(room_id));
+CREATE POLICY fc_region_read ON public.arena_live_trivia_states AS RESTRICTIVE FOR SELECT TO PUBLIC USING(public.fc_room_visible(room_id));
+CREATE POLICY fc_region_read ON public.arena_trivia_responses AS RESTRICTIVE FOR SELECT TO PUBLIC USING(public.fc_room_visible(room_id));
+CREATE POLICY fc_region_read ON public.arena_ludo_public_states AS RESTRICTIVE FOR SELECT TO PUBLIC USING(public.fc_room_visible(room_id));
+
+CREATE OR REPLACE FUNCTION private.fc_notification_region_allowed(p_recipient uuid,p_actor uuid,p_type text,p_action text,p_meta jsonb) RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE city uuid; rid uuid; source text; target text;
+BEGIN
+ IF p_recipient IS NULL THEN RETURN false; END IF;
+ IF p_action='arena' AND p_type IN ('arena','arena_live','arena_invite','arena_scheduled_result') AND coalesce(p_meta->>'room_id','') ~ '^[0-9a-fA-F-]{36}$' THEN
+   BEGIN rid:=(p_meta->>'room_id')::uuid; EXCEPTION WHEN invalid_text_representation THEN RETURN false; END;
+   RETURN private.fc_room_visible_for(p_recipient,rid);
+ END IF;
+ IF p_actor IS NULL OR p_actor=p_recipient THEN RETURN true; END IF;
+ IF p_type='direct_message' THEN
+   IF coalesce(p_meta->>'direct_message_id','') ~ '^[0-9a-fA-F-]{36}$' THEN
+     BEGIN SELECT coalesce(d.region_id,private.fc_home_region(d.sender_id)) INTO city FROM public.direct_messages d WHERE d.id=(p_meta->>'direct_message_id')::uuid; EXCEPTION WHEN invalid_text_representation THEN RETURN false; END;
+   END IF;
+ ELSIF p_type IN ('scripture_insight_mention','scripture_insight_reply') AND coalesce(p_meta->>'insight_id','') ~ '^[0-9a-fA-F-]{36}$' THEN
+   BEGIN city:=private.fc_insight_region((p_meta->>'insight_id')::uuid); EXCEPTION WHEN invalid_text_representation THEN RETURN false; END;
+ ELSIF p_type='social' AND p_action='dashboard' THEN
+   BEGIN city:=private.fc_home_region((p_meta->>'quote_user_id')::uuid); EXCEPTION WHEN invalid_text_representation THEN RETURN false; END;
+ ELSIF p_type='message_mention' AND coalesce(p_meta->>'source_table','') NOT IN ('tent_messages','tent_group_messages') THEN
+   city:=private.fc_active_region(p_actor);
+ ELSE RETURN true;
+ END IF;
+ RETURN coalesce(private.fc_active_region(p_recipient)=coalesce(city,private.fc_home_region(p_actor)),false);
+END $$;
+REVOKE ALL ON FUNCTION private.fc_notification_region_allowed(uuid,uuid,text,text,jsonb) FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.fc_notification_visible(p_actor uuid,p_type text,p_action text,p_meta jsonb) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT auth.uid() IS NOT NULL AND private.fc_notification_region_allowed(auth.uid(),p_actor,p_type,p_action,p_meta)
+$$;
+REVOKE ALL ON FUNCTION public.fc_notification_visible(uuid,text,text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.fc_notification_visible(uuid,text,text,jsonb) TO authenticated;
+CREATE POLICY fc_city_notifications ON public.user_notifications AS RESTRICTIVE FOR SELECT TO authenticated USING(public.fc_notification_visible(actor_id,notification_type,action_key,metadata));
+CREATE OR REPLACE FUNCTION public.notify_user(p_recipient_id uuid, p_actor_id uuid, p_notification_type text, p_title text, p_body text, p_action_key text DEFAULT NULL::text, p_metadata jsonb DEFAULT '{}'::jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_id uuid;
+BEGIN
+  IF p_recipient_id IS NULL OR NULLIF(btrim(COALESCE(p_title, '')), '') IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF NOT private.fc_notification_region_allowed(p_recipient_id,p_actor_id,p_notification_type,p_action_key,p_metadata) THEN RETURN NULL; END IF;
+  INSERT INTO public.user_notifications (
+    recipient_id,
+    actor_id,
+    notification_type,
+    title,
+    body,
+    action_key,
+    metadata
+  )
+  VALUES (
+    p_recipient_id,
+    p_actor_id,
+    COALESCE(NULLIF(btrim(p_notification_type), ''), 'info'),
+    btrim(p_title),
+    COALESCE(NULLIF(btrim(p_body), ''), btrim(p_title)),
+    NULLIF(btrim(COALESCE(p_action_key, '')), ''),
+    COALESCE(p_metadata, '{}'::jsonb)
+  )
+  RETURNING id INTO v_id;
+
+  RETURN v_id;
+END;
+$function$
+;

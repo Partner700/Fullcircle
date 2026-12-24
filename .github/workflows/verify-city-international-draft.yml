@@ -15,4 +15,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: |
+          node --check scripts/full-circle-staging-login-concurrency.mjs
+          node --check scripts/full-circle-staging-arena-witness-concurrency.mjs
+          node scripts/login-arena-reliability-preflight.test.cjs
+          node scripts/sentry-weekly-freezer-gifts.test.cjs
+          node scripts/freezer-cash-market.test.cjs
+          node --experimental-strip-types scripts/mobile-runtime-resilience.test.ts
+          node scripts/startup-resilience.test.cjs
+          node --experimental-strip-types scripts/biblical-journey.test.ts
+          node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts
+          grep -Fq 'Change match start time' src/components/InterTentChampionshipPanel.tsx
+          grep -Fq 'reschedule_intertent_fixture' src/components/InterTentChampionshipPanel.tsx
+          grep -Fq 'InterTentPlayerRankings' src/components/InterTentChampionshipPanel.tsx
+          grep -Fq 'InterTentChallengeBoard' src/screens/cadet/CadetLeaderboard.tsx
+          grep -Fq 'Return leg' src/lib/interTentChampionship.ts
+          grep -Fq 'substitute_intertent_tournament_player' src/components/InterTentSubstitutionControl.tsx
+          grep -Fq 'player_rankings' src/components/InterTentPlayerRankings.tsx
+          grep -Fq 'openSubstitution' src/components/InterTentPlayerRankings.tsx
+          grep -Fq "tab !== 'championship'" src/screens/cadet/CadetLeaderboard.tsx
+          grep -Fq 'ariaLabel="Resident to invite"' src/screens/sentry/SentryApp.tsx
+          grep -Fq 'assign_cadet_to_tent' src/screens/instructor/InstructorApp.tsx
+          grep -Fq 'ranking.values()].filter(p=>!p.removed)' src/components/InterTentPlayerRankings.tsx
+          node scripts/egress-optimization.test.cjs
       - run: npm run build
+      - run: |
+          grep -Fq 'full-circle-release" content="326"' dist/index.html
+          grep -Fq 'full-circle-target-v326' dist/fc-worker.js
+          grep -Fq -- '--full-circle-release-style:"326"' dist/full-circle-release.css
