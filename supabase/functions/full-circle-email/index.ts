@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { renderEmail, type EmailKind, type Language } from './templates.ts';
 import { verifyCommunity, runCommunity } from './community.ts';
+import { runChristmasReceipts } from './christmas.ts';
 
 const TEST_EMAIL='tnsorganization@gmail.com';
 const reply=(value:unknown,status=200)=>Response.json(value,{status});
@@ -77,5 +78,8 @@ Deno.serve(async (req) => {
    review++;
   }
  }
- return reply({sent,review});
+ // The one-time queue is empty unless explicitly seeded by an authorized operator.
+ let christmas:unknown;
+ try{christmas=await runChristmasReceipts(db,provider,sender);}catch{christmas={error:'Christmas receipt queue unavailable'};}
+ return reply({sent,review,christmas});
 });

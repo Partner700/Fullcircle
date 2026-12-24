@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { renderChristmasReceipt,runChristmasReceipts } from '../supabase/functions/full-circle-email/christmas.ts';
+const base={id:'11111111-2222-4333-8444-555555555555',email:'recipient@example.invalid',display_name:'A <B>',language:'en',first_units:52,premium_units:52,relic_types:16,premium_until:'2027-01-24',december_freezers:true};
+const en=renderChristmasReceipt(base),fr=renderChristmasReceipt({...base,language:'fr',first_units:0});
+assert.match(en.textContent,/Total relics gifted: 104/);assert.match(en.textContent,/24 January 2027/);assert.match(en.textContent,/3 daily streak freezers and 1 weekly streak freezer/);assert.match(en.htmlContent,/A &lt;B&gt;/);assert.match(fr.textContent,/Reliques offertes au total: 52/);assert.match(fr.textContent,/24 janvier 2027/);assert.doesNotMatch(fr.textContent,/Premier cadeau/);
+let calls=[],finishes=[];
+const mockDb={rpc:async(name,args)=>{if(name==='claim_christmas_2026_receipts')return {data:[{id:base.id}]};if(name==='christmas_2026_receipt_recipient')return {data:[base]};if(name==='finish_christmas_2026_receipt'){finishes.push(args);return {data:true};}throw Error(name)}};
+let provider=async(path,method,body)=>{calls.push({path,method,body});return path.startsWith('/contacts/')?new Response('{}',{status:404}):Response.json({messageId:'fixture-only'},{status:201});};
+assert.deepEqual(await runChristmasReceipts(mockDb,provider,'sender@example.invalid'),{accepted:1,suppressed:0,review:0});
+assert.equal(calls[1].body.to[0].email,base.email);assert.equal(calls[1].body.to.length,1);assert.equal(calls[1].body.headers.IdempotencyKey,base.id);assert.equal(finishes[0].p_status,'accepted');
+calls=[];finishes=[];provider=async(path)=>{calls.push(path);return Response.json({emailBlacklisted:true})};assert.deepEqual(await runChristmasReceipts(mockDb,provider,'sender@example.invalid'),{accepted:0,suppressed:1,review:0});assert.equal(calls.length,1);assert.equal(finishes[0].p_status,'suppressed');
+calls=[];finishes=[];provider=async(path)=>{calls.push(path);if(path.startsWith('/contacts/'))return new Response('{}',{status:404});throw new Error('timeout');};assert.deepEqual(await runChristmasReceipts(mockDb,provider,'sender@example.invalid'),{accepted:0,suppressed:0,review:1});assert.equal(calls.length,2);assert.equal(finishes[0].p_status,'review');
+console.log('Christmas receipt tests passed: English/French, gift counts, dates, escaping, one recipient, suppression, idempotency, ambiguous delivery.');
