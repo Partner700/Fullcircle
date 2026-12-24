@@ -151,6 +151,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateSession(value);
   }, []);
 
+
+  // A quiet, low-frequency foreground visit signal for opted-in email reminders.
+  // The RPC stores nothing for non-subscribers and cannot affect sign-in.
+  useEffect(() => {
+    const id = session?.user.id;
+    if (!id) return;
+    let lastAttempt = 0;
+    const storageKey = 'fc-email-visit:' + id;
+    const record = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      let previous = lastAttempt;
+      try { previous = Math.max(previous, Number(localStorage.getItem(storageKey)) || 0); } catch {}
+      if (now - previous < 60 * 60 * 1000) return;
+      lastAttempt = now;
+      try { localStorage.setItem(storageKey, String(now)); } catch {}
+      let timezone: string;
+      try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return; }
+      if (timezone) void supabase.rpc('record_email_activity', {p_timezone: timezone}).then(() => {}, () => {});
+    };
+    record();
+    document.addEventListener('visibilitychange', record);
+    const interval = window.setInterval(record, 60 * 60 * 1000);
+    return () => {
+      document.removeEventListener('visibilitychange', record);
+      window.clearInterval(interval);
+    };
+  }, [session?.user.id]);
+
   useEffect(() => {
     profileRef.current = profile;
   }, [profile]);

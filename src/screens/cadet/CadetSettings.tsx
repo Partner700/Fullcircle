@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SectionHeader } from '../../components/AppShell';
 import { PasswordUpdateFlow } from '../../components/PasswordUpdateFlow';
 import { BrowserNotificationSettings } from '../../components/BrowserNotificationSettings';
+import { EmailCommunicationSettings } from '../../components/EmailCommunicationSettings';
 import { supabase } from '../../lib/supabase';
 import { fetchPersonalAwards, fetchUserLiveStats, getSubscriptionStatus } from '../../lib/queries';
 import { cn, formatDenarii } from '../../lib/utils';
@@ -209,6 +210,7 @@ export function CadetSettings({ refreshKey = 0 }: CadetSettingsProps) {
       </div>
 
       <BrowserNotificationSettings />
+      <EmailCommunicationSettings />
 
       {/* Subscription */}
       <div className="card p-5">
