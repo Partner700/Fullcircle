@@ -1,10 +1,12 @@
 import { useEffect,useRef,useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AppSelect } from './AppSelect';
 import { Globe2,X,MapPin,Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
 import { supabase } from '../lib/supabase';
 import { countryName,countries,cityKey,canSwitchCity,requiredCityTier,type CityRegion } from '../lib/regionAccess';
+const countryOptions = countries.map(({code,name})=>({value:code,label:name}));
 type Choice={ id:string;country_code:string;city:string };
 export function RegionSwitcher(){
  const {profile}=useAuth();const {openSubscription}=useSubscriptionAccess();
@@ -42,7 +44,7 @@ export function RegionSwitcher(){
  <div className="flex items-center justify-between mb-3"><h3 className="font-display font-bold">{active?'Switch community':'Confirm your home city'}</h3><button type="button" aria-label="Close" onClick={close}><X size={19}/></button></div>
  {active&&<div className="mb-3 rounded-lg border border-border p-3"><p className="text-xs text-stone">Home: {countryName(active.home_country_code)} · {active.home_city}</p><p className="text-sm font-bold">Viewing {countryName(active.country_code)} · {active.city}</p>{active.id!==active.home_id&&<button type="button" className="btn-secondary mt-2 text-xs" disabled={busy} onClick={()=>void commit(active.home_country_code,active.home_city)}>Return home</button>}</div>}
  <p className="mb-3 text-xs text-stone">{active?'Explore one city at a time. Your personal progress and tent stay at home.':'Choose the city where you normally live. Community access is local until you confirm.'}</p>
- <label className="block text-xs font-bold">Country<select className="input-field mt-1 w-full" disabled={busy} value={country} onChange={e=>{setCountry(e.target.value);setCity('');}}>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+ <div className="block text-xs font-bold"><span className="mb-1 block">Country</span><AppSelect value={country} options={countryOptions} disabled={busy} ariaLabel="Country" placeholder="Choose country" searchable searchPlaceholder="Search countries" emptyText="No countries found." onChange={value=>{setCountry(value);setCity('');}} /></div>
  <label className="mt-3 block text-xs font-bold">City<input className="input-field mt-1 w-full" disabled={busy} value={city} maxLength={100} placeholder="e.g. Yaoundé" onChange={e=>setCity(e.target.value)}/></label>
  {active&&<div className="my-2 space-y-1">{candidates.map(r=><button key={r.id} type="button" onClick={()=>setCity(r.city)} className="flex items-center gap-2 rounded-lg p-2 text-xs w-full text-left hover:bg-surface-2"><MapPin size={13}/>{r.city}{!canSwitchCity(active.tier,active.home_country_code,active.home_city,r.country_code,r.city)&&<Lock size={12}/>}</button>)}</div>}
  {error&&<p role="alert" className="text-xs text-coral my-2">{error}</p>}

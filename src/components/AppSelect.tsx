@@ -19,6 +19,8 @@ export function AppSelect({
   buttonClassName,
   disabled = false,
   searchable = false,
+  searchPlaceholder = 'Search players',
+  emptyText = 'No players found.',
 }: {
   value: string;
   options: AppSelectOption[];
@@ -29,6 +31,8 @@ export function AppSelect({
   buttonClassName?: string;
   disabled?: boolean;
   searchable?: boolean;
+  searchPlaceholder?: string;
+  emptyText?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -78,7 +82,7 @@ export function AppSelect({
       style={{ left: menuRect.left, top: menuRect.top, width: menuRect.width }}
       className="fixed z-[2147483646] max-h-72 overflow-y-auto rounded-2xl border border-border-bright bg-surface/95 p-1.5 shadow-2xl backdrop-blur-xl animate-scale-in"
     >
-      {searchable && <input autoFocus className="input-field mb-1 text-sm" aria-label={`Search ${ariaLabel || 'options'}`} placeholder="Search players" value={search} onChange={(event) => setSearch(event.target.value)} />}
+      {searchable && <input autoFocus className="input-field mb-1 text-sm" aria-label={`Search ${ariaLabel || 'options'}`} placeholder={searchPlaceholder} value={search} onChange={(event) => setSearch(event.target.value)} />}
       <div role="listbox" aria-label={ariaLabel}>
       {options.filter((option) => !searchable || option.label.toLowerCase().includes(search.trim().toLowerCase())).map((option) => {
         const active = option.value === value;
@@ -108,7 +112,7 @@ export function AppSelect({
           </button>
         );
       })}
-      {searchable && !options.some((option) => option.label.toLowerCase().includes(search.trim().toLowerCase())) && <p className="px-3 py-2 text-sm text-stone">No players found.</p>}
+      {searchable && !options.some((option) => option.label.toLowerCase().includes(search.trim().toLowerCase())) && <p className="px-3 py-2 text-sm text-stone">{emptyText}</p>}
       </div>
     </div>
   ) : null;
