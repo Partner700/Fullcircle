@@ -85,6 +85,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
   const [relics, setRelics] = useState<RelicType[]>([]);
   const [relicView, setRelicView] = useState<'all' | 'owned' | 'unowned'>('all');
   const [inventory, setInventory] = useState<Record<string, number>>({});
+  const [transferableInventory, setTransferableInventory] = useState<Record<string, number>>({});
   const [freezers, setFreezers] = useState<StreakFreezer[]>([]);
   const [denarii, setDenarii] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -187,7 +188,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
     try {
       const [relicData, invData, balance, frz, marketPanelImage] = await Promise.all([
         supabase.from('relic_types').select('*').eq('is_active', true).order('denarii_cost', { ascending: true }),
-        supabase.from('relic_inventory').select('relic_type_id, quantity').eq('user_id', profile.id),
+        supabase.from('relic_inventory').select('relic_type_id, quantity, personal_only_quantity').eq('user_id', profile.id),
         fetchMarketBalance(profile.id),
         fetchStreakFreezers(profile.id),
         fetchPanelImageSetting('market').catch(() => null),
@@ -197,6 +198,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
       (invData.data || []).forEach((r: any) => { invMap[r.relic_type_id] = r.quantity; });
       latestInventoryRef.current = invMap;
       setInventory(invMap);
+    setTransferableInventory(Object.fromEntries((invData.data || []).map((row: any) => [row.relic_type_id, Math.max(0, Number(row.quantity || 0) - Number(row.personal_only_quantity || 0))])));
       setDenarii(balance);
       setFreezers(frz);
       setMarketImage(marketPanelImage);
@@ -219,7 +221,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
   const refreshMutableStoreState = useCallback(async () => {
     if (!profile) return null;
     const [invData, balance, frz] = await Promise.all([
-      supabase.from('relic_inventory').select('relic_type_id, quantity').eq('user_id', profile.id),
+      supabase.from('relic_inventory').select('relic_type_id, quantity, personal_only_quantity').eq('user_id', profile.id),
       fetchMarketBalance(profile.id),
       fetchStreakFreezers(profile.id),
     ]);
@@ -228,6 +230,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
     (invData.data || []).forEach((row: any) => { invMap[row.relic_type_id] = Number(row.quantity || 0); });
     latestInventoryRef.current = invMap;
     setInventory(invMap);
+    setTransferableInventory(Object.fromEntries((invData.data || []).map((row: any) => [row.relic_type_id, Math.max(0, Number(row.quantity || 0) - Number(row.personal_only_quantity || 0))])));
     setDenarii(balance);
     setFreezers(frz);
     return invMap;
@@ -726,8 +729,8 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
         <PanelImageBackdrop image={marketImage} opacityFallback={18} veilClassName="bg-navy-2/78" />
         <div className="relative z-10 flex items-center gap-2">
           <Coins size={20} className="text-gold" />
-          <span className="font-display font-bold text-gold text-lg">{formatDenarii(denarii)} Ð</span>
-          <span className="text-xs text-stone">denarii balance</span>
+          <span className="font-display font-bold text-gold text-lg">{billingTier==='international'?'∞':formatDenarii(denarii)+' Ð'}</span>
+          <span className="text-xs text-stone">{billingTier==='international'?'Personal spending · earned balance remains separate':'denarii balance'}</span>
         </div>
         <span className="relative z-10 text-xs text-stone">Cash prices in FCFA</span>
       </div>
@@ -758,10 +761,10 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
           {fcxExperience && (
             <FcxFapshiCheckout key={fcxExperience.id} experience={fcxExperience} className="btn-secondary text-xs"
               onConfirmed={() => { void fetchActiveFcxExperience().then(setFcxExperience).catch(() => undefined); }}>
-              {billingTier==='premium'?'From 2,500':fcxExperience.ticket_price_xaf?.toLocaleString('en-US')}frs
+              {(billingTier==='premium'||billingTier==='international')?'From 2,500':fcxExperience.ticket_price_xaf?.toLocaleString('en-US')}frs
             </FcxFapshiCheckout>
           )}
-          {billingTier!=='premium' && fcxExperience && Number(fcxExperience.ticket_price_xaf) >= 300 && fcxSpacesRemaining > 0 && (
+          {billingTier!=='premium' && billingTier!=='international' && fcxExperience && Number(fcxExperience.ticket_price_xaf) >= 300 && fcxSpacesRemaining > 0 && (
             <button type="button" className="btn-secondary text-xs" onClick={() => addToCart({
               key: fcxExperience.id, name: 'FCX ticket', eventId: fcxExperience.id,
               unitPrice: Number(fcxExperience.ticket_price_xaf), quantity: 1,
@@ -789,7 +792,7 @@ export function CadetStore({ onBalanceChanged, refreshKey = 0, giftRecipients = 
       <HiddenItemsMarket
         denarii={denarii}
         relics={relics}
-        relicInventory={inventory}
+        relicInventory={transferableInventory}
         freezers={freezers}
         onChanged={async () => { await refreshPurchaseState(); }}
         marketImage={marketImage}

@@ -754,6 +754,7 @@ export interface RelicType {
 }
 
 export interface RelicInventory {
+  personal_only_quantity?: number;
   id: string;
   user_id: string;
   relic_type_id: string;
@@ -967,6 +968,7 @@ export interface ChallengeSubmission {
 }
 
 export interface StreakFreezer {
+  personal_only?: boolean;
   id: string;
   user_id: string;
   freezer_type: FreezerType;

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { hasCompleteTopbarStats, mergeConfirmedTopbarStats } from '../../lib/liveStats';
 import { useAuth } from '../../context/AuthContext';
 import { SubscriptionAccessProvider, subscriptionHasPremiumAccess, subscriptionIsExpired } from '../../context/SubscriptionAccessContext';
+import { useBillingTier } from '../../lib/billingTier';
 import { AppShell } from '../../components/AppShell';
 import { StreakStatusIcon } from '../../components/StreakStatusIcon';
 import { ChiRhoMark } from '../../components/ChiRhoMark';
@@ -260,6 +261,7 @@ export function CadetApp() {
   const [readingReturn,setReadingReturn]=useState<(ReadingOrigin & {userId:string})|null>(null);
   useEffect(()=>{if(tab!=='bible'){setBibleTarget(null);setReadingOrigin(null);} if(tab!=='narrative')setReadingReturn(null);},[tab]);
   const [tentInfo, setTentInfo] = useState<{ tent: Tent & { tent_houses?: any } | null; members: (TentMember & { profiles: Profile })[] }>({ tent: null, members: [] });
+  const billingTier=useBillingTier();
   const [denariiTotal, setDenariiTotal] = useState(0);
   const [streakCount, setStreakCount] = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
@@ -1204,10 +1206,10 @@ export function CadetApp() {
             )}
           </div>
           {/* Denarii */}
-          <div data-denarii-target className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-peri-soft border border-border-bright" title={`${denariiTotal.toLocaleString()} Denarii`}>
+          <div data-denarii-target className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-peri-soft border border-border-bright" title={billingTier==='international'?`Unlimited personal spending · earned ${denariiTotal.toLocaleString()} Denarii`:`${denariiTotal.toLocaleString()} Denarii`}>
             <Coins size={16} className="text-gold" />
             <span className="font-display font-bold text-gold text-[13px]">
-              {toolbarReady ? (denariiTotal >= 1000 ? `${(denariiTotal / 1000).toFixed(1)}K` : denariiTotal) : '…'}
+              {billingTier==='international'?'∞':toolbarReady ? (denariiTotal >= 1000 ? `${(denariiTotal / 1000).toFixed(1)}K` : denariiTotal) : '…'}
             </span>
           </div>
         </div>

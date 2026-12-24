@@ -1,3 +1,4 @@
+import { InternationalShirtOrders } from '../../components/InternationalBenefits';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -95,6 +96,7 @@ export function CampWorkspace({ initial }: { initial: Exclude<CampAccess, { role
                 ))}
               </ul>
             </section>
+            <InternationalShirtOrders/>
             <form className="card space-y-3 p-5 text-ink" onSubmit={assign}>
               <h2 className="text-lg font-semibold">Assign or transfer an Instructor</h2>
               <label className="block">Camp

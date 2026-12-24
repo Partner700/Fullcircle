@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { cityKey, canSwitchCity, requiredCityTier, REGION_COUNTRIES } from '../src/lib/regionAccess.ts';
+assert.equal(cityKey(' YAOUNDÉ '),'yaounde');
+assert.equal(cityKey('New  York'),'new york');
+assert.equal(canSwitchCity('standard','CM','Yaoundé','CM','Yaounde'),true);
+assert.equal(canSwitchCity('standard','CM','Yaoundé','CM','Douala'),false);
+assert.equal(canSwitchCity('free','CM','Yaoundé','FR','Paris'),false);
+assert.equal(canSwitchCity('premium','CM','Yaoundé','CM','Douala'),true);
+assert.equal(canSwitchCity('premium','CM','Yaoundé','FR','Paris'),false);
+assert.equal(canSwitchCity('international','CM','Yaoundé','FR','Paris'),true);
+assert.equal(canSwitchCity('international','CM','Yaoundé','CM','Douala'),true);
+assert.equal(requiredCityTier('CM','CM'),'premium');
+assert.equal(requiredCityTier('CM','FR'),'international');
+assert.ok(REGION_COUNTRIES.includes('CM') && REGION_COUNTRIES.includes('FR') && !REGION_COUNTRIES.includes('ZZ'));
+console.log('City entitlement matrix passed');

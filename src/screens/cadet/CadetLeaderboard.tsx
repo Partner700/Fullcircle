@@ -468,6 +468,8 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
       }
 
       const memberAudience: Exclude<BoardAudience, 'instructor'> = requestedAudience;
+      const { data: cityContext } = await supabase.rpc('get_my_region');
+      const regionId = (cityContext as { id?: string } | null)?.id || 'unconfirmed';
 
       const [leaders, boardMovements, independentStreaks, ownMembership] = await Promise.allSettled([
         withBoardTimeout(fetchLeaderboardSnapshots(), 'Weekly board'),
@@ -497,7 +499,7 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
       let quizRowsWithHistory: (QuizScoreboardRow & CompetitiveRow)[];
       let rhudeRowsWithHistory: (RhudeBoardRow & CompetitiveRow)[];
       let marksRowsWithHistory: (MarksBoardRow & CompetitiveRow)[];
-      const historyPrefix = `full-circle-board-history-${memberAudience}`;
+      const historyPrefix = `full-circle-board-history-${regionId}-${memberAudience}`;
 
       if (authoritativeMovements.length > 0) {
         streakRowsWithHistory = rowsFromBoardPayload<StreakLeaderboardRow>(authoritativeMovements, 'streak');
@@ -553,7 +555,7 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
         const marksRowsRaw = (marks.status === 'fulfilled' ? marks.value : []).filter((row: any) => row.role === memberAudience);
         streakRowsWithHistory = hydrateBoardHistory(independentStreakRows, `${historyPrefix}-streak`, (row) => row.user_id, (row) => Number(row.current_streak ?? row.consistency ?? 0));
         liveRowsWithHistory = hydrateBoardHistory(liveRowsRaw, `${historyPrefix}-denarii`, (row) => row.user_id, (row) => Number(row.total_denarii ?? 0));
-        tentRowsWithHistory = hydrateBoardHistory(tentRowsRaw, 'full-circle-board-history-tent', (row) => row.tent_id, (row) => Number(row.combined_score ?? 0));
+        tentRowsWithHistory = hydrateBoardHistory(tentRowsRaw, `${historyPrefix}-tent`, (row) => row.tent_id, (row) => Number(row.combined_score ?? 0));
         quizRowsWithHistory = hydrateBoardHistory(quizRowsRaw, `${historyPrefix}-figs`, (row) => row.user_id, (row) => Number(row.total_score ?? 0));
         rhudeRowsWithHistory = hydrateBoardHistory(rhudeRowsRaw, `${historyPrefix}-rhude`, (row) => row.user_id, (row) => Number(row.rhudes ?? 0));
         marksRowsWithHistory = hydrateBoardHistory(marksRowsRaw, `${historyPrefix}-marks`, (row) => row.user_id, (row) => Number(row.marks ?? 0));

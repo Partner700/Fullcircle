@@ -187,8 +187,8 @@ function ItemComposer({
 
   const verseOptions = useMemo(() => narrativeVerseOptions(narrative), [narrative]);
   const ownedRelics = useMemo(() => relics.filter((relic) => (relicInventory[relic.id] || 0) > 0), [relicInventory, relics]);
-  const readyDaily = freezers.filter((freezer) => freezer.freezer_type === 'daily' && !freezer.used_at && !freezer.applied_to_date && !freezer.activated_at).length;
-  const readyWeekly = freezers.filter((freezer) => freezer.freezer_type === 'weekly' && !freezer.used_at && !freezer.applied_to_date && !freezer.activated_at).length;
+  const readyDaily = freezers.filter((freezer) => freezer.freezer_type === 'daily' && !freezer.personal_only && !freezer.used_at && !freezer.applied_to_date && !freezer.activated_at).length;
+  const readyWeekly = freezers.filter((freezer) => freezer.freezer_type === 'weekly' && !freezer.personal_only && !freezer.used_at && !freezer.applied_to_date && !freezer.activated_at).length;
   const visibleCandidates = candidates.filter((candidate) => candidate.display_name.toLowerCase().includes(search.trim().toLowerCase()));
   const targetCount = Math.max(1, targets.length);
   const perTargetDenarii = Number(rewardDenarii) || 0;

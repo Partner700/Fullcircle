@@ -1,3 +1,4 @@
+import { InternationalBenefitsPanel } from './InternationalBenefits';
 import { useBillingTier } from '../lib/billingTier';
 import { SUBSCRIPTION_REQUIRED_EVENT } from '../lib/commentInteractions';
 import { MobileMoneyFailureMessage } from './MobileMoneyFailureMessage';
@@ -45,6 +46,7 @@ export type SubscriptionStatusView = {
 type PaymentMethod = 'mtn_momo' | 'orange_money';
 
 interface SubscriptionScreenProps {
+  initialPlanId?: 'monthly'|'premium'|'international';
   subStatus?: SubscriptionStatusView | null;
   onActivated?: (status: SubscriptionStatusView) => Promise<void> | void;
 }
@@ -74,10 +76,10 @@ export function SubscriptionGate({ onSubscribe }: { onSubscribe: () => void }) {
   );
 }
 
-export function SubscriptionScreen({ subStatus, onActivated }: SubscriptionScreenProps) {
+export function SubscriptionScreen({ subStatus, onActivated,initialPlanId='monthly' }: SubscriptionScreenProps) {
   const { profile, role } = useAuth();
   const tier = useBillingTier();
-  const [planId,setPlanId]=useState('monthly');
+  const [planId,setPlanId]=useState(initialPlanId as string);
   const [fetchedStatus, setFetchedStatus] = useState<SubscriptionStatusView | null>(null);
   const [plan, setPlan] = useState<SubscriptionPlan | null>(null);
   const [panelImage, setPanelImage] = useState<PanelImageSetting | null>(null);
@@ -352,11 +354,12 @@ export function SubscriptionScreen({ subStatus, onActivated }: SubscriptionScree
         <PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} />
         <div className="relative z-10 space-y-3">
         <h3 className="font-display font-semibold text-ink">Choose your ticket</h3>
-        <p className="text-sm text-stone">Current plan: {tier === 'premium' ? 'Premium' : tier === 'standard' ? 'Standard' : 'Free'}</p>
+        <p className="text-sm text-stone">Current plan: {tier === 'international' ? 'International' : tier === 'premium' ? 'Premium' : tier === 'standard' ? 'Standard' : 'Free'}</p>
         <div className="grid gap-2">
           <div className="relative isolate overflow-hidden rounded-lg bg-surface border border-border p-3"><PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} /><div className="relative z-10"><strong>Free · 0 XAF</strong><p className="text-xs text-stone">Tents, games and your own insights. Tournament entry is paid.</p></div></div>
-          <button type="button" disabled={submitting || payment?.status==='pending'} onClick={()=>{if(planId!=='monthly'){setPlan(null);setError(null);setPlanId('monthly');}}} className={`relative isolate overflow-hidden rounded-lg bg-surface border p-3 text-left ${planId==='monthly'?'border-gold':'border-border'}`}><PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} /><div className="relative z-10"><strong>Standard · 2,000 XAF</strong><p className="text-xs text-stone">Full access, tournaments included, half-price self purchases. FCX unchanged.</p></div></button>
-          <button type="button" disabled={submitting || payment?.status==='pending'} onClick={()=>{if(planId!=='premium'){setPlan(null);setError(null);setPlanId('premium');}}} className={`relative isolate overflow-hidden rounded-lg bg-surface border p-3 text-left ${planId==='premium'?'border-gold':'border-border'}`}><PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} /><div className="relative z-10"><strong>Premium · 5,000 XAF</strong><p className="text-xs text-stone">Cheap self purchases free, expensive relics at quarter price, FCX at 2,500 XAF, 3 daily and 1 weekly freezer each month.</p></div></button>
+          <button type="button" disabled={submitting || payment?.status==='pending'} onClick={()=>{if(planId!=='monthly'){setPlan(null);setError(null);setPlanId('monthly');}}} className={`relative isolate overflow-hidden rounded-lg bg-surface border p-3 text-left ${planId==='monthly'?'border-gold':'border-border'}`}><PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} /><div className="relative z-10"><strong>Standard · 2,000 XAF</strong><p className="text-xs text-stone">Home city, tournaments included, half-price self purchases. FCX unchanged.</p></div></button>
+          <button type="button" disabled={submitting || payment?.status==='pending'} onClick={()=>{if(planId!=='premium'){setPlan(null);setError(null);setPlanId('premium');}}} className={`relative isolate overflow-hidden rounded-lg bg-surface border p-3 text-left ${planId==='premium'?'border-gold':'border-border'}`}><PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} /><div className="relative z-10"><strong>Premium · 5,000 XAF</strong><p className="text-xs text-stone">Switch cities anywhere in your country. Cheap self purchases free, expensive relics at quarter price, FCX at 2,500 XAF, 3 daily and 1 weekly freezer each month.</p></div></button>
+          <button type="button" disabled={submitting || payment?.status==='pending'} onClick={()=>{if(planId!=='international'){setPlan(null);setError(null);setPlanId('international');}}} className={`relative isolate overflow-hidden rounded-lg bg-surface border p-3 text-left ${planId==='international'?'border-gold':'border-border'}`}><PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} /><div className="relative z-10"><strong>International · 10,000 XAF</strong><p className="text-xs text-stone">Switch to any city worldwide. All Premium benefits, unlimited personal Denarii, quarter-price eligible cash purchases, one included FCX ticket per subscription period, and one welcome T-shirt.</p></div></button>
         </div>
         </div>
       </section>}
@@ -442,6 +445,7 @@ export function SubscriptionScreen({ subStatus, onActivated }: SubscriptionScree
         </div>
       </section>
 
+      <InternationalBenefitsPanel/>
       <Suspense fallback={<div data-artwork-theme={panelImage?.url ? 'night' : undefined} className="card relative isolate overflow-hidden p-6 text-xs text-stone"><PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} /><div className="relative z-10 flex items-center justify-center gap-2"><Loader2 size={16} className="animate-spin" /> Loading player numbers...</div></div>}>
         <PlayerNumberPicker accessActive={Boolean(accessActive)} panelImage={panelImage} />
       </Suspense>

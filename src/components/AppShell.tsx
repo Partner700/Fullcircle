@@ -1,3 +1,4 @@
+import { RegionSwitcher } from './RegionSwitcher';
 import { type CSSProperties, type ElementType, type ReactNode, useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { cn, formatPlayerNumber } from '../lib/utils';
@@ -433,6 +434,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
                 <div className="min-w-0 pt-0.5">
                   <h2 className="font-display font-extrabold text-peri text-base leading-tight truncate md:text-lg">{headerTitle}</h2>
                   {headerSubtitle && <p className="hidden text-xs text-peri-dim truncate font-medium sm:block">{headerSubtitle}</p>}
+                  <RegionSwitcher/>
                 </div>
               </div>
               <div className="flex flex-shrink-0 items-center gap-2 md:hidden">

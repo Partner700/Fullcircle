@@ -1,3 +1,4 @@
+import { useInternationalBenefits } from './InternationalBenefits';
 import { useBillingTier } from '../lib/billingTier';
 import { AppSelect } from './AppSelect';
 import { MobileMoneyFailureMessage } from './MobileMoneyFailureMessage';
@@ -29,12 +30,17 @@ export function FcxFapshiCheckout({ experience, className, children, onConfirmed
   onConfirmed: () => void;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const {benefits,refresh}=useInternationalBenefits();
+  const [claiming,setClaiming]=useState(false),[claimError,setClaimError]=useState('');
+  const {profile}=useAuth();
+  const availableIncluded=benefits?.tier==='international'&&benefits.fcx_ticket_available&&!experience.registrations.some(r=>r.user_id===profile?.id);
+  const claim=async()=>{if(claiming||!window.confirm('Use your included personal FCX ticket for this event?'))return;setClaiming(true);setClaimError('');try{const {error}=await supabase.rpc('claim_international_fcx_ticket',{p_event_id:experience.id});if(error)throw error;await refresh();onConfirmed();}catch(e){setClaimError((e as {message?:string}).message||'Could not claim the ticket.');}finally{setClaiming(false);}};
   const price = experience.ticket_price_xaf;
   const available = Math.max(0, experience.capacity - experience.registrations.length);
   if (!price || price < 300) return null;
   const line = { key: experience.id, name: 'FCX ticket', unitPrice: price, quantity: 1, eventId: experience.id };
-  return <MarketCartCheckout lines={[line]} className={className} onConfirmed={onConfirmed}
-    quantityLimit={available} attendeeEventId={experience.id} onOpenChange={onOpenChange}>{children}</MarketCartCheckout>;
+  return <>{availableIncluded&&available>0&&<button type="button" className={className} disabled={claiming} onClick={()=>void claim()}>{claiming?'Claiming…':'Claim free personal FCX ticket'}</button>}{claimError&&<p role="alert" className="text-xs text-coral">{claimError}</p>}<MarketCartCheckout lines={[line]} className={className} onConfirmed={onConfirmed}
+    quantityLimit={available} attendeeEventId={experience.id} onOpenChange={onOpenChange}>{availableIncluded?'Buy another ticket':children}</MarketCartCheckout></>;
 }
 
 export function MarketCartCheckout({ lines, className, children, onConfirmed, quantityLimit, onQuantity, onPendingChange, aboveOverlay, onOpenChange, attendeeEventId, giftRecipientId, tournamentRoomId, autoOpen = false }: {
@@ -124,7 +130,7 @@ export function MarketCartCheckout({ lines, className, children, onConfirmed, qu
     }
   }
 
-  const pricedLines = tier==='premium' && attendeeKind==='self' ? lines.map(line => line.eventId ? {...line,unitPrice:2500} : line) : lines;
+  const pricedLines = (tier==='premium'||tier==='international') && attendeeKind==='self' ? lines.map(line => line.eventId ? {...line,unitPrice:2500} : line) : lines;
   const amount = pricedLines.reduce((total, line) => total + line.unitPrice * line.quantity, 0);
   const purchasedLines = useRef<MarketCartLine[]>([]);
   const pendingAttempts = useRef(new Map<string, { payment: CampayPaymentResult; lines: MarketCartLine[] }>());

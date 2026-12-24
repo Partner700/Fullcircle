@@ -47,12 +47,12 @@ export function RegionalChallengeBoard({ viewerId, image, audience, initialCount
     try { const {data,error}=await supabase.rpc('confirm_my_region',{p_country:country,p_city:city});if(error)throw error;setRegion(data as Region); }
     catch(e){setError((e as {message?:string}).message||'Could not confirm region.');} finally{setBusy(false);}
   }
-  const tabs=audience==='sentry'?[['streak','Streak'],['figs','Fig'],['rhudes','Valley'],['command','Command'],['rite','Rite']]:[['streak','Streak'],['figs','Fig'],['denarii','Denarii'],['rhudes','Valley']];
+  const tabs=audience==='sentry'?[['streak','Streak'],['figs','Fig'],['marks','Marks'],['rhudes','Valley'],['command','Command'],['rite','Rite']]:[['streak','Streak'],['figs','Fig'],['denarii','Denarii'],['marks','Marks'],['rhudes','Valley']];
   const group=boardCategory(rows,viewerId,r=>r.user_id,r=>Number(r.score));
   return <div className="space-y-4">
     <ChallengeBoardPanel image={image}>
       <div className="flex items-center gap-2 mb-2"><Globe2 size={20} className="text-gold"/><h3 className="font-display font-semibold text-ink">Regional Challenge Boards</h3></div>
-      <p className="text-xs text-stone">{region?`${region.city} · Compete with residents in your region, across camps.`:'Confirm your country and city to discover your regional community.'}</p>
+      <p className="text-xs text-stone">{region?`${countryNames.of(region.country_code)||region.country_code} · ${region.city} · Compete with residents across camps.`:'Confirm your country and city to discover your regional community.'}</p>
       {region&&<div className="mt-3 flex gap-2 overflow-x-auto">{tabs.map(([key,label])=><button key={key} className={cn('rounded-lg border px-3 py-2 text-xs font-bold whitespace-nowrap',metric===key?'border-brass bg-brass-soft text-brass':'border-border bg-surface/70 text-stone')} onClick={()=>setMetric(key)}>{label}</button>)}</div>}
     </ChallengeBoardPanel>
     <ChallengeBoardPanel image={image}>

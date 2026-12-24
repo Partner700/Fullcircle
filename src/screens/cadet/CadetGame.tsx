@@ -1,3 +1,4 @@
+import { useBillingTier } from '../../lib/billingTier';
 import { ScriptureRelicPopup } from '../../components/ScriptureRelicPopup';
 import { RelicSymbol } from '../../components/RelicSymbol';
 import { GamePoints } from '../../components/GamePoints';
@@ -359,6 +360,8 @@ function GamePlay({ level, mode, narrative, userId, denariiBalance, onExit, onCo
   const [questionLoadError, setQuestionLoadError] = useState<string | null>(null);
   const [relicInventoryRevision, setRelicInventoryRevision] = useState(0);
   const [relicInventory, setRelicInventory] = useState<Record<string, number>>({});
+  const international=useBillingTier()==='international';
+  const hintCost=international?0:HINT_COST, revealCost=international?0:ANSWER_REVEAL_COST;
   const [localDenarii, setLocalDenarii] = useState(denariiBalance);
   const [hintShown, setHintShown] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
@@ -533,11 +536,11 @@ function GamePlay({ level, mode, narrative, userId, denariiBalance, onExit, onCo
 
   const useHint = async () => {
     const question = questions[currentQ];
-    if (hintShown || showFeedback || localDenarii < HINT_COST || !runId || !question?.id) return;
+    if (hintShown || showFeedback || localDenarii < hintCost || !runId || !question?.id) return;
     setHintShown(true);
     try {
       const result = await applyDailyGameQuestionAid(runId, question.id, 'paid-hint');
-      setLocalDenarii((balance) => balance - (result.cost || HINT_COST));
+      setLocalDenarii((balance) => balance - (result.cost ?? hintCost));
       setHintText(result.hint || 'Look carefully at the passage for clues.');
     } catch (error: any) {
       setHintShown(false);
@@ -547,11 +550,11 @@ function GamePlay({ level, mode, narrative, userId, denariiBalance, onExit, onCo
 
   const useAnswerReveal = async () => {
     const question = questions[currentQ];
-    if (answerRevealed || showFeedback || localDenarii < ANSWER_REVEAL_COST || !runId || !question?.id) return;
+    if (answerRevealed || showFeedback || localDenarii < revealCost || !runId || !question?.id) return;
     setAnswerRevealed(true);
     try {
       const result = await applyDailyGameQuestionAid(runId, question.id, 'paid-reveal');
-      setLocalDenarii((balance) => balance - (result.cost || ANSWER_REVEAL_COST));
+      setLocalDenarii((balance) => balance - (result.cost ?? revealCost));
       const revealedAnswer = result.answer_payload?.correct_answer;
       applyAnswerResult(result, revealedAnswer == null ? null : String(revealedAnswer));
     } catch (error: any) {
@@ -874,19 +877,19 @@ function GamePlay({ level, mode, narrative, userId, denariiBalance, onExit, onCo
               )}
               <button
                 onClick={useHint}
-                disabled={hintShown || localDenarii < HINT_COST}
+                disabled={hintShown || localDenarii < hintCost}
                   className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-gold/30 bg-gold-soft text-gold hover:bg-gold/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                title={`Use hint (${HINT_COST} Ð)`}
+                title={`Use hint (${hintCost} Ð)`}
               >
-                  <Lightbulb size={12} /> <span className="hidden sm:inline">Hint </span>{HINT_COST}Ð
+                  <Lightbulb size={12} /> <span className="hidden sm:inline">Hint </span>{hintCost}Ð
               </button>
               <button
                 onClick={useAnswerReveal}
-                disabled={localDenarii < ANSWER_REVEAL_COST}
+                disabled={localDenarii < revealCost}
                   className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-royal/30 bg-royal-soft text-royal hover:bg-royal/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                title={`Reveal answer (${ANSWER_REVEAL_COST} Ð)`}
+                title={`Reveal answer (${revealCost} Ð)`}
               >
-                  <Eye size={12} /> <span className="hidden sm:inline">Reveal </span>{ANSWER_REVEAL_COST}Ð
+                  <Eye size={12} /> <span className="hidden sm:inline">Reveal </span>{revealCost}Ð
               </button>
             </div>
           )}

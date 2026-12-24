@@ -104,7 +104,7 @@ export function SubscriptionAccessProvider({
       {subscriptionFeature && typeof document!=='undefined' && createPortal(<div role="presentation" className="fixed inset-0 z-[2147483630] flex items-center justify-center bg-black/65 p-3" onClick={event=>{if(event.target===event.currentTarget)setSubscriptionFeature(null);}}>
         <section role="dialog" aria-modal="true" aria-label="Subscription checkout" className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl">
           <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-2 bg-surface py-2"><div><h2 className="font-display font-bold">Unlock with a subscription</h2><p className="text-xs text-stone">{subscriptionFeature}</p></div><button autoFocus type="button" className="icon-btn" aria-label="Close subscription checkout" onClick={()=>setSubscriptionFeature(null)}><X size={19}/></button></div>
-          <SubscriptionScreen onActivated={onSubscriptionActivated}/>
+          <SubscriptionScreen initialPlanId={/international/i.test(subscriptionFeature)?'international':/premium/i.test(subscriptionFeature)?'premium':'monthly'} onActivated={onSubscriptionActivated}/>
           <button className="btn-ghost mt-3 w-full text-xs" type="button" onClick={()=>{setSubscriptionFeature(null);onSubscriptionRequired();}}>Open full subscription page</button>
         </section>
       </div>,document.body)}
