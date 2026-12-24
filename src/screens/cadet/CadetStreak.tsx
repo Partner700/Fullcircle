@@ -14,7 +14,7 @@ import {
   CheckCircle2, MinusCircle, Award, Snowflake, Loader2, Coins,
 } from 'lucide-react';
 import { fetchStreakFreezers, purchaseDailyFreezer, purchaseWeeklyFreezer } from '../../lib/queries';
-import { FREEZER_DAILY_COST, FREEZER_WEEKLY_COST, RELIC_SLUGS, MORNING_CALL_REWARD_DENARII } from '../../lib/constants';
+import { FREEZER_DAILY_COST, FREEZER_WEEKLY_COST, RELIC_SLUGS, MORNING_CALL_REWARD_DENARII, MEDITATION_REWARD_DENARII } from '../../lib/constants';
 import type { StreakFreezer } from '../../lib/types';
 
 const REMOVAL_STATE_INFO: Record<
@@ -430,6 +430,10 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
 	              day. The reward is only given once per day.
 	            </p>
 	          </div>
+          <div className="flex gap-3">
+            <Coins size={16} className="text-gold flex-shrink-0 mt-0.5" />
+            <p><strong className="text-ink">Meditation Reward:</strong> Submit your daily meditation to earn {MEDITATION_REWARD_DENARII} Denarii, once per day.</p>
+          </div>
           <div className="flex gap-3">
             <MinusCircle
               size={16}

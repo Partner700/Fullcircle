@@ -611,7 +611,7 @@ export function CadetApp() {
       ledgerEntries
         .filter((entry) => !persistedLedgerIds.has(entry.id))
         .filter((entry) => new Date(entry.created_at).getTime() >= Date.now() - 3 * 86400000)
-        .filter((entry) => ['relic_purchase', 'relic_reward', 'mobile_money', 'campay_payment', 'freezer_daily', 'freezer_weekly', 'arena_stake', 'arena_fee', 'arena_reward', 'quiz_reward', 'fortune_quiz_reward', 'game_level', 'game_blitz', 'attendance'].includes(entry.source_type))
+        .filter((entry) => ['relic_purchase', 'relic_reward', 'mobile_money', 'campay_payment', 'freezer_daily', 'freezer_weekly', 'arena_stake', 'arena_fee', 'arena_reward', 'quiz_reward', 'fortune_quiz_reward', 'game_level', 'game_blitz', 'attendance', 'meditation_reward'].includes(entry.source_type))
         .slice(0, 5)
         .forEach((entry) => {
           const gained = entry.amount > 0;

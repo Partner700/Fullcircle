@@ -28,7 +28,7 @@ import { updateReactionOptimistically } from '../../lib/reactionState';
 import { openProfileCv } from '../../lib/profileCv';
 import { subscribeToScopedChanges } from '../../lib/scopedRealtime';
 import { supabase } from '../../lib/supabase';
-import { DAILY_GAME_LEVELS, morningCallRewardDenarii } from '../../lib/constants';
+import { DAILY_GAME_LEVELS, morningCallRewardDenarii, MEDITATION_REWARD_DENARII } from '../../lib/constants';
 import {
   announceNewcomerGuidanceAction,
   NEWCOMER_GUIDANCE_HERO_EVENT,
@@ -294,6 +294,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
   const attendanceDone = todayRecord?.attendance_status === 'present';
   const attendanceReward = ledger.find((entry) => entry.source_type === 'attendance' && entry.source_reference === today && entry.amount > 0);
   const attendanceRewardLabel = (attendanceReward?.amount ?? morningCallRewardDenarii(today)).toLocaleString('en-US');
+  const meditationReward = ledger.find((entry) => entry.source_type === 'meditation_reward' && entry.source_reference === today && entry.amount > 0);
   const attendanceNote = dayType === 'saturday'
     ? 'No attendance on Saturdays'
     : dayType === 'sunday'
@@ -417,9 +418,10 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
             />
             <TodayCheckItem
               icon={Moon}
-              label="Meditation submitted (before 9 PM local time)"
+              label={`Meditation submitted (+${MEDITATION_REWARD_DENARII}D, before 9 PM local time)`}
               done={todayRecord?.meditation_submitted === true}
-              n_a={false}
+              n_a={dayType === 'sunday'}
+              note={dayType === 'sunday' ? 'No meditation on Sundays' : meditationReward ? `+${meditationReward.amount}D awarded` : undefined}
               onClick={() => onNavigate('narrative')}
             />
             <TodayCheckItem

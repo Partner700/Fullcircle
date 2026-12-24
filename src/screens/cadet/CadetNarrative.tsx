@@ -27,7 +27,7 @@ import { addVerseInsightComment, editVerseInsight, editVerseInsightComment, fetc
 import { supabase } from '../../lib/supabase';
 import { getDayType, cn } from '../../lib/utils';
 import { getPersonalTodayISODate as getTodayISODate, getPersonalClock as getAppClock } from '../../lib/personalDeadlineClock';
-import { MEDITATION_CUTOFF_HOUR, MEDITATION_CUTOFF_MINUTE } from '../../lib/constants';
+import { MEDITATION_CUTOFF_HOUR, MEDITATION_CUTOFF_MINUTE, MEDITATION_REWARD_DENARII } from '../../lib/constants';
 import type { DailyNarrative, ChallengeSubmission, ChallengeProofFormat, PanelImageSetting, Profile } from '../../lib/types';
 import type { CampMentionCandidate, VerseInsightReactionType } from '../../lib/queries';
 import { clearScriptureTarget, readScriptureTarget, type ScriptureNavigationTarget } from '../../lib/scriptureNavigation';
@@ -1608,6 +1608,7 @@ export function CadetNarrative({
               Write Your Meditation
             </h3>
           </div>
+          <p className="text-xs text-stone mb-3">Earn {MEDITATION_REWARD_DENARII} Denarii for a successful meditation submission, once per day.</p>
 
           {/* Best Verse */}
           <div className="mb-4" data-guide="best-verse">

@@ -56,6 +56,7 @@ export const APP_TIME_ZONE = 'Africa/Douala';
 
 export const ATTENDANCE_CUTOFF_HOUR = 12;
 export const MORNING_CALL_REWARD_DENARII = 2000;
+export const MEDITATION_REWARD_DENARII = 500;
 export function morningCallRewardDenarii(recordDate: string): number {
   if (recordDate >= '2026-12-24') return MORNING_CALL_REWARD_DENARII;
   return recordDate >= '2026-12-21' ? 1000 : 200;
