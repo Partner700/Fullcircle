@@ -398,6 +398,7 @@ const documentElement = { dataset: {} };
 const boot = {
   location: { href: scope },
   addEventListener() {},
+  setTimeout() { return 1; },
   clearTimeout() {},
   dispatchEvent() {},
   requestAnimationFrame(callback) { callback(); },
@@ -413,3 +414,4 @@ assert.equal(boot.__fullCircleBootRelease, shellRelease);
 assert.equal(boot.__fullCircleStylesReady, true, 'The built stylesheet must unlock the built app shell.');
 
 run().catch((error) => { console.error(error); process.exitCode = 1; });
+
