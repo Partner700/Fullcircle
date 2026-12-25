@@ -2998,3 +2998,15 @@ Live coverage rechecked: 2401 discoveries, 1189 chapters with at least two, zero
 | Reference | Verdict | Source / limitation |
 |---|---|---|
 | 2 Samuel 7:16 | Revised; readability pass | 2 Samuel 7:11–16 and Luke 1:26–33 ESV/NIV https://www.biblegateway.com/passage/?search=2+Samuel+7%3A1-17%3B+Luke+1%3A26-38&version=ESV%3BNIV ; Luke 1:32–33 NABRE https://bible.usccb.org/bible/luke/1 ; historical fall detail omitted from revised fact, independent historical check remains pending. |
+
+
+### 25 December 2026 — 2 Samuel 8–9 readability continuation
+
+Four production revisions saved and separately read back. Live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Editorial readability assessment only; child-reader and production rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 2 Samuel 8:15 | Revised; readability pass | Hebrew morphology https://biblehub.com/text/2_samuel/8-15.htm ; Psalm 72 comparison retained, fresh direct retrieval failed. |
+| 2 Samuel 8:16 | Revised; readability pass | NIV 8:15–18 https://www.biblegateway.com/passage/?search=2+Samuel+8%3A9-18&version=NIV ; omitted unverified chapter 20 comparison from fact. |
+| 2 Samuel 9:7 | Revised; readability pass | ESV 9:7–13 https://www.esv.org/verses/2%2BSamuel%2B8%E2%80%939%3BJohn%2B2/ ; honour inferred from explicit son comparison. |
+| 2 Samuel 9:10 | Revised; readability pass | ESV 9:9–12 https://www.esv.org/verses/2%2BSamuel%2B8%E2%80%939%3BJohn%2B2/ ; practical significance editorial. |
