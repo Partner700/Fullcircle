@@ -63,9 +63,17 @@ function worker(fetcher, cache = memoryCaches()) {
   const context = vm.createContext({
     URL, Response, Headers, AbortController, console, caches: cache,
     setTimeout: time.setTimeout, clearTimeout: time.clearTimeout,
-    fetch: (request, options) => {
+    fetch: async (request, options) => {
       const url = typeof request === 'string' ? request : request.url;
       requests.push({ url, options });
+      // Discovery validates a candidate's actual startup graph and versioned CSS.
+      if (url.endsWith('/release-manifest.json') && !url.includes('example.test')) return response(JSON.stringify({'index.html': { file: 'assets/index-' + currentRelease + '.js' }}), 'application/json');
+      if (url.includes('full-circle-release.css?v=')) return response(':root{--full-circle-release-style:"' + new URL(url).searchParams.get('v') + '"}', 'text/css');
+      if (/\/assets\/index-\d+\.js$/.test(url)) return response('export default 1', 'application/javascript');
+      if (url.endsWith('/release-manifest.json')) {
+        const result = await fetcher(url, options);
+        return /application\/json/.test(result.headers.get('content-type') || '') ? result : response(JSON.stringify({'index.html': { file: 'assets/index-' + currentRelease + '.js' }}), 'application/json');
+      }
       return Promise.resolve().then(() => fetcher(url, options));
     },
     self: {
@@ -82,7 +90,7 @@ function worker(fetcher, cache = memoryCaches()) {
 }
 
 const response = (text = 'app', type = 'text/html') => new Response(text, { headers: { 'content-type': type } });
-const appHtml = (text = 'app', release = currentRelease) => `<!doctype html><html><head><meta name="full-circle-release" content="${release}"></head><body><main id="root">${text}</main></body></html>`;
+const appHtml = (text = 'app', release = currentRelease) => `<!doctype html><html><head><meta name="full-circle-release" content="${release}"><link rel="stylesheet" href="./full-circle-release.css?v=${release}"><script src="./assets/index-${release}.js"></script></head><body><main id="root">${text}</main></body></html>`;
 const appResponse = (text = 'app', release = currentRelease) => response(appHtml(text, release), 'text/html');
 function mirrorResponse(url, text = 'export const loaded = true;') {
   const result = response(text, 'application/javascript');
@@ -96,6 +104,17 @@ const pendingUntilAborted = (signal) => new Promise((_, reject) => {
   else signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
 });
 
+async function settleWithClock(promise, time) {
+  let done = false, value, failure;
+  promise.then(result => { done = true; value = result; }, error => { done = true; failure = error; });
+  for (let i=0; i<1200 && !done; i++) {
+    await time.advance(100);
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  if (!done) throw new Error('Worker operation did not settle within virtual deadline');
+  if (failure) throw failure;
+  return value;
+}
 async function run() {
   for (const cached of [false, true]) {
     const asset = request('assets/screen-abc.js');
@@ -162,10 +181,10 @@ async function run() {
       url.includes('/assets/') ? 'healthy' : appHtml('healthy'),
       url.includes('/assets/') ? 'application/javascript' : 'text/html',
     ), cache);
-    assert.match(await (await w.networkFirstNavigation(request(), w.event)).text(), /healthy/);
+    const nav = await settleWithClock(w.networkFirstNavigation(request(), w.event), w.time);
+    assert.match(await nav.text(), /healthy/);
     const asset = w.cacheFirstAsset(request('assets/entry-abcd.js'), w.event);
-    await w.time.advance(200);
-    assert.equal(await (await asset).text(), 'healthy', `${behavior} cache must not block network assets.`);
+    assert.equal(await (await settleWithClock(asset, w.time)).text(), 'healthy', `${behavior} cache must not block network assets.`);
   }
   {
     const cache = memoryCaches();
@@ -176,7 +195,7 @@ async function run() {
     await Promise.all(w.event.jobs);
     assert.equal(w.navigation.length, 0, 'An offline worker update must not force an unnecessary refresh.');
     assert.equal(await w.cachedAppShell(), null, 'Pre-cutover and retired shells must never be selected.');
-    assert.notEqual(await (await w.networkFirstNavigation(request(), w.event)).text(), 'restricted-project app');
+    assert.notEqual(await (await settleWithClock(w.networkFirstNavigation(request(), w.event), w.time)).text(), 'restricted-project app');
   }
   {
     const cache = memoryCaches();
@@ -184,7 +203,7 @@ async function run() {
     const w = worker(async () => { throw new Error('offline'); }, cache);
     w.handlers.activate(w.event);
     await Promise.all(w.event.jobs);
-    const fallback = await w.networkFirstNavigation(request(), w.event);
+    const fallback = await settleWithClock(w.networkFirstNavigation(request(), w.event), w.time);
     assert.equal(fallback.status, 503, 'An older cached shell must not be used with the current service worker.');
     assert.match(await fallback.text(), /Full Circle is reconnecting/, 'Offline recovery must remain available without mixing release assets.');
   }
@@ -195,7 +214,7 @@ async function run() {
     w.handlers.activate(w.event);
     await Promise.all(w.event.jobs);
     assert.equal(w.navigation.length, 0, 'A current target release must not interrupt an active quiz or draft.');
-    assert.match(await (await w.networkFirstNavigation(request(), w.event)).text(), /current target app/);
+    assert.match(await (await settleWithClock(w.networkFirstNavigation(request(), w.event), w.time)).text(), /current target app/);
   }
   {
     const manifest = {
@@ -216,11 +235,11 @@ async function run() {
     }, cache);
     const first = w.warmAppShell();
     assert.equal(w.warmAppShell(), first, 'Warming must be single-flight.');
-    await first;
+    await settleWithClock(first, w.time);
     const urls = w.requests.map((item) => item.url);
     assert.ok(!urls.some((url) => /instructor|game|runtime|\.vite/.test(url)));
     assert.ok(urls.includes(scope + 'assets/index-abc.js'));
-    assert.ok(urls.includes(scope + 'full-circle-release.css'));
+    assert.ok(!urls.includes(scope + 'full-circle-release.css'), 'Warm-up must not cache an unversioned stylesheet.');
     assert.ok(peak <= 2, 'Background warm concurrency must be bounded.');
     await w.warmAppShell();
     assert.equal(w.requests.length, urls.length, 'Repeated launches must not flood the network.');
@@ -233,13 +252,13 @@ async function run() {
   }
   {
     const w = worker(async (url) => {
-      assert.equal(url, scope + 'index.html', 'A tab stranded on a bundle URL must request the app document.');
+      assert.ok(url.endsWith('/index.html') || url.endsWith('/release-manifest.json'), 'A tab stranded on a bundle URL must request the app document or its manifest.');
       return appResponse('Full Circle');
     });
-    const delivered = await w.networkFirstNavigation({
+    const delivered = await settleWithClock(w.networkFirstNavigation({
       url: scope + 'assets/retired-entry.js',
       mode: 'navigate',
-    }, w.event);
+    }, w.event), w.time);
     assert.match(await delivered.text(), /Full Circle/);
     assert.match(delivered.headers.get('content-type'), /text\/html/);
   }
@@ -271,7 +290,7 @@ async function run() {
     const cache = memoryCaches();
     await (await cache.open(`full-circle-target-v${currentRelease}-shell`)).put(scope + 'index.html', appResponse('old cached shell', '225'));
     const w = worker(async (url) => url.startsWith(scope) ? appResponse('stale carrier shell', '225') : appResponse('latest mirror shell'));
-    const delivered = await w.networkFirstNavigation({ url: scope, mode: 'navigate' }, w.event);
+    const delivered = await settleWithClock(w.networkFirstNavigation({ url: scope, mode: 'navigate' }, w.event), w.time);
     assert.match(await delivered.text(), /latest mirror shell/, 'An online launch must prefer the current mirror over stale carrier and cached copies.');
     await Promise.all(w.event.jobs);
     assert.match(await (await w.cachedAppShell()).text(), /latest mirror shell/);
@@ -280,7 +299,7 @@ async function run() {
     const cache = memoryCaches();
     await (await cache.open(`full-circle-target-v${currentRelease}-shell`)).put(scope + 'index.html', appResponse('offline shell', '225'));
     const w = worker(async () => { throw new Error('offline'); }, cache);
-    const delivered = await w.networkFirstNavigation({ url: scope, mode: 'navigate' }, w.event);
+    const delivered = await settleWithClock(w.networkFirstNavigation({ url: scope, mode: 'navigate' }, w.event), w.time);
     assert.equal(delivered.status, 503, 'A mismatched offline shell must not load under the current worker.');
     assert.match(await delivered.text(), /Full Circle is reconnecting/, 'The app must provide a recovery route without rendering old release assets.');
   }
@@ -288,10 +307,10 @@ async function run() {
     const cache = memoryCaches();
     await (await cache.open(`full-circle-target-v${currentRelease}-shell`)).put(scope + 'index.html', appResponse('cached shell'));
     const w = worker(async () => appResponse('fresh network shell'), cache);
-    const delivered = await w.networkFirstNavigation({
+    const delivered = await settleWithClock(w.networkFirstNavigation({
       url: scope + `?fc-repair=${currentRelease}`,
       mode: 'navigate',
-    }, w.event);
+    }, w.event), w.time);
     assert.match(await delivered.text(), /fresh network shell/, 'A recovery navigation must bypass the cached shell.');
   }
   {
@@ -301,7 +320,7 @@ async function run() {
     const w = worker(async () => appResponse(), cache);
     const resetEvent = { data: { type: 'RESET_APP_SHELL' }, jobs: [], waitUntil(promise) { this.jobs.push(promise); } };
     w.handlers.message(resetEvent);
-    await Promise.all(resetEvent.jobs);
+    await settleWithClock(Promise.all(resetEvent.jobs), w.time);
     assert.ok((await cache.keys()).includes(`full-circle-target-v${currentRelease}-shell`), 'A recovery attempt must preserve the working shell.');
     assert.doesNotMatch(await w.emergencyRecoveryResponse().text(), /caches\.delete/, 'Retry must not delete the working app cache.');
     assert.doesNotMatch(await w.emergencyRecoveryResponse().text(), /location\.reload\(\)/, 'The emergency retry must not repeat an ordinary reload loop.');

@@ -2,8 +2,8 @@ function christmasIconPath(path) { const now=Date.now(); return now>=Date.parse(
 // This cache namespace belongs only to the restored Supabase project. Never
 // reuse a pre-cutover shell: those bundles still address the restricted
 // project and can make an online phone appear permanently offline.
-const CACHE_VERSION = 'full-circle-target-v321';
-const CACHE_STORAGE_VERSION = 'full-circle-target-v321';
+const CACHE_VERSION = 'full-circle-target-v331';
+const CACHE_STORAGE_VERSION = 'full-circle-target-v331';
 const SHELL_CACHE = `${CACHE_STORAGE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_STORAGE_VERSION}-assets`;
 const PUBLIC_IMAGE_CACHE = 'full-circle-public-images-v1';
@@ -77,13 +77,16 @@ function isFullCircleCache(cacheName) {
 
 async function clearRetiredFullCircleCaches() {
   const cacheNames = await caches.keys();
-  const retiredCacheNames = cacheNames.filter((cacheName) => (
-    isFullCircleCache(cacheName)
-    && cacheName !== SHELL_CACHE
-    && cacheName !== ASSET_CACHE
-    && cacheName !== PUBLIC_IMAGE_CACHE
-    && !/^full-circle-target-v(?:17[7-9]|18\d|19\d|[2-9]\d{2,})-(?:shell|assets)$/.test(cacheName)
-  ));
+  // Keep only the active release and the immediately preceding release,
+  // which may still be open in another tab. Accumulated older caches can
+  // otherwise exhaust iOS storage and leak outdated CSS into a new install.
+  const previousRelease = Number(RECOVERY_MARKER) - 1;
+  const retiredCacheNames = cacheNames.filter((cacheName) => {
+    if (!isFullCircleCache(cacheName)) return false;
+    if (cacheName === SHELL_CACHE || cacheName === ASSET_CACHE || cacheName === PUBLIC_IMAGE_CACHE) return false;
+    const match = /^full-circle-target-v(\d+)-(?:shell|assets)$/.exec(cacheName);
+    return !match || Number(match[1]) < previousRelease;
+  });
   await Promise.all(
     retiredCacheNames.map((cacheName) => caches.delete(cacheName)),
   );
@@ -95,6 +98,7 @@ async function clearAllFullCircleCaches() {
   const fullCircleCacheNames = cacheNames.filter(isFullCircleCache);
   await Promise.all(fullCircleCacheNames.map((cacheName) => caches.delete(cacheName)));
   lastWarmAt = 0;
+  latestShell = null;
   return fullCircleCacheNames;
 }
 
@@ -356,7 +360,7 @@ function warmAppShell() {
   if (lastWarmAt && Date.now() - lastWarmAt < 300_000) return Promise.resolve();
   warming = (async () => {
     const manifest = await readReleaseManifest();
-    const files = ['index.html', 'offline.html', 'manifest.webmanifest', 'full-circle-release.css', ...criticalReleaseFiles(manifest)];
+    const files = ['offline.html', 'manifest.webmanifest', ...criticalReleaseFiles(manifest)];
     // Two background fetches at most, and never fetch already-cached chunks.
     let next = 0;
     const fill = async () => {
@@ -384,7 +388,14 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const retiredCaches = await clearRetiredFullCircleCaches().catch(() => []);
+    // An updating worker must not destroy the last working app before it can
+    // prove that the new shell is reachable. Retain offline-capable caches
+    // during carrier outages; clean the retired set after a current shell
+    // is already verified and cached.
+    const currentShellReady = Boolean(await cachedAppShell().catch(() => null));
+    const retiredCaches = currentShellReady
+      ? await clearRetiredFullCircleCaches().catch(() => [])
+      : [];
     if (self.registration.navigationPreload) {
       await self.registration.navigationPreload.disable().catch(() => undefined);
     }
@@ -439,7 +450,7 @@ self.addEventListener('message', (event) => {
     // An explicit retry may occur on a broken mobile connection. Preserve
     // the last verified shell while attempting to refill missing assets.
     lastWarmAt = 0;
-    event.waitUntil(warmAppShell());
+    event.waitUntil(discoverLatestShell(true).then(() => warmAppShell()));
   } else if (event.data.type === 'WARM_APP_SHELL') {
     // Warm only the entry shell. Fetching every lazy game and admin screen at
     // launch can saturate a mobile connection and delay the screen being used.
@@ -447,7 +458,7 @@ self.addEventListener('message', (event) => {
   } else if (event.data.type === 'OFFLINE_FALLBACK_VISIBLE') {
     event.waitUntil((async () => {
       await warmAppShell();
-      if (await cachedAppShell()) await recoverFallbackClient(event.source);
+      if (await discoverLatestShell(true)) await recoverFallbackClient(event.source);
     })());
   } else if (event.data.type === 'GET_CACHE_STATUS') {
     event.waitUntil((async () => {
@@ -458,49 +469,123 @@ self.addEventListener('message', (event) => {
 });
 
 async function cachedAppShell() {
+  // A cached document is safe only when its stylesheet and scripts belong to
+  // this same service-worker release. Never serve an old shell from a retired
+  // cache: older index.html can otherwise request missing or mismatched chunks.
   return cacheRead(async () => {
-    const names = await caches.keys();
-    // Older installed workers may have cached this very release in an
-    // earlier namespace. Reuse it only if its actual document is current.
-    for (const name of [SHELL_CACHE, ...names.filter(name => name !== SHELL_CACHE && /^full-circle-target-v\d+-shell$/.test(name))]) {
-      const cache = await caches.open(name);
-      const response = (await cache.match(scopedUrl('index.html'), { ignoreVary: true }))
-        || (await cache.match(scopedUrl(''), { ignoreVary: true }));
-      if (!response || !await validReleaseResponse(response, scopedUrl('index.html'), Number(RECOVERY_MARKER))) continue;
-      return localReleaseResponse(response, scopedUrl('index.html'));
-    }
-    return null;
+    const cache = await caches.open(SHELL_CACHE);
+    const response = (await cache.match(scopedUrl('index.html'), { ignoreVary: true }))
+      || (await cache.match(scopedUrl(''), { ignoreVary: true }));
+    if (!response || !await validReleaseResponse(response, scopedUrl('index.html'), Number(RECOVERY_MARKER) - 1)) return null;
+    return localReleaseResponse(response, scopedUrl('index.html'));
   });
 }
 
-async function networkFirstNavigation(request, event) {
-  // Recovery timestamps and share parameters are navigation state, not
-  // deployment identifiers. A stable URL also works with carrier/CDN caches.
-  const releaseRequest = scopedUrl('index.html');
-  const forceNetwork = isRecoveryNavigation(request.url);
-  const networkRequest = fetchReleaseWithFallback(releaseRequest, {
-    cache: forceNetwork ? 'reload' : 'no-cache',
-    minimumDocumentRelease: Number(RECOVERY_MARKER),
-    hedgeDelay: NAVIGATION_MIRROR_DELAY_MS,
-  }).then((response) => {
-    keepAlive(event, safeCachePut(SHELL_CACHE, scopedUrl('index.html'), response.clone()));
-    return response;
-  });
-  keepAlive(event, networkRequest);
-  // Give the live copy a head start even if a cached shell is present. A
-  // recovery navigation waits for the network before using the offline copy.
-  const fallbackAfterDelay = forceNetwork
-    ? networkRequest
-    : wait(NAVIGATION_FALLBACK_DELAY_MS).then(cachedAppShell);
-  try {
-    const first = await Promise.race([networkRequest, fallbackAfterDelay]);
-    return first || await networkRequest;
-  } catch {
-    const recovered = await cachedAppShell();
-    if (recovered) return recovered;
-    const offline = await cacheRead(() => caches.match(scopedUrl('offline.html'), { ignoreVary: true }));
-    return offline ? localReleaseResponse(offline, scopedUrl('offline.html')) : emergencyRecoveryResponse();
+// Discover the newest reachable, complete startup release before serving it.
+const RELEASE_PROBE_MS = 3500;
+const RELEASE_ASSET_MS = 6000;
+const RELEASE_PROBE_INTERVAL_MS = 30000;
+let latestShell = null;
+let lastProbeAt = 0;
+let releaseDiscovery = null;
+
+function trustedReleaseBases() {
+  return [...new Set([self.registration.scope, ...MOBILE_DATA_FALLBACK_BASES])];
+}
+async function fetchFromReleaseBase(base, file, timeout = RELEASE_ASSET_MS) {
+  const url = new URL(file, base).href;
+  const response = await fetchWithDeadline(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error' }, timeout);
+  if (!await validReleaseResponse(response, scopedUrl(file))) throw new Error('Invalid release file: ' + file);
+  return response;
+}
+function stylesheetVersion(css) {
+  const match = /--full-circle-release-style\s*:\s*["']?(\d+)["']?/.exec(css);
+  return match ? Number(match[1]) : 0;
+}
+async function probeRelease(base) {
+  const response = await fetchFromReleaseBase(base, 'index.html', RELEASE_PROBE_MS);
+  const html = await response.clone().text();
+  const release = releaseDocumentVersion(html);
+  if (release < Number(RECOVERY_MARKER) - 1) throw new Error('Retired release');
+  return { base, html, response, release };
+}
+async function verifyReleaseCandidate(candidate) {
+  const manifest = await (await fetchFromReleaseBase(candidate.base, 'release-manifest.json')).json();
+  const entry = manifest['index.html'];
+  if (!entry || !entry.file || !candidate.html.includes('./' + entry.file)) throw new Error('Manifest and release shell disagree');
+  const files = new Set();
+  const visited = new Set();
+  function visit(key) {
+    if (visited.has(key)) return;
+    visited.add(key);
+    const item = manifest[key];
+    if (!item || !item.file) throw new Error('Incomplete entry graph');
+    for (const file of [item.file, ...(item.assets || []), ...(item.css || [])]) {
+      if (!/^assets\/[A-Za-z0-9_.-]+$/.test(file)) throw new Error('Invalid release asset path');
+      files.add(file);
+    }
+    for (const dependency of item.imports || []) visit(dependency);
   }
+  visit('index.html');
+  const cssPath = 'full-circle-release.css?v=' + candidate.release;
+  if (!candidate.html.includes(cssPath)) throw new Error('Stylesheet release mismatch');
+  const css = await fetchFromReleaseBase(candidate.base, cssPath);
+  if (stylesheetVersion(await css.clone().text()) !== candidate.release) throw new Error('Stylesheet marker mismatch');
+  const assets = [...files];
+  let next = 0;
+  // Cache immutable startup dependencies before publishing a new shell.
+  const fill = async () => {
+    while (next < assets.length) {
+      const file = assets[next++];
+      const url = scopedUrl(file);
+      const cached = await cacheRead(async () => (await caches.open(ASSET_CACHE)).match(url, { ignoreVary: true }));
+      if (cached && await validReleaseResponse(cached, url)) continue;
+      const response = await fetchFromReleaseBase(candidate.base, file);
+      await cacheRead(() => safeCachePut(ASSET_CACHE, url, localReleaseResponse(response, url)));
+    }
+  };
+  await Promise.all([fill(), fill()]);
+  await cacheRead(() => safeCachePut(ASSET_CACHE, scopedUrl(cssPath), localReleaseResponse(css, scopedUrl(cssPath))));
+}
+async function discoverLatestShell(force = false) {
+  if (releaseDiscovery) return (await releaseDiscovery)?.clone();
+  if (!force && latestShell && Date.now() - lastProbeAt < RELEASE_PROBE_INTERVAL_MS) return latestShell.response.clone();
+  releaseDiscovery = (async () => {
+    const cached = await cachedAppShell();
+    if (cached) {
+      const release = releaseDocumentVersion(await cached.clone().text());
+      if (!latestShell || latestShell.release < release) latestShell = { release, response: cached };
+    }
+    const results = await Promise.allSettled(trustedReleaseBases().map(probeRelease));
+    const candidates = results.filter(result => result.status === 'fulfilled').map(result => result.value).sort((a,b) => b.release-a.release);
+    for (const candidate of candidates) {
+      if (latestShell && (candidate.release < latestShell.release || (!force && candidate.release === latestShell.release))) break;
+      try {
+        await verifyReleaseCandidate(candidate);
+        const response = localReleaseResponse(candidate.response, scopedUrl('index.html'));
+        latestShell = { release: candidate.release, response };
+        await cacheRead(() => safeCachePut(SHELL_CACHE, scopedUrl('index.html'), response.clone()));
+        break;
+      } catch {
+        // A partially published release must not replace the working copy.
+      }
+    }
+    lastProbeAt = Date.now();
+    return latestShell?.response || null;
+  })().finally(() => { releaseDiscovery = null; });
+  return (await releaseDiscovery)?.clone();
+}
+async function networkFirstNavigation(request, event) {
+  const networkRequest = discoverLatestShell(isRecoveryNavigation(request.url));
+  keepAlive(event, networkRequest);
+  try {
+    const response = await networkRequest;
+    if (response) return response;
+  } catch {}
+  const recovered = await cachedAppShell();
+  if (recovered) return recovered;
+  const offline = await cacheRead(() => caches.match(scopedUrl('offline.html'), { ignoreVary: true }));
+  return offline ? localReleaseResponse(offline, scopedUrl('offline.html')) : emergencyRecoveryResponse();
 }
 
 function emergencyRecoveryResponse() {
@@ -511,8 +596,31 @@ function emergencyRecoveryResponse() {
   });
 }
 
+async function versionedStylesheet(request, event) {
+  const version = Number(new URL(request.url).searchParams.get('v'));
+  if (!Number.isInteger(version) || version < MINIMUM_SAFE_RELEASE) return new Response('', { status: 503 });
+  const cacheKey = scopedUrl('full-circle-release.css?v=' + version);
+  const matches = async response => response && await validReleaseResponse(response, cacheKey) && stylesheetVersion(await response.clone().text()) === version;
+  const cached = await cacheRead(async () => (await caches.open(ASSET_CACHE)).match(cacheKey, { ignoreVary: true }));
+  if (await matches(cached)) return localReleaseResponse(cached, request);
+  try {
+    const response = await Promise.any(trustedReleaseBases().map(async base => {
+      const response = await fetchFromReleaseBase(base, 'full-circle-release.css?v=' + version);
+      if (!await matches(response)) throw new Error('Incorrect stylesheet release');
+      return localReleaseResponse(response, request);
+    }));
+    keepAlive(event, safeCachePut(ASSET_CACHE, cacheKey, response.clone()));
+    return response;
+  } catch { return new Response('', { status: 503, headers: { 'content-type': 'text/css' } }); }
+}
 async function cacheFirstAsset(request, event) {
-  const cached = await cacheRead(() => caches.match(request, { ignoreSearch: true, ignoreVary: true }));
+  // Look in this release's cache only. Global caches.match() could return
+  // last month's CSS for the stable full-circle-release.css URL; React then
+  // refuses to mount because the release marker does not match.
+  const cached = await cacheRead(async () => {
+    const cache = await caches.open(ASSET_CACHE);
+    return cache.match(request, { ignoreSearch: true, ignoreVary: true });
+  });
   if (cached && await validReleaseResponse(cached, request)) return localReleaseResponse(cached, request);
   const response = await fetchReleaseWithFallback(request);
   keepAlive(event, safeCachePut(ASSET_CACHE, request, response.clone()));
@@ -520,7 +628,10 @@ async function cacheFirstAsset(request, event) {
 }
 
 async function cacheFirstShellFile(request, event) {
-  const cached = await cacheRead(() => caches.match(request, { ignoreSearch: true, ignoreVary: true }));
+  const cached = await cacheRead(async () => {
+    const cache = await caches.open(SHELL_CACHE);
+    return cache.match(request, { ignoreSearch: true, ignoreVary: true });
+  });
   if (cached) return localReleaseResponse(cached, request);
   const response = await fetchReleaseWithFallback(request);
   keepAlive(event, safeCachePut(SHELL_CACHE, request, response.clone()));
@@ -585,8 +696,9 @@ self.addEventListener('fetch', (event) => {
 
   const scopePath = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scopePath)) return;
-  if (/\/assets\/[^/]+-[A-Za-z0-9_-]+\.(?:js|css|png|jpe?g|webp|svg|woff2?)$/i.test(url.pathname)
-    || url.pathname.endsWith('/full-circle-release.css')) {
+  if (url.pathname.endsWith('/full-circle-release.css')) {
+    event.respondWith(versionedStylesheet(request, event));
+  } else if (/\/assets\/[^/]+-[A-Za-z0-9_-]+\.(?:js|css|png|jpe?g|webp|svg|woff2?)$/i.test(url.pathname)) {
     event.respondWith(cacheFirstAsset(request, event));
   } else if (url.pathname.includes('/icons/')) {
     event.respondWith(cacheFirstShellFile(request, event));
