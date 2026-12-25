@@ -1,0 +1,36 @@
+name: Verify release 331 updater (no deployment)
+on:
+  push:
+    branches: [release-331/latest-verified-mirror]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/latest-release-mirror.test.cjs
+      - run: node scripts/startup-resilience.test.cjs
+      - run: npm run build
+      - name: Confirm built versions and test compiled bootstrap
+        run: |
+          grep -Fq 'full-circle-release" content="331"' dist/index.html
+          grep -Fq 'full-circle-target-v331' dist/fc-worker.js
+          grep -Fq 'full-circle-target-v331' dist/sw.js
+          grep -Fq -- '--full-circle-release-style:"331"' dist/full-circle-release.css
+          node scripts/startup-resilience.test.cjs
+      - name: Check public origin and mirror (read only)
+        if: always()
+        run: |
+          for base in 'https://fullcircle.partnertai.com/' 'https://tnsorganization.github.io/Full-Circle/'; do
+            echo "$base"
+            curl -fsSL --connect-timeout 5 --max-time 15 -H 'Cache-Control: no-cache' "${base}index.html" -o /tmp/fc-public-shell.html && grep -o 'full-circle-release" content="[0-9]*"' /tmp/fc-public-shell.html || true
+          done

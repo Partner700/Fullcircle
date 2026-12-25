@@ -24,8 +24,12 @@ const fetch=async url=>{
  if(file.startsWith('assets/'))return broken.has(base)&&file.includes('dep')?response('oops','text/html',404):response('export default 1','text/javascript');
  throw Error('missing');
 };
-const context=vm.createContext({URL,Response,Headers,AbortController,fetch,caches,setTimeout,clearTimeout,console,self:{registration:{scope:primary},location:{origin:new URL(primary).origin},addEventListener(){}}});
-vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../public/fc-worker.js'),'utf8'),context);
+function newWorker() {
+ const worker = vm.createContext({URL,Response,Headers,AbortController,fetch,caches,setTimeout,clearTimeout,console,self:{registration:{scope:primary},location:{origin:new URL(primary).origin},addEventListener(){}}});
+ vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../public/fc-worker.js'),'utf8'),worker);
+ return worker;
+}
+const context=newWorker();
 const discover=()=>vm.runInContext('discoverLatestShell(true)',context);
 const version=async r=>Number((await r.text()).match(/content="(\d+)"/)[1]);
 (async()=>{
@@ -42,5 +46,10 @@ const version=async r=>Number((await r.text()).match(/content="(\d+)"/)[1]);
  assert.equal(await version(a),332);assert.equal(await version(b),332);
  const css=await vm.runInContext('versionedStylesheet({url: scopedUrl("full-circle-release.css?v=332")}, null)',context);
  assert.match(await css.text(),/332/);
+ const restarted=newWorker();
+ const retained=await vm.runInContext('discoverLatestShell(true)',restarted);
+ assert.equal(await version(retained),332,'cache survives worker restart');
+ const wrong=await vm.runInContext('versionedStylesheet({url: scopedUrl("full-circle-release.css?v=333")}, null)',restarted);
+ assert.equal(wrong.status,503,'must not serve a cached stylesheet from a different release');
  console.log('Latest-release mirror regression passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
