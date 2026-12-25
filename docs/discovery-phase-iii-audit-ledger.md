@@ -2989,3 +2989,12 @@ Live coverage 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 arch
 | 2 Samuel 7:6 | Revised; readability pass | NET 2 Samuel 7:1–13 https://classic.net.bible.org/bible.php?book=2Sa&chapter=7 ; prior verses 11–13 gap resolved. |
 | 2 Samuel 7:12 | Revised; readability pass | Hebrew H2233 https://biblehub.com/lexicon/2_samuel/7-12.htm ; NET https://classic.net.bible.org/passage.php?passage=2sa+7%3A12-16 ; 1 Kings 8:20 https://www.biblegateway.com/passage/?search=1Kings+8&version=NIV |
 | 2 Samuel 7:16 | Pending | Fall of monarchy and Luke comparison still require fresh source checks. |
+
+
+### 25 December 2026 — 2 Samuel readability continuation
+
+Live coverage rechecked: 2401 discoveries, 1189 chapters with at least two, zero deficit, 273 archived originals. One revision saved and separately read back. Editorial readability assessment only; child-reader and production rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 2 Samuel 7:16 | Revised; readability pass | 2 Samuel 7:11–16 and Luke 1:26–33 ESV/NIV https://www.biblegateway.com/passage/?search=2+Samuel+7%3A1-17%3B+Luke+1%3A26-38&version=ESV%3BNIV ; Luke 1:32–33 NABRE https://bible.usccb.org/bible/luke/1 ; historical fall detail omitted from revised fact, independent historical check remains pending. |
