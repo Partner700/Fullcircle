@@ -214,8 +214,8 @@
           if (!root || root.dataset.fcAppMounted === 'true') return;
           root.innerHTML = '<div data-fc-recovery-shell><div><p style="font-size:16px;font-weight:800">Full Circle is reconnecting.</p><p style="margin-top:9px;color:#cbd5e1;font-size:13px;line-height:1.5">Your account and progress are safe.</p><button data-fc-retry type="button" onclick="window.__repairFullCircleBoot(true)">Try Again</button><p style="margin-top:14px;color:#94a3b8;font-size:11px">Release ' + release + '</p></div></div>';
         };
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
-        else show();
+        if (document.getElementById('root')) show();
+        else document.addEventListener('readystatechange', show, { once: true });
       };
 
       window.__markFullCircleStylesReady = function (link) {
