@@ -40,7 +40,7 @@ if (fs.existsSync(builtIndex)) {
       );
       const css = `${relocatedCss}\n:root{--full-circle-release-style:"${release}"}\n`;
       fs.writeFileSync(releaseCss, css);
-      return `<link rel="stylesheet" href="./full-circle-release.css?v=${release}" data-full-circle-release-styles="true" onload="window.__markFullCircleStylesReady(this)" onerror="window.__loadFullCircleStyleMirror(this)">`;
+      return `<link rel="stylesheet" href="./full-circle-release.css?v=${release}" data-full-circle-release-styles="true" media="print" onload="this.media='all';window.__markFullCircleStylesReady(this)" onerror="window.__loadFullCircleStyleMirror(this)">`;
     },
   );
 
@@ -53,3 +53,4 @@ if (fs.existsSync(builtIndex)) {
   );
   fs.writeFileSync(builtIndex, html);
 }
+

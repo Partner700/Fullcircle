@@ -11,17 +11,19 @@ const caches={keys:async()=>[...files.keys()],delete:async n=>files.delete(n),op
  return {match:async key=>cache.get(typeof key==='string'?key:key.url)?.clone(),put:async(key,value)=>cache.set(typeof key==='string'?key:key.url,value.clone())};
 }};
 const hosts=new Map([[primary,330],[mirror,331],[backup,332]]);
-const broken=new Set(); const cssMismatch=new Set(); 
+const broken=new Set(); const cssMismatch=new Set();
+const slowAssets=new Set(); let pauseProbes=false;
+const delay=(ms,signal)=>new Promise((resolve,reject)=>{const timer=setTimeout(resolve,ms);signal?.addEventListener("abort",()=>{clearTimeout(timer);reject(Error("aborted"));},{once:true});}); 
 const html=v=>'<meta name="full-circle-release" content="'+v+'"><link href="./full-circle-release.css?v='+v+'"><script src="./assets/index-'+v+'.js"></script><div id="root"></div>';
-const fetch=async url=>{
+const fetch=async (url,options={})=>{
  const base=[primary,mirror,backup].find(b=>url.startsWith(b));const version=hosts.get(base);
  if(!version)throw Error('offline');
  const file=url.slice(base.length);
  const response=(body,type,status=200)=>new Response(body,{status,headers:{'content-type':type}});
- if(file==='index.html')return response(html(version),'text/html');
+ if(file==='index.html'){if(pauseProbes)await delay(2500,options.signal);return response(html(version),'text/html');}
  if(file==='release-manifest.json')return response(JSON.stringify({'index.html':{file:'assets/index-'+version+'.js',imports:['dep']},dep:{file:'assets/dep-'+version+'.js'}}),'application/json');
  if(file.startsWith('full-circle-release.css'))return response(':root{--full-circle-release-style:"'+(cssMismatch.has(base)?version-1:version)+'"}','text/css');
- if(file.startsWith('assets/'))return broken.has(base)&&file.includes('dep')?response('oops','text/html',404):response('export default 1','text/javascript');
+ if(file.startsWith('assets/')){if(slowAssets.has(base)&&file.includes('dep'))await delay(6500,options.signal);return broken.has(base)&&file.includes('dep')?response('oops','text/html',404):response('export default 1','text/javascript');}
  throw Error('missing');
 };
 function newWorker() {
@@ -51,5 +53,19 @@ const version=async r=>Number((await r.text()).match(/content="(\d+)"/)[1]);
  assert.equal(await version(retained),332,'cache survives worker restart');
  const wrong=await vm.runInContext('versionedStylesheet({url: scopedUrl("full-circle-release.css?v=333")}, null)',restarted);
  assert.equal(wrong.status,503,'must not serve a cached stylesheet from a different release');
- console.log('Latest-release mirror regression passed');
+ const retry=await vm.runInContext('versionedStylesheet({url: scopedUrl("full-circle-release.css?fc-style=332-123456789")}, null)',context);
+ assert.match(await retry.text(),/332/,'legacy recovery URL must serve the exact expected stylesheet');
+ hosts.set(mirror,333);slowAssets.add(mirror);
+ assert.equal(await version(await discover()),333,'a complete dependency arriving after six seconds must not be rejected');
+ slowAssets.clear();
+ pauseProbes=true;
+ const warmRestart=newWorker();
+ const started=Date.now();
+ const jobs=[];
+ const opened=await vm.runInContext('networkFirstNavigation({url:scopedUrl("")}, {waitUntil(p){p.catch(()=>{})}})',warmRestart);
+ assert.equal(await version(opened),333);
+ assert.ok(Date.now()-started<2200,'a verified cached shell must open before slow network probes finish');
+ pauseProbes=false;
+ console.log('Latest-release mirror and mobile startup regression passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
