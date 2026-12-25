@@ -63,9 +63,17 @@ function worker(fetcher, cache = memoryCaches()) {
   const context = vm.createContext({
     URL, Response, Headers, AbortController, console, caches: cache,
     setTimeout: time.setTimeout, clearTimeout: time.clearTimeout,
-    fetch: (request, options) => {
+    fetch: async (request, options) => {
       const url = typeof request === 'string' ? request : request.url;
       requests.push({ url, options });
+      // Discovery validates a candidate's actual startup graph and versioned CSS.
+      if (url.endsWith('/release-manifest.json') && !url.includes('example.test')) return response(JSON.stringify({'index.html': { file: 'assets/index-' + currentRelease + '.js' }}), 'application/json');
+      if (url.includes('full-circle-release.css?v=')) return response(':root{--full-circle-release-style:"' + new URL(url).searchParams.get('v') + '"}', 'text/css');
+      if (/\/assets\/index-\d+\.js$/.test(url)) return response('export default 1', 'application/javascript');
+      if (url.endsWith('/release-manifest.json')) {
+        const result = await fetcher(url, options);
+        return /application\/json/.test(result.headers.get('content-type') || '') ? result : response(JSON.stringify({'index.html': { file: 'assets/index-' + currentRelease + '.js' }}), 'application/json');
+      }
       return Promise.resolve().then(() => fetcher(url, options));
     },
     self: {
@@ -82,7 +90,7 @@ function worker(fetcher, cache = memoryCaches()) {
 }
 
 const response = (text = 'app', type = 'text/html') => new Response(text, { headers: { 'content-type': type } });
-const appHtml = (text = 'app', release = currentRelease) => `<!doctype html><html><head><meta name="full-circle-release" content="${release}"></head><body><main id="root">${text}</main></body></html>`;
+const appHtml = (text = 'app', release = currentRelease) => `<!doctype html><html><head><meta name="full-circle-release" content="${release}"><link rel="stylesheet" href="./full-circle-release.css?v=${release}"><script src="./assets/index-${release}.js"></script></head><body><main id="root">${text}</main></body></html>`;
 const appResponse = (text = 'app', release = currentRelease) => response(appHtml(text, release), 'text/html');
 function mirrorResponse(url, text = 'export const loaded = true;') {
   const result = response(text, 'application/javascript');
@@ -162,7 +170,9 @@ async function run() {
       url.includes('/assets/') ? 'healthy' : appHtml('healthy'),
       url.includes('/assets/') ? 'application/javascript' : 'text/html',
     ), cache);
-    assert.match(await (await w.networkFirstNavigation(request(), w.event)).text(), /healthy/);
+    const nav = w.networkFirstNavigation(request(), w.event);
+    await w.time.advance(3000);
+    assert.match(await (await nav).text(), /healthy/);
     const asset = w.cacheFirstAsset(request('assets/entry-abcd.js'), w.event);
     await w.time.advance(200);
     assert.equal(await (await asset).text(), 'healthy', `${behavior} cache must not block network assets.`);
@@ -220,7 +230,7 @@ async function run() {
     const urls = w.requests.map((item) => item.url);
     assert.ok(!urls.some((url) => /instructor|game|runtime|\.vite/.test(url)));
     assert.ok(urls.includes(scope + 'assets/index-abc.js'));
-    assert.ok(urls.includes(scope + 'full-circle-release.css'));
+    assert.ok(!urls.includes(scope + 'full-circle-release.css'), 'Warm-up must not cache an unversioned stylesheet.');
     assert.ok(peak <= 2, 'Background warm concurrency must be bounded.');
     await w.warmAppShell();
     assert.equal(w.requests.length, urls.length, 'Repeated launches must not flood the network.');
@@ -233,7 +243,7 @@ async function run() {
   }
   {
     const w = worker(async (url) => {
-      assert.equal(url, scope + 'index.html', 'A tab stranded on a bundle URL must request the app document.');
+      assert.ok(url.endsWith('/index.html') || url.endsWith('/release-manifest.json'), 'A tab stranded on a bundle URL must request the app document or its manifest.');
       return appResponse('Full Circle');
     });
     const delivered = await w.networkFirstNavigation({
