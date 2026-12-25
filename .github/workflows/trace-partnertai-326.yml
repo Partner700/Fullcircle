@@ -1,0 +1,51 @@
+name: Trace last PartnerTAI synchronization (public reads only)
+on:
+  push:
+    branches: [ops/trace-partnertai-326]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fingerprint historical and live deployment files
+        run: |
+          python3 - <<'PY'
+          import hashlib, re, json, urllib.request, concurrent.futures
+          bases = {
+              "PartnerTAI": "https://fullcircle.partnertai.com/",
+              "canonical-326": "https://raw.githubusercontent.com/Partner700/Fullcircle/850e58532217f26963cc58e450945103d81ac6ad/dist/",
+              "mirror-326": "https://raw.githubusercontent.com/TNSorganization/Full-Circle/ef52248d7fcbcc39a8edf5aab3f620aad1048a2d/",
+              "canonical-327": "https://raw.githubusercontent.com/Partner700/Fullcircle/b4b068b49164301fffeac7e4a9524a9621c0c33f/dist/",
+              "live-mirror": "https://tnsorganization.github.io/Full-Circle/",
+          }
+          files = ["index.html", "fc-worker.js", "release-manifest.json", "full-circle-release.css", "full-circle-source-sha.txt", ".fullcircle-source-sha"]
+          def fetch(pair):
+              label, filename = pair
+              try:
+                  request = urllib.request.Request(bases[label]+filename, headers={"Cache-Control":"no-cache","User-Agent":"FullCircle-Release-Diagnostic/1.0"})
+                  with urllib.request.urlopen(request, timeout=12) as response:
+                      body=response.read(6_000_000)
+                      headers={k:response.headers.get(k) for k in ["Last-Modified", "ETag", "Server", "Cache-Control", "Content-Type"] if response.headers.get(k)}
+                      result={"name":label, "file":filename, "status":response.status,"sha256":hashlib.sha256(body).hexdigest(),"bytes":len(body),"headers":headers}
+                      if filename=="index.html":
+                          result["release"]=(re.search(rb'full-circle-release" content="(\d+)"',body) or [None,b"unknown"])[1].decode()
+                          result["entry"]=(re.search(rb'assets/index-[A-Za-z0-9_-]+\.js',body) or [b"unknown"])[0].decode()
+                      if filename=="fc-worker.js":
+                          result["worker"]=(re.search(rb"full-circle-target-v\d+",body) or [b"unknown"])[0].decode()
+                      if filename.endswith("sha") or filename.endswith("sha.txt"):
+                          v=body.strip()
+                          result["source_sha"]=v.decode() if re.fullmatch(rb'[a-f0-9]{40}',v) else "no valid source identifier"
+                      return result
+              except Exception as e:
+                  return {"name": label,"file":filename,"result":str(e)[:160]}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+              results=list(executor.map(fetch,[(label,f) for label in bases for f in files]))
+          for result in results:
+              print(json.dumps(result,sort_keys=True))
+          for f in files[:4]:
+              target=next((r for r in results if r["name"]=="PartnerTAI" and r["file"]==f),{})
+              matches=[r["name"] for r in results if r["file"]==f and r["name"]!="PartnerTAI" and target.get("sha256") and r.get("sha256")==target["sha256"]]
+              print("MATCH",f,matches)
+          PY
