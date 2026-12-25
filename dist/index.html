@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <script type="module" src="./game-soundtrack-v1.js"></script>
-  <link rel="stylesheet" href="./arena-engagement-v1.css" />
+  <link rel="stylesheet" href="./arena-engagement-v1.css" media="print" onload="this.media='all'" />
   <!-- Arena reactions are now rendered by the authenticated React match component. -->
-  <link rel="stylesheet" href="./leadership-identity-v1.css" />
+  <link rel="stylesheet" href="./leadership-identity-v1.css" media="print" onload="this.media='all'" />
   <script defer src="./leadership-identity-v1.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -214,8 +214,8 @@
           if (!root || root.dataset.fcAppMounted === 'true') return;
           root.innerHTML = '<div data-fc-recovery-shell><div><p style="font-size:16px;font-weight:800">Full Circle is reconnecting.</p><p style="margin-top:9px;color:#cbd5e1;font-size:13px;line-height:1.5">Your account and progress are safe.</p><button data-fc-retry type="button" onclick="window.__repairFullCircleBoot(true)">Try Again</button><p style="margin-top:14px;color:#94a3b8;font-size:11px">Release ' + release + '</p></div></div>';
         };
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
-        else show();
+        if (document.getElementById('root')) show();
+        else document.addEventListener('readystatechange', show, { once: true });
       };
 
       window.__markFullCircleStylesReady = function (link) {
@@ -242,7 +242,7 @@
         if (!link.dataset.fcStylePrimary) link.dataset.fcStylePrimary = link.href;
         var baseUrl = new URL('.', link.dataset.fcStylePrimary);
         var candidates = [
-          new URL('full-circle-release.css?fc-style=' + release + '-' + Date.now(), baseUrl).href,
+          new URL('full-circle-release.css?v=' + release + '&fc-style=' + release + '-' + Date.now(), baseUrl).href,
           'https://tnsorganization.github.io/Full-Circle/full-circle-release.css?v=' + release,
           'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@main/dist/full-circle-release.css?v=' + release
         ];
@@ -253,7 +253,7 @@
         link.href = candidates[styleAttempt++];
         styleTimer = window.setTimeout(function () {
           window.__loadFullCircleStyleMirror(link);
-        }, 6000);
+        }, 18000);
       };
 
       function releaseFromDocument(html) {
@@ -377,19 +377,19 @@
         loadMirror(0);
       };
 
-      window.addEventListener('DOMContentLoaded', function () {
-        window.setTimeout(function () {
-          if (window.__fullCircleStylesReady) return;
-          window.__loadFullCircleStyleMirror(
-            document.querySelector('link[data-full-circle-release-styles]')
-          );
-        }, 6000);
-      }, { once: true });
+      // DOMContentLoaded waits for modules, so it cannot start the rescue
+      // clock when a script hangs. Start checking while the document parses.
+      window.setTimeout(function () {
+        if (window.__fullCircleStylesReady) return;
+        window.__loadFullCircleStyleMirror(
+          document.querySelector('link[data-full-circle-release-styles]')
+        );
+      }, 18000);
     })();
   </script>
   <script type="module" crossorigin src="./assets/index-CrtiZ87w.js" onerror="window.__loadFullCircleMirror(this.src)"></script>
   <link rel="modulepreload" crossorigin href="./assets/app-runtime-BAWKHZq9.js">
-  <link rel="stylesheet" href="./full-circle-release.css?v=331" data-full-circle-release-styles="true" onload="window.__markFullCircleStylesReady(this)" onerror="window.__loadFullCircleStyleMirror(this)">
+  <link rel="stylesheet" href="./full-circle-release.css?v=331" data-full-circle-release-styles="true" media="print" onload="this.media='all';window.__markFullCircleStylesReady(this)" onerror="window.__loadFullCircleStyleMirror(this)">
 </head>
 <body>
   <main id="root">
@@ -412,3 +412,4 @@
   </script>
 </body>
 </html>
+

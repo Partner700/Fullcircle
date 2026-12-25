@@ -482,8 +482,11 @@ async function cachedAppShell() {
 }
 
 // Discover the newest reachable, complete startup release before serving it.
-const RELEASE_PROBE_MS = 3500;
-const RELEASE_ASSET_MS = 6000;
+const RELEASE_PROBE_MS = 8000;
+// A complete body, not only headers, is required. Six seconds is too
+// little for the main bundle on a congested cellular network.
+const RELEASE_ASSET_MS = NETWORK_ATTEMPT_TIMEOUT_MS;
+const VERIFIED_SHELL_GRACE_MS = 800;
 const RELEASE_PROBE_INTERVAL_MS = 30000;
 let latestShell = null;
 let lastProbeAt = 0;
@@ -576,10 +579,22 @@ async function discoverLatestShell(force = false) {
   return (await releaseDiscovery)?.clone();
 }
 async function networkFirstNavigation(request, event) {
-  const networkRequest = discoverLatestShell(isRecoveryNavigation(request.url));
+  const force = isRecoveryNavigation(request.url);
+  const networkRequest = discoverLatestShell(force);
   keepAlive(event, networkRequest);
   try {
-    const response = await networkRequest;
+    // A normal launch should not sit behind a slow mirror probe if a current,
+    // previously checked shell is available. Discovery continues in the
+    // background; an explicit repair still waits for network verification.
+    const network = networkRequest.catch(() => null);
+    const response = force ? await network : await Promise.race([
+      network,
+      wait(VERIFIED_SHELL_GRACE_MS).then(async () => {
+        const cached = await cachedAppShell();
+        if (!cached || releaseDocumentVersion(await cached.clone().text()) < Number(RECOVERY_MARKER)) return network;
+        return cached;
+      }),
+    ]);
     if (response) return response;
   } catch {}
   const recovered = await cachedAppShell();
@@ -597,7 +612,12 @@ function emergencyRecoveryResponse() {
 }
 
 async function versionedStylesheet(request, event) {
-  const version = Number(new URL(request.url).searchParams.get('v'));
+  const params = new URL(request.url).searchParams;
+  // Release 331's original HTML generates fc-style=<release>-<timestamp>
+  // on CSS retry. Keep those installed clients working without accepting
+  // an unversioned stylesheet or a mismatched release.
+  const legacyRetry = /^(\d+)-\d+$/.exec(params.get('fc-style') || '');
+  const version = Number(params.get('v') || legacyRetry?.[1]);
   if (!Number.isInteger(version) || version < MINIMUM_SAFE_RELEASE) return new Response('', { status: 503 });
   const cacheKey = scopedUrl('full-circle-release.css?v=' + version);
   const matches = async response => response && await validReleaseResponse(response, cacheKey) && stylesheetVersion(await response.clone().text()) === version;
@@ -791,3 +811,4 @@ function safeAppNavigationUrl(value) {
 self.addEventListener('notificationclose', (event) => {
   event.waitUntil(Promise.resolve());
 });
+
