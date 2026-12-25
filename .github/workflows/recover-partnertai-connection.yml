@@ -1,0 +1,57 @@
+name: Recover original deployment connection (read only)
+on:
+  push:
+    branches: [ops/recover-original-partnertai-connection]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check availability of original encrypted connection
+        env:
+          OLD_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          OLD_USER: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          OLD_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          OLD_DIR: ${{ secrets.HOSTINGER_FTP_SERVER_DIR }}
+          NEW_PASSWORD: ${{ secrets.PARTNERTAI_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in OLD_SERVER OLD_USER OLD_PASSWORD OLD_DIR NEW_PASSWORD; do
+            if [ -n "${!name}" ]; then
+              echo "$name: configured"
+            else
+              echo "$name: not configured"
+            fi
+          done
+          if [ -z "$OLD_PASSWORD" ] && [ -z "$NEW_PASSWORD" ]; then
+            echo "::warning::No saved deployment password available. No connection attempted."
+          fi
+      - name: Check saved credential through encrypted FTP only if intended connection matches
+        env:
+          OLD_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          OLD_USER: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          OLD_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          NEW_PASSWORD: ${{ secrets.PARTNERTAI_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          expected_server='194.164.64.145'
+          expected_user='u148101026.fullcircle.partnertai.com'
+          if [ -n "$NEW_PASSWORD" ]; then
+            export LFTP_PASSWORD="$NEW_PASSWORD"
+          elif [ -n "$OLD_PASSWORD" ] && [ "$OLD_USER" = "$expected_user" ] && { [ "$OLD_SERVER" = "$expected_server" ] || [ "$OLD_SERVER" = "ftp://$expected_server" ]; }; then
+            export LFTP_PASSWORD="$OLD_PASSWORD"
+          else
+            echo 'No matching saved connection. No login attempted.'
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+          if lftp --norc --env-password --user "$expected_user" -p 21 -e 'set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set net:timeout 15; set net:max-retries 1; pwd; bye' "$expected_server" >/dev/null 2>&1; then
+            echo 'Encrypted read-only login succeeded; no remote files changed.'
+          else
+            echo 'Encrypted login failed; no remote files changed.'
+            exit 1
+          fi
