@@ -1,0 +1,27 @@
+name: Verify Christmas dashboard flyer
+on:
+  push:
+    branches: [christmas-flyer-2026]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Verify flyer and release
+        run: |
+          cmp public/christmas-2026-flyer.webp dist/christmas-2026-flyer.webp
+          grep -Fq 'full-circle-release" content="329"' dist/index.html
+          grep -Fq 'full-circle-target-v329' dist/fc-worker.js
+          grep -Fq -- '--full-circle-release-style:"329"' dist/full-circle-release.css
+          grep -rlF 'christmas-2026-flyer.webp' dist/assets --include='*.js' | grep -q .
+          node -e "const a=Date.parse('2026-12-25T00:00:00+01:00'),b=Date.parse('2026-12-29T00:00:00+01:00');if(b-a!==96*3600000)process.exit(1)"
