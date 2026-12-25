@@ -232,6 +232,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
   }));
   const standardHeroSlides: DashboardHeroSlide[] = [
     { id: 'welcome', kind: 'welcome' },
+    ...christmasFlyerSlides(),
     ...(championshipSlide?[{id:'intertent-current',kind:'custom' as const,content:championshipSlide,image:interTentWelcomeArtwork(panelImages.arena,panelImages.intertent_welcome),veilClassName:'intertent-welcome-veil'}]:[]),
     ...(quizPodium.length ? [{ id: `quiz-podium-cadets-${quizPodium[0].quiz_session_id}`, kind: 'quiz_podium' as const, rankings: quizPodium.slice(0, 3), division: 'Cadets' as const }] : []),
     ...(fcxExperience ? [{ id: `fcx-${fcxExperience.id}`, kind: 'fcx' as const, experience: fcxExperience }] : []),
@@ -502,6 +503,23 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
       </div>
     </div>
   );
+}
+
+export function christmasFlyerSlides(now = Date.now()): DashboardHeroSlide[] {
+  // Four Christmas calendar days (25–28 December), Africa/Douala.
+  if (now < Date.parse('2026-12-25T00:00:00+01:00') || now >= Date.parse('2026-12-29T00:00:00+01:00')) return [];
+  const src = publicAsset('christmas-2026-flyer.webp');
+  return [{
+    id: 'christmas-2026-flyer',
+    kind: 'custom',
+    content: (
+      <div className="flex w-full justify-center">
+        <a href={src} target="_blank" rel="noopener noreferrer" aria-label="Open full-size Christmas flyer">
+          <img src={src} alt="Christmas — The Leader’s Version. The King came to serve. Mark 10:45." className="block max-w-full rounded-xl object-contain" style={{ maxHeight: 'calc(66.666svh - 5rem)', width: 'auto', height: 'auto' }} />
+        </a>
+      </div>
+    ),
+  }];
 }
 
 export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate, tentHouseId, currentUserId, count, index, panelImages, quoteReactions, verseReactions, reactingQuote, reactingVerse, onReactQuote, onReactVerse, onPrev, onNext, onCommentOpenChange, onHoldChange, onDialogOpenChange }: {

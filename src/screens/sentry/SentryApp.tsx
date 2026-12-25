@@ -61,7 +61,7 @@ import { CadetLeaderboard } from '../cadet/CadetLeaderboard';
 import { CadetArena } from '../cadet/CadetArena';
 import { CadetQuiz } from '../cadet/CadetQuiz';
 import { CadetAwards } from '../cadet/CadetAwards';
-import { DashboardHeroSlideshow, type DashboardHeroSlide } from '../cadet/CadetDashboard';
+import { DashboardHeroSlideshow, christmasFlyerSlides, type DashboardHeroSlide } from '../cadet/CadetDashboard';
 import { useInterTentWelcomeSlide } from '../../components/InterTentWelcomeSlide';
 import { interTentWelcomeArtwork } from '../../lib/panelImages';
 import {
@@ -928,6 +928,7 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
       image: panelImages.sentry_overview || null,
       veilClassName: 'welcome-first-slide-veil',
     },
+    ...christmasFlyerSlides(),
     ...(championshipSlide?[{id:'intertent-current',kind:'custom' as const,content:championshipSlide,image:interTentWelcomeArtwork(panelImages.arena,panelImages.intertent_welcome),veilClassName:'intertent-welcome-veil'}]:[]),
     ...(cadetQuizPodium.length ? [{ id: `quiz-podium-cadets-${cadetQuizPodium[0].quiz_session_id}`, kind: 'quiz_podium' as const, rankings: cadetQuizPodium.slice(0, 3), division: 'Cadets' as const }] : []),
     ...(sentryQuizPodium.length ? [{ id: `quiz-podium-sentries-${sentryQuizPodium[0].quiz_session_id}`, kind: 'quiz_podium' as const, rankings: sentryQuizPodium.slice(0, 3), division: 'Sentries' as const }] : []),
