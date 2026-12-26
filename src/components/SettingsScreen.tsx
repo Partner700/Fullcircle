@@ -306,6 +306,11 @@ export function SettingsScreen({ onSignOut }: { onSignOut: () => void }) {
         </div>
       </div>
 
+      <div className="card p-4"><div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-stone">
+            <a className="underline hover:text-ink" href="./about.html" target="_blank" rel="noopener noreferrer">About</a>
+            <a className="underline hover:text-ink" href="./privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+            <a className="underline hover:text-ink" href="./terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+          </div></div>
       <DeleteAccountSection dark />
 
       {/* Dove footer */}

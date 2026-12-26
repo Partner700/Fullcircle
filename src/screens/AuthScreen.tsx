@@ -347,6 +347,11 @@ export function AuthScreen({
             </button>
             <p className="text-center text-xs text-stone">Use the same email as your existing Full Circle account.</p>
           </div>}
+          <div className="mt-5 border-t border-border pt-4"><div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-stone">
+            <a className="underline hover:text-ink" href="./about.html" target="_blank" rel="noopener noreferrer">About</a>
+            <a className="underline hover:text-ink" href="./privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+            <a className="underline hover:text-ink" href="./terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+          </div></div>
         </div>
       </div>
     </div>
