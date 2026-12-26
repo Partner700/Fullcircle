@@ -2,7 +2,7 @@ import { interfaceLanguage, preferredTimeZone } from '../../lib/regionalPreferen
 import { ProfileTimeZoneSelect } from '../../components/ProfileTimeZoneSelect';
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { SectionHeader } from '../../components/AppShell';
+import { SectionHeader, ThemeSettings } from '../../components/AppShell';
 import { PasswordUpdateFlow } from '../../components/PasswordUpdateFlow';
 import { BrowserNotificationSettings } from '../../components/BrowserNotificationSettings';
 import { EmailCommunicationSettings } from '../../components/EmailCommunicationSettings';
@@ -209,6 +209,7 @@ export function CadetSettings({ refreshKey = 0 }: CadetSettingsProps) {
         </button>
       </div>
 
+      <ThemeSettings />
       <BrowserNotificationSettings />
       <EmailCommunicationSettings />
 

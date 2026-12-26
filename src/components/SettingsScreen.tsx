@@ -11,7 +11,7 @@ import { BrowserNotificationSettings } from './BrowserNotificationSettings';
 import { EmailCommunicationSettings } from './EmailCommunicationSettings';
 import { phoneNumberForCountry, PROFILE_COUNTRIES, PROFILE_LANGUAGES } from '../lib/profileOptions';
 import { formatBirthdayInput, formatBirthdayTyping, parseBirthdayInput, saveOwnProfilePreferences } from '../lib/profilePreferences';
-import { StatCard, SectionHeader } from './AppShell';
+import { StatCard, SectionHeader, ThemeSettings } from './AppShell';
 import { TrophyIcon, FlameIcon, CoinIcon, TentIcon, AwardIcon } from './BrandIcons';
 import { TentHouseBadge } from './TentHouseSymbol';
 import { AppSelect } from './AppSelect';
@@ -271,6 +271,7 @@ export function SettingsScreen({ onSignOut }: { onSignOut: () => void }) {
         </button>
       </div>
 
+      <ThemeSettings />
       <BrowserNotificationSettings />
       <EmailCommunicationSettings />
 

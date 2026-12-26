@@ -1,0 +1,7 @@
+# Release 335 — Resident navigation and championship final
+
+- Google OAuth entry point uses the production Supabase provider setting; the button is hidden while the provider is disabled. Existing password login and onboarding are unchanged. To enable the button, configure a Full Circle web OAuth client in Google Cloud, authorize the Supabase callback `https://ovusyeqbmtvfcrlflrbf.supabase.co/auth/v1/callback`, enable Google in the production Supabase Auth dashboard, and allow the exact redirects `https://fullcircle.partnertai.com/` and `https://tnsorganization.github.io/Full-Circle/`. Never commit the Google client secret.
+- Appearance is available through Settings. Notifications fill the old theme-control area; marks have been removed only from the header. Logout is in the dashboard navigation footer.
+- Today's Reading opens Daily Trivia directly and starts the first uncleared unlocked level once. If no game exists or all levels are cleared, the normal trivia state is shown.
+- The current championship final was seeded using its official recorded semifinal ranking after one expired leg and one completed leg. The expired leg was left unchanged. The final welcome card labels actual seeded qualifiers, shows their names and identifies the semifinal winner; participants receive a Cameroon-time tomorrow message.
+- Existing opt-in automatic match reminders remain unchanged. The two confirmed finalists received individual operational match notices.

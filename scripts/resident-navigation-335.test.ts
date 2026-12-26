@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { nextUnclearedTriviaLevel } from '../src/lib/dailyGames.ts';
+import { interTentMatchIsTomorrow } from '../src/lib/interTentChampionship.ts';
+const read = (p: string) => fs.readFileSync(new URL('../'+p, import.meta.url), 'utf8');
+assert.equal(nextUnclearedTriviaLevel([],7),1);
+assert.equal(nextUnclearedTriviaLevel([{level:1,status:'failed'}],7),1);
+assert.equal(nextUnclearedTriviaLevel([{level:1,status:'passed'},{level:2,status:'failed'}],7),2);
+assert.equal(nextUnclearedTriviaLevel(Array.from({length:7},(_,i)=>({level:i+1,status:'passed'})),7),undefined);
+assert.equal(interTentMatchIsTomorrow('2026-12-27T19:00:00Z',Date.parse('2026-12-26T11:00:00Z')),true);
+assert.equal(interTentMatchIsTomorrow('2026-12-27T19:00:00Z',Date.parse('2026-12-26T23:01:00Z')),false);
+assert.equal(interTentMatchIsTomorrow('not a date'),false);
+const shell=read('src/components/AppShell.tsx');
+const header=shell.slice(shell.indexOf('<header ref={headerRef}'),shell.indexOf('</header>'));
+assert.match(header,/notificationHeader/);
+assert.doesNotMatch(header,/ThemeToggle|ThemeSettings|LogOut|handleSignOut/);
+assert.match(shell,/export function ThemeSettings/);
+assert.match(shell,/mt-2 flex justify-end[\s\S]*onClick=\{handleSignOut\}/);
+for(const [app,settings] of [['src/screens/cadet/CadetApp.tsx','src/screens/cadet/CadetSettings.tsx'],['src/screens/sentry/SentryApp.tsx','src/components/SettingsScreen.tsx']]){
+ const source=read(app);
+ assert.match(source,/notificationHeader=/);
+ assert.doesNotMatch(source,/title=\{\x60\$\{(?:marksTotal|sentryMarks)/);
+ assert.match(source,/onPlayDailyGame=\{\(\) => \{ setStartTriviaFromReading\(true\); handleNavigate\('game'\)/);
+ assert.match(source,/autoStart=\{startTriviaFromReading\}/);
+ assert.match(read(settings),/<ThemeSettings \/>/);
+}
+assert.match(read('src/screens/cadet/CadetNarrative.tsx'),/\{dailyGameLink\}\s*\{bibleLink\}/);
+assert.match(read('src/screens/cadet/CadetGame.tsx'),/nextUnclearedTriviaLevel\(attempts, DAILY_GAME_LEVELS\)/);
+const welcome=read('src/components/InterTentWelcomeSlide.tsx');
+assert.match(welcome,/You are playing tomorrow!/);
+assert.match(read('src/components/InterTentMatchCard.tsx'),/Group leader':'Semifinal winner/);
+const auth=read('src/screens/AuthScreen.tsx');
+assert.match(auth,/settings\?\.external\?\.google === true/);
+assert.match(auth,/signInWithOAuth\([\s\S]*provider: 'google'/);
+assert.match(auth,/redirectTo: emailConfirmationRedirectUrl\(\)/);
+console.log('Reading shortcut, dashboard placement, final qualifier and OAuth gating checks passed.');

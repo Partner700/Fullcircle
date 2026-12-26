@@ -16,3 +16,9 @@ export function dailyGamesNavigationKey(tab: string) {
 export function activeArenaRoomStorageKey(userId: string) {
   return `full-circle-active-arena-room-${userId}`;
 }
+
+/** Reading shortcuts start the first uncleared level whose prerequisite is met. */
+export function nextUnclearedTriviaLevel(attempts: ReadonlyArray<{ level: number; status: string }>, levelCount: number): number | undefined {
+  const passed = new Set(attempts.filter(a => a.status === 'passed').map(a => a.level));
+  return Array.from({ length: levelCount }, (_, i) => i + 1).find(level => !passed.has(level) && (level === 1 || passed.has(level - 1)));
+}
