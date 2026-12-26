@@ -1,0 +1,1 @@
+GeoNames geographical data: https://www.geonames.org/ — Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Converted to country-indexed city names and rounded coordinates.
