@@ -8,7 +8,7 @@ import { ChallengeBoardPanel } from './ChallengeBoardPanel';
 import { BoardList, BoardRow } from './BoardRow';
 import { EmptyState } from './AppShell';
 import { AppSelect } from './AppSelect';
-import { CityPicker } from './CityPicker';
+import { StatePicker, stateName } from './StatePicker';
 import { cn } from '../lib/utils';
 
 type Scope='city'|'national'|'country'|'global'|'nations';
@@ -19,7 +19,7 @@ type Bracket={id:number;label:string};
 type View={rows:Row[];nations:Nation[];brackets:Bracket[];own_bracket:number;selected_bracket:number};
 const countryOptions=countries.map(c=>({value:c.code,label:c.name}));
 const scopeOptions:{id:Scope;label:string;access:'local'|'premium'|'international'}[]=[
- {id:'city',label:'Local city',access:'local'},{id:'national',label:'National',access:'premium'},
+ {id:'city',label:'Local region',access:'local'},{id:'national',label:'National',access:'premium'},
  {id:'country',label:'By nation',access:'international'},{id:'global',label:'Global Top 10',access:'international'},{id:'nations',label:'Nation rankings',access:'international'}];
 
 export function RegionalChallengeBoard({viewerId,image,audience,initialCountry}:{viewerId:string;image:PanelImageSetting|null;audience:'cadet'|'sentry';initialCountry?:string|null}){
@@ -29,8 +29,8 @@ export function RegionalChallengeBoard({viewerId,image,audience,initialCountry}:
  const [country,setCountry]=useState(initialCountry||'CM'),[city,setCity]=useState('');
  const [scope,setScope]=useState<Scope>('city'),[countryView,setCountryView]=useState(initialCountry||'CM'),[regionView,setRegionView]=useState('');
  const [metric,setMetric]=useState('streak'),[bracket,setBracket]=useState<number|null>(null),[view,setView]=useState<View|null>(null);
- const refreshRegion=()=>Promise.all([supabase.rpc('get_my_region'),supabase.rpc('list_available_community_cities')]);
- useEffect(()=>{let alive=true;void refreshRegion().then(([r,c])=>{if(!alive)return;if(r.error)setError(r.error.message);else{const next=r.data as CityRegion|null;setRegion(next);setCountryView(next?.home_country_code||initialCountry||'CM');setLoaded(true);}if(!c.error)setChoices((c.data||[]) as Region[]);setLoading(false);});return()=>{alive=false;};},[viewerId,initialCountry]);
+ const refreshRegion=()=>supabase.rpc('get_my_region');
+ useEffect(()=>{let alive=true;void refreshRegion().then(r=>{if(!alive)return;if(r.error)setError(r.error.message);else{const next=r.data as CityRegion|null;setRegion(next);setCountryView(next?.home_country_code||initialCountry||'CM');setLoaded(true);}setLoading(false);});return()=>{alive=false;};},[viewerId,initialCountry]);
  const accessible=(access:'local'|'premium'|'international')=>access==='local'||region?.tier==='international'||access==='premium'&&region?.tier==='premium';
  useEffect(()=>{
   if(!region)return;
@@ -44,13 +44,14 @@ export function RegionalChallengeBoard({viewerId,image,audience,initialCountry}:
   setScope(next.id);setRegionView('');setBracket(null);setView(null);
  };
  async function confirm(){
-  if(busy||!city||!window.confirm('Confirm '+city+', '+countryName(country)+' as your permanent home city?'))return;
-  setBusy(true);setError('');try{const {error}=await supabase.rpc('confirm_my_region',{p_country:country,p_city:city});if(error)throw error;const [r,c]=await refreshRegion();if(r.error)throw r.error;setRegion(r.data as CityRegion);setCountryView(country);if(!c.error)setChoices((c.data||[]) as Region[]);}
-  catch(e){setError((e as {message?:string}).message||'Could not confirm your city.');}finally{setBusy(false);}
+  if(busy||!city||!window.confirm('Confirm '+stateName(country,city)+', '+countryName(country)+' as your permanent home region?'))return;
+  setBusy(true);setError('');try{const {error}=await supabase.rpc('confirm_my_region',{p_country:country,p_city:city});if(error)throw error;const r=await refreshRegion();if(r.error)throw r.error;setRegion(r.data as CityRegion);setCountryView(country);}
+  catch(e){setError((e as {message?:string}).message||'Could not confirm your region.');}finally{setBusy(false);}
  }
  const tabs=audience==='sentry'?[['streak','Streak'],['figs','Fig'],['marks','Marks'],['rhudes','Valley'],['command','Command'],['rite','Rite']]:[['streak','Streak'],['figs','Fig'],['denarii','Denarii'],['marks','Marks'],['rhudes','Valley']];
  const selectedCountry=scope==='national'?region?.home_country_code:countryView;
- const regionOptions=[{value:'',label:'All cities'},...choices.filter(c=>c.country_code===selectedCountry).map(c=>({value:c.id,label:c.city}))];
+ useEffect(()=>{let current=true;setChoices([]);if(selectedCountry&&(scope==='national'||scope==='country'))void supabase.rpc('list_community_states',{p_country:selectedCountry}).then(({data,error})=>{if(current&&!error)setChoices((data||[]) as Region[]);});return()=>{current=false;};},[selectedCountry,scope]);
+ const regionOptions=[{value:'',label:'Entire nation'},...choices.filter(c=>c.country_code===selectedCountry).map(c=>({value:c.id,label:c.city}))];
  const bracketOptions=(view?.brackets||[]).map(b=>({value:String(b.id),label:b.label+(b.id===view?.own_bracket?' · Your bracket':'')}));
  return <div className="space-y-4">
   <ChallengeBoardPanel image={image}>
@@ -59,15 +60,15 @@ export function RegionalChallengeBoard({viewerId,image,audience,initialCountry}:
     <div className="flex gap-2 overflow-x-auto py-3">{scopeOptions.map(option=><button key={option.id} type="button" aria-pressed={scope===option.id} className={cn('flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-bold whitespace-nowrap',scope===option.id?'border-brass bg-brass-soft text-brass':'border-border bg-surface/70 text-stone')} onClick={()=>chooseScope(option)}>{!accessible(option.access)&&<Lock size={12}/>} {option.label}</button>)}</div>
     <div className="flex gap-2 overflow-x-auto pb-2">{tabs.map(([key,label])=><button key={key} type="button" aria-pressed={metric===key} className={cn('rounded-lg border px-3 py-2 text-xs font-bold whitespace-nowrap',metric===key?'border-brass bg-brass-soft text-brass':'border-border bg-surface/70 text-stone')} onClick={()=>{setMetric(key);setBracket(null);}}>{label}</button>)}</div>
     {scope==='country'&&<div className="mt-2"><AppSelect value={countryView} options={countryOptions} searchable ariaLabel="Nation" searchPlaceholder="Search nations" onChange={v=>{setCountryView(v);setRegionView('');setBracket(null);}}/></div>}
-    {(scope==='national'||scope==='country')&&<div className="mt-2"><AppSelect value={regionView} options={regionOptions} searchable ariaLabel="City filter" placeholder="All cities" searchPlaceholder="Search cities" onChange={v=>{setRegionView(v);setBracket(null);}}/></div>}
-   </>:<p className="text-xs text-stone">Confirm your country and city to open community rankings.</p>}
+    {(scope==='national'||scope==='country')&&<div className="mt-2"><AppSelect value={regionView} options={regionOptions} searchable ariaLabel="Region / state filter" placeholder="Entire nation" searchPlaceholder="Search regions / states" emptyText="No matching regions or states." onChange={v=>{setRegionView(v);setBracket(null);}}/></div>}
+   </>:<p className="text-xs text-stone">Confirm your country and region to open community rankings.</p>}
   </ChallengeBoardPanel>
   <ChallengeBoardPanel image={image}>
    {error&&<p role="alert" className="text-coral text-sm mb-3">{error}</p>}
    {loading?<p className="text-stone text-sm">Loading rankings…</p>:!region&&loaded?<div className="space-y-3">
     <AppSelect value={country} options={countryOptions} searchable ariaLabel="Country" onChange={v=>{setCountry(v);setCity('');}}/>
-    <CityPicker country={country} value={city} onChange={setCity} choices={choices} disabled={busy}/>
-    <button className="btn-primary" disabled={busy||!city} onClick={()=>void confirm()}>{busy?'Confirming…':'Confirm my city'}</button>
+    <StatePicker country={country} value={city} onChange={setCity} disabled={busy}/>
+    <button className="btn-primary" disabled={busy||!city} onClick={()=>void confirm()}>{busy?'Confirming…':'Confirm my region'}</button>
    </div>:region&&view&&!error?<div className="space-y-3">
     {bracketOptions.length>0&&<AppSelect value={String(view.selected_bracket)} options={bracketOptions} ariaLabel="Rank bracket" onChange={v=>setBracket(Number(v))}/>}
     {scope==='global'&&<p className="text-sm font-bold">Global Top 10 · {tabs.find(t=>t[0]===metric)?.[1]}</p>}
