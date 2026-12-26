@@ -18,6 +18,7 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - 'scripts/copy-hostinger-fallback.cjs'
+      - 'scripts/prepare-scripture-threads.ts'
       - 'scripts/network-request-timeout.test.ts'
       - '.github/workflows/build-publish-dist.yml'
       - 'scripts/build-christmas-branding.cjs'

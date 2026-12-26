@@ -15,6 +15,8 @@ npm install
 npm run build
 ```
 
+The production build runs on Node 22 and restores and validates the complete committed `dist/scripture-threads` corpus before Vite clears `dist`. It does not require Python or a live download. To intentionally refresh the corpus, run `npm run refresh:scripture-threads` in a Python-enabled development environment, then build, verify every chapter, and publish the resulting `dist/scripture-threads` files.
+
 ## Upload
 
 Upload the contents of `dist` into Hostinger's site root, usually `public_html`.

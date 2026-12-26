@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/latest-release-mirror.test.cjs && node --experimental-strip-types scripts/city-international.test.ts && node --experimental-strip-types scripts/expanded-boards.test.ts && node --experimental-strip-types scripts/comment-access.test.ts && node --experimental-strip-types scripts/meditation-reward.test.ts && node --experimental-strip-types scripts/morning-call-reward.test.ts && node scripts/tent-invitation-gate.test.cjs && node --experimental-strip-types scripts/personal-deadline-clock.test.ts && node --experimental-strip-types scripts/video-announcement.test.ts && node scripts/avatar-dove-branding.test.cjs && python3 scripts/build-scripture-threads.py && node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts && node --experimental-strip-types scripts/intertent-championship.test.ts && vite build",
+    "build": "node scripts/latest-release-mirror.test.cjs && node --experimental-strip-types scripts/city-international.test.ts && node --experimental-strip-types scripts/expanded-boards.test.ts && node --experimental-strip-types scripts/comment-access.test.ts && node --experimental-strip-types scripts/meditation-reward.test.ts && node --experimental-strip-types scripts/morning-call-reward.test.ts && node scripts/tent-invitation-gate.test.cjs && node --experimental-strip-types scripts/personal-deadline-clock.test.ts && node --experimental-strip-types scripts/video-announcement.test.ts && node scripts/avatar-dove-branding.test.cjs && node --experimental-strip-types scripts/prepare-scripture-threads.ts && node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts && node --experimental-strip-types scripts/intertent-championship.test.ts && vite build",
     "test:chapter-discoveries": "node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts",
     "postbuild": "node scripts/copy-hostinger-fallback.cjs && node scripts/build-christmas-branding.cjs",
     "lint": "eslint .",
@@ -27,7 +27,8 @@
     "test:arena-forfeit": "node scripts/arena-forfeit-score.integration.mjs",
     "test:profile-photos": "node scripts/profile-photo-storage.integration.mjs && node scripts/profile-alarm-uploads.test.cjs",
     "test:share-links": "node --experimental-strip-types scripts/share-destination.test.ts",
-    "test:valediction": "node scripts/valediction-eligibility.integration.mjs && node scripts/valediction-drafts.integration.mjs && node scripts/valediction.integration.mjs"
+    "test:valediction": "node scripts/valediction-eligibility.integration.mjs && node scripts/valediction-drafts.integration.mjs && node scripts/valediction.integration.mjs",
+    "refresh:scripture-threads": "python3 scripts/build-scripture-threads.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
@@ -54,4 +55,3 @@
     "vite": "^5.4.2"
   }
 }
-
