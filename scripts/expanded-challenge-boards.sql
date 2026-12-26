@@ -26,7 +26,7 @@ REVOKE ALL ON FUNCTION private.fc_expanded_board_score(uuid,text) FROM PUBLIC,an
 
 CREATE OR REPLACE FUNCTION public.get_expanded_challenge_board(p_metric text,p_audience text,p_scope text,p_country text DEFAULT NULL,p_region uuid DEFAULT NULL,p_bracket integer DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
-DECLARE actor uuid:=auth.uid(); tier text; home_country text; active_region uuid; country_filter text; region_filter uuid; result jsonb; actor_score numeric;
+DECLARE actor uuid:=auth.uid(); tier text; home_country text; active_region uuid; country_filter text; region_filter uuid; result jsonb; actor_score numeric; staff_observer boolean:=false;
 BEGIN
  IF actor IS NULL OR NOT EXISTS (SELECT 1 FROM public.role_assignments a WHERE a.user_id=actor AND a.status IN ('active','approved') AND a.role IN ('cadet','sentry','instructor')) THEN RAISE EXCEPTION 'An active resident account is required'; END IF;
  IF p_metric IS NULL OR p_metric NOT IN ('streak','figs','denarii','marks','rhudes','command','rite') OR p_audience IS NULL OR p_audience NOT IN ('cadet','sentry') OR (p_audience='sentry' AND p_metric='denarii') OR (p_audience='cadet' AND p_metric IN ('command','rite')) THEN RAISE EXCEPTION 'Invalid board'; END IF;
@@ -48,12 +48,13 @@ BEGIN
  END IF;
  IF p_scope IN ('national','country') AND region_filter IS NOT NULL AND NOT EXISTS(SELECT 1 FROM private.fc_regions r WHERE r.id=region_filter AND r.country_code=country_filter) THEN RAISE EXCEPTION 'Invalid city for selected nation'; END IF;
  IF p_scope='city' AND active_region IS NULL THEN RAISE EXCEPTION 'No active city'; END IF;
- IF EXISTS(SELECT 1 FROM public.role_assignments a WHERE a.user_id=actor AND a.role=p_audience AND a.status IN ('active','approved')) THEN actor_score:=private.fc_expanded_board_score(actor,p_metric); ELSE actor_score:=0; END IF;
+ IF EXISTS(SELECT 1 FROM public.role_assignments a WHERE a.user_id=actor AND a.role=p_audience AND a.status IN ('active','approved')) THEN actor_score:=private.fc_expanded_board_score(actor,p_metric); ELSE actor_score:=0; staff_observer:=EXISTS(SELECT 1 FROM public.role_assignments a WHERE a.user_id=actor AND a.role='instructor' AND a.status IN ('active','approved')); END IF;
  WITH scored AS MATERIALIZED (
-  SELECT p.id AS user_id,p.display_name,p.avatar_url,m.country_code,m.region_name,
+  SELECT p.id AS user_id,p.display_name,p.avatar_url,coalesce(m.country_code,p.country_code) AS country_code,m.region_name,
          private.fc_expanded_board_score(p.id,p_metric) AS score
-  FROM private.fc_effective_regional_members m JOIN public.profiles p ON p.id=m.user_id
-  WHERE (country_filter IS NULL OR m.country_code=country_filter)
+  FROM public.profiles p LEFT JOIN private.fc_effective_regional_members m ON p.id=m.user_id
+  WHERE coalesce(m.country_code,p.country_code) ~ '^[A-Z]{2}$'
+    AND (country_filter IS NULL OR coalesce(m.country_code,p.country_code)=country_filter)
     AND (region_filter IS NULL OR m.region_key=region_filter::text)
     AND EXISTS(SELECT 1 FROM public.role_assignments a WHERE a.user_id=p.id AND a.role=p_audience AND a.status IN ('active','approved'))
  ), ranked AS MATERIALIZED (
@@ -61,7 +62,7 @@ BEGIN
   FROM scored s WHERE s.score<>0
  ), counts AS (
   SELECT (SELECT count(*)::integer FROM ranked) AS competitive,(SELECT count(*)::integer FROM scored WHERE score=0) AS zeros,
-   CASE WHEN actor_score=0 THEN -1 ELSE coalesce((SELECT (r.rank-1)/10 FROM ranked r WHERE r.user_id=actor),
+   CASE WHEN staff_observer THEN 0 WHEN actor_score=0 THEN -1 ELSE coalesce((SELECT (r.rank-1)/10 FROM ranked r WHERE r.user_id=actor),
    (SELECT count(*)::integer/10 FROM ranked r WHERE r.score>actor_score OR (r.score=actor_score AND r.user_id<actor))) END AS own_bracket
  ), visible AS (
   SELECT c.*,CASE WHEN p_bracket IS NULL THEN c.own_bracket ELSE p_bracket END AS requested FROM counts c

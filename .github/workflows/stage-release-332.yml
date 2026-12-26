@@ -39,5 +39,47 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f --ignore-removal dist
           git commit -m "Verified release 332 snapshot [skip ci]"
-          git push origin HEAD:refs/heads/build/release-332-mobile-snapshot
+          git push origin HEAD:refs/heads/build/release-332-${GITHUB_SHA:0:12}
           echo "Snapshot: $(git rev-parse HEAD)"
+      - name: Verify startup files from the immutable CDN (no production deployment)
+        run: |
+          SNAPSHOT_SHA=$(git rev-parse HEAD) python3 - <<'PY'
+          import concurrent.futures, hashlib, json, os, pathlib, time, urllib.request
+          root=pathlib.Path('dist')
+          sha=os.environ['SNAPSHOT_SHA']
+          base='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@'+sha+'/dist/'
+          manifest=json.loads((root/'release-manifest.json').read_text())
+          files={'index.html','release-manifest.json','full-circle-release.css','city-catalog/CM.json'}
+          visited=set()
+          def visit(k):
+              if k in visited: return
+              visited.add(k)
+              item=manifest[k]
+              files.add(item['file'])
+              files.update(item.get('assets', []))
+              files.update(item.get('css', []))
+              for dep in item.get('imports', []): visit(dep)
+          visit('index.html')
+          for key in manifest:
+              if any(word in key for word in ('CadetLeaderboard','RegionalChallengeBoard','SubscriptionScreen','CityPicker')):
+                  visit(key)
+          def verify(file):
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(base+file,timeout=20) as res:
+                          raw=res.read()
+                          mime=res.headers.get('Content-Type','')
+                      assert hashlib.sha256(raw).digest()==hashlib.sha256((root/file).read_bytes()).digest(), 'hash mismatch'
+                      assert not file.endswith('.js') or 'javascript' in mime, mime
+                      assert not file.endswith('.css') or 'text/css' in mime, mime
+                      assert not file.endswith('.json') or 'json' in mime, mime
+                      print(file, 'verified',mime,flush=True)
+                      return
+                  except Exception as exc:
+                      print(file, 'attempt',attempt+1,str(exc),flush=True)
+                      if attempt==2: raise
+                      time.sleep(4)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              list(pool.map(verify,sorted(files)))
+          print('Verified immutable CDN snapshot:',sha)
+          PY
