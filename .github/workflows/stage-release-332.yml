@@ -1,0 +1,43 @@
+name: Verify and stage release 332 mobile snapshot
+on:
+  push:
+    branches: [feature/national-international-boards-city-plans]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stage-release-332
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node --experimental-strip-types scripts/board-categories.test.ts
+      - run: node --experimental-strip-types scripts/expanded-boards.test.ts
+      - run: node scripts/startup-resilience.test.cjs
+      - run: npm run build
+      - name: Confirm compiled release
+        run: |
+          grep -Fq 'full-circle-release" content="332"' dist/index.html
+          grep -Fq 'full-circle-target-v332' dist/fc-worker.js
+          grep -Fq -- '--full-circle-release-style:"332"' dist/full-circle-release.css
+          test -s dist/city-catalog/CM.json
+          node scripts/startup-resilience.test.cjs
+      - name: Publish immutable snapshot to isolated branch (not production)
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD > dist/.fullcircle-source-sha
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f --ignore-removal dist
+          git commit -m "Verified release 332 snapshot [skip ci]"
+          git push origin HEAD:refs/heads/build/release-332-mobile-snapshot
+          echo "Snapshot: $(git rev-parse HEAD)"
