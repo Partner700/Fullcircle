@@ -26,10 +26,10 @@ const NAVIGATION_MIRROR_DELAY_MS = 800;
 const MOBILE_DATA_FALLBACK_DELAY_MS = 3_000;
 const SECONDARY_MIRROR_DELAY_MS = 1_200;
 const NETWORK_ATTEMPT_TIMEOUT_MS = 18_000;
-// Verified immutable release 333 assets; the mutable @main CDN route returns 403.
-const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@15a056a4c87ed36a0d5973271ece6810c65792e3/dist/';
+// Verified immutable release 334 assets; the mutable @main CDN route returns 403.
+const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@bd9a74cf7c88f79382c634a72f0936fe135155c6/dist/';
 // The CDN snapshots have identical assets, manifest and index blob hashes.
-const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@93fee9ad7f4598f80d4f6e00210644f88443d85c/dist/release-shell.txt';
+const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@bd9a74cf7c88f79382c634a72f0936fe135155c6/dist/release-shell.txt';
 const MOBILE_DATA_FALLBACK_BASES = [
   'https://tnsorganization.github.io/Full-Circle/',
   IMMUTABLE_RELEASE_BASE,

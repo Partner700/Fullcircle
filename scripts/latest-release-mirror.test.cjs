@@ -4,8 +4,8 @@ const vm = require('node:vm');
 const path = require('node:path');
 const primary='https://fullcircle.partnertai.com/';
 const mirror='https://tnsorganization.github.io/Full-Circle/';
-const backup='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@15a056a4c87ed36a0d5973271ece6810c65792e3/dist/';
-const backupShell='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@93fee9ad7f4598f80d4f6e00210644f88443d85c/dist/release-shell.txt';
+const backup='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@bd9a74cf7c88f79382c634a72f0936fe135155c6/dist/';
+const backupShell='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@bd9a74cf7c88f79382c634a72f0936fe135155c6/dist/release-shell.txt';
 const files=new Map();
 const caches={keys:async()=>[...files.keys()],delete:async n=>files.delete(n),open:async n=>{
  if(!files.has(n))files.set(n,new Map());const cache=files.get(n);
