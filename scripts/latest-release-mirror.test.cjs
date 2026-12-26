@@ -4,7 +4,8 @@ const vm = require('node:vm');
 const path = require('node:path');
 const primary='https://fullcircle.partnertai.com/';
 const mirror='https://tnsorganization.github.io/Full-Circle/';
-const backup='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@1966463f2db565148f222620d8c0a93608e8cf79/dist/';
+const backup='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@15a056a4c87ed36a0d5973271ece6810c65792e3/dist/';
+const backupShell='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@93fee9ad7f4598f80d4f6e00210644f88443d85c/dist/release-shell.txt';
 const files=new Map();
 const caches={keys:async()=>[...files.keys()],delete:async n=>files.delete(n),open:async n=>{
  if(!files.has(n))files.set(n,new Map());const cache=files.get(n);
@@ -16,9 +17,9 @@ const slowAssets=new Set(); let pauseProbes=false;
 const delay=(ms,signal)=>new Promise((resolve,reject)=>{const timer=setTimeout(resolve,ms);signal?.addEventListener("abort",()=>{clearTimeout(timer);reject(Error("aborted"));},{once:true});}); 
 const html=v=>'<meta name="full-circle-release" content="'+v+'"><link href="./full-circle-release.css?v='+v+'"><script src="./assets/index-'+v+'.js"></script><div id="root"></div>';
 const fetch=async (url,options={})=>{
- const base=[primary,mirror,backup].find(b=>url.startsWith(b));const version=hosts.get(base);
+ const base=url===backupShell?backup:[primary,mirror,backup].find(b=>url.startsWith(b));const version=hosts.get(base);
  if(!version)throw Error('offline');
- const file=url.slice(base.length);
+ const file=url===backupShell?'release-shell.txt':url.slice(base.length);
  const response=(body,type,status=200)=>new Response(body,{status,headers:{'content-type':type}});
  if(file==='index.html'||file==='release-shell.txt'){if(pauseProbes)await delay(2500,options.signal);return response(html(version),base===backup&&version===333?'text/plain':'text/html');}
  if(file==='release-manifest.json')return response(JSON.stringify({'index.html':{file:'assets/index-'+version+'.js',imports:['dep']},dep:{file:'assets/dep-'+version+'.js'}}),'application/json');
@@ -35,7 +36,7 @@ const context=newWorker();
 const discover=()=>vm.runInContext('discoverLatestShell(true)',context);
 const version=async r=>Number((await r.text()).match(/content="(\d+)"/)[1]);
 (async()=>{
- const normalized=await vm.runInContext('normalizePinnedDocument(new Response('+JSON.stringify(html(333))+', {headers:{"content-type":"text/plain"}}), '+JSON.stringify(backup+'release-shell.txt')+')',context);
+ const normalized=await vm.runInContext('normalizePinnedDocument(new Response('+JSON.stringify(html(333))+', {headers:{"content-type":"text/plain"}}), '+JSON.stringify(backupShell)+')',context);
  assert.match(normalized.headers.get('content-type'),/text\/html/,'pinned CDN document is normalized');
  broken.add(backup);
  assert.equal(await version(await discover()),332,'broken newest mirror must not win');

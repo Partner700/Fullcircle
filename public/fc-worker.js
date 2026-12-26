@@ -27,7 +27,9 @@ const MOBILE_DATA_FALLBACK_DELAY_MS = 3_000;
 const SECONDARY_MIRROR_DELAY_MS = 1_200;
 const NETWORK_ATTEMPT_TIMEOUT_MS = 18_000;
 // Verified immutable release 333 assets; the mutable @main CDN route returns 403.
-const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@1966463f2db565148f222620d8c0a93608e8cf79/dist/';
+const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@15a056a4c87ed36a0d5973271ece6810c65792e3/dist/';
+// The CDN snapshots have identical assets, manifest and index blob hashes.
+const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@93fee9ad7f4598f80d4f6e00210644f88443d85c/dist/release-shell.txt';
 const MOBILE_DATA_FALLBACK_BASES = [
   'https://tnsorganization.github.io/Full-Circle/',
   IMMUTABLE_RELEASE_BASE,
@@ -146,7 +148,7 @@ function fallbackReleaseUrl(requestOrUrl, fallbackBase) {
     ? requestedUrl.pathname.slice(scopePath.length)
     : requestedUrl.pathname.replace(/^\/+/, '');
   const file = relativePath || 'index.html';
-  const target = new URL(fallbackBase === IMMUTABLE_RELEASE_BASE && file === 'index.html' ? 'release-shell.txt' : file, fallbackBase);
+  const target = new URL(fallbackBase === IMMUTABLE_RELEASE_BASE && file === 'index.html' ? IMMUTABLE_RELEASE_SHELL : file, fallbackBase);
   target.search = requestedUrl.search;
   return target.href;
 }
@@ -204,7 +206,7 @@ async function fetchMobileDataFallback(requestOrUrl, signal, minimumDocumentRele
 // exact trusted document may be normalized; never accept arbitrary text pages.
 async function normalizePinnedDocument(response, url) {
   const target = new URL(url);
-  if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_BASE + 'release-shell.txt'
+  if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_SHELL
       || !/^text\/plain(?:;|$)/i.test(response.headers.get('content-type') || '')) return response;
   const html = await response.clone().text();
   if (releaseDocumentVersion(html) !== 333 || !/id=["']root["']/.test(html)) return response;
@@ -514,7 +516,7 @@ function trustedReleaseBases() {
   return [...new Set([self.registration.scope, ...MOBILE_DATA_FALLBACK_BASES])];
 }
 async function fetchFromReleaseBase(base, file, timeout = RELEASE_ASSET_MS) {
-  const url = new URL(base === IMMUTABLE_RELEASE_BASE && file === 'index.html' ? 'release-shell.txt' : file, base).href;
+  const url = new URL(base === IMMUTABLE_RELEASE_BASE && file === 'index.html' ? IMMUTABLE_RELEASE_SHELL : file, base).href;
   const response = await normalizePinnedDocument(await fetchWithDeadline(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error' }, timeout), url);
   if (!await validReleaseResponse(response, scopedUrl(file))) throw new Error('Invalid release file: ' + file);
   return response;
