@@ -52,5 +52,7 @@ if (fs.existsSync(builtIndex)) {
     '<script type="module" crossorigin src="$1" onerror="window.__loadFullCircleMirror(this.src)"></script>',
   );
   fs.writeFileSync(builtIndex, html);
+  // The public CDN serves text assets consistently; the worker validates release and manifest before using the shell.
+  fs.writeFileSync(path.join(root, 'dist', 'release-shell.txt'), html);
 }
 

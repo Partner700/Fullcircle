@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Full Circle" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="application-name" content="Full Circle" />
-  <meta name="full-circle-release" content="332" />
+  <meta name="full-circle-release" content="333" />
   <meta name="msapplication-TileColor" content="#0f2037" />
   <meta name="msapplication-TileImage" content="%BASE_URL%icons/icon-144.png?v=7" />
   <meta name="msapplication-config" content="%BASE_URL%browserconfig.xml" />
@@ -244,7 +244,7 @@
         var candidates = [
           new URL('full-circle-release.css?v=' + release + '&fc-style=' + release + '-' + Date.now(), baseUrl).href,
           'https://tnsorganization.github.io/Full-Circle/full-circle-release.css?v=' + release,
-          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@1966463f2db565148f222620d8c0a93608e8cf79/dist/full-circle-release.css?v=' + release
+          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@15a056a4c87ed36a0d5973271ece6810c65792e3/dist/full-circle-release.css?v=' + release
         ];
         if (styleAttempt >= candidates.length) {
           window.__showFullCircleRecovery();
@@ -353,7 +353,7 @@
         mirrorStarted = true;
         var assetPath = failedUrl.pathname.slice(assetMarker + 1);
         var mirrors = [
-          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@1966463f2db565148f222620d8c0a93608e8cf79/dist/',
+          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@15a056a4c87ed36a0d5973271ece6810c65792e3/dist/',
           'https://tnsorganization.github.io/Full-Circle/'
         ].filter(function (base) { return new URL(base + assetPath).href !== failedUrl.href; });
         var loadMirror = function (index) {
@@ -410,5 +410,6 @@
   <script type="module" src="/src/main.tsx" onerror="window.__loadFullCircleMirror(this.src)"></script>
 </body>
 </html>
+
 
 

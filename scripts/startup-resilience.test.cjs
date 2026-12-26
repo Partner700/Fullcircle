@@ -252,7 +252,7 @@ async function run() {
   }
   {
     const w = worker(async (url) => {
-      assert.ok(url.endsWith('/index.html') || url.endsWith('/release-manifest.json'), 'A tab stranded on a bundle URL must request the app document or its manifest.');
+      assert.ok(url.endsWith('/index.html') || url.endsWith('/release-shell.txt') || url.endsWith('/release-manifest.json'), 'A tab stranded on a bundle URL must request the app document or its manifest.');
       return appResponse('Full Circle');
     });
     const delivered = await settleWithClock(w.networkFirstNavigation({
