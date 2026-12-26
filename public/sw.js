@@ -26,9 +26,11 @@ const NAVIGATION_MIRROR_DELAY_MS = 800;
 const MOBILE_DATA_FALLBACK_DELAY_MS = 3_000;
 const SECONDARY_MIRROR_DELAY_MS = 1_200;
 const NETWORK_ATTEMPT_TIMEOUT_MS = 18_000;
+// Verified immutable release 331 assets; the mutable @main CDN route returns 403.
+const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@c8e725ff0a44e28d1b67cfcdbce4116b77f47e16/dist/';
 const MOBILE_DATA_FALLBACK_BASES = [
   'https://tnsorganization.github.io/Full-Circle/',
-  'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@main/dist/',
+  IMMUTABLE_RELEASE_BASE,
 ];
 
 const NOTIFICATION_SYMBOLS = {
@@ -183,6 +185,7 @@ async function fetchMobileDataFallback(requestOrUrl, signal, minimumDocumentRele
       const fallbackBase = fallbackBases[index];
       const fallbackUrl = fallbackReleaseUrl(requestOrUrl, fallbackBase);
       fetchWithDeadline(fallbackUrl, { mode: 'cors', cache: 'no-store', signal: controllers[index].signal }).then(async (response) => {
+        response = await normalizePinnedDocument(response, fallbackUrl);
         if (await validReleaseResponse(response, requestOrUrl, minimumDocumentRelease)) succeed(index, response);
         else fail();
       }, fail).catch(fail);
@@ -194,6 +197,20 @@ async function fetchMobileDataFallback(requestOrUrl, signal, minimumDocumentRele
     start(0);
     secondaryTimer = setTimeout(() => start(1), SECONDARY_MIRROR_DELAY_MS);
   });
+}
+
+// jsDelivr serves the verified immutable index as text/plain. Only this
+// exact trusted document may be normalized; never accept arbitrary text pages.
+async function normalizePinnedDocument(response, url) {
+  const target = new URL(url);
+  if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_BASE + 'index.html'
+      || !/^text\/plain(?:;|$)/i.test(response.headers.get('content-type') || '')) return response;
+  const html = await response.clone().text();
+  if (releaseDocumentVersion(html) !== 331 || !/id=["']root["']/.test(html)) return response;
+  const headers = new Headers(response.headers);
+  for (const name of ['content-length', 'content-encoding', 'transfer-encoding']) headers.delete(name);
+  headers.set('content-type', 'text/html; charset=utf-8');
+  return new Response(html, { status: response.status, headers });
 }
 
 async function validReleaseResponse(response, requestOrUrl, minimumDocumentRelease = MINIMUM_SAFE_RELEASE) {
@@ -497,7 +514,7 @@ function trustedReleaseBases() {
 }
 async function fetchFromReleaseBase(base, file, timeout = RELEASE_ASSET_MS) {
   const url = new URL(file, base).href;
-  const response = await fetchWithDeadline(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error' }, timeout);
+  const response = await normalizePinnedDocument(await fetchWithDeadline(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error' }, timeout), url);
   if (!await validReleaseResponse(response, scopedUrl(file))) throw new Error('Invalid release file: ' + file);
   return response;
 }
@@ -543,7 +560,9 @@ async function verifyReleaseCandidate(candidate) {
       const url = scopedUrl(file);
       const cached = await cacheRead(async () => (await caches.open(ASSET_CACHE)).match(url, { ignoreVary: true }));
       if (cached && await validReleaseResponse(cached, url)) continue;
-      const response = await fetchFromReleaseBase(candidate.base, file);
+      const response = candidate.base === self.registration.scope
+        ? await fetchReleaseWithFallback(url)
+        : await fetchFromReleaseBase(candidate.base, file);
       await cacheRead(() => safeCachePut(ASSET_CACHE, url, localReleaseResponse(response, url)));
     }
   };
@@ -562,7 +581,10 @@ async function discoverLatestShell(force = false) {
     const results = await Promise.allSettled(trustedReleaseBases().map(probeRelease));
     const candidates = results.filter(result => result.status === 'fulfilled').map(result => result.value).sort((a,b) => b.release-a.release);
     for (const candidate of candidates) {
-      if (latestShell && (candidate.release < latestShell.release || (!force && candidate.release === latestShell.release))) break;
+      if (latestShell && candidate.release < latestShell.release) break;
+      if (latestShell && !force && candidate.release === latestShell.release) {
+        if (candidate.base !== self.registration.scope || candidate.html === await latestShell.response.clone().text()) continue;
+      }
       try {
         await verifyReleaseCandidate(candidate);
         const response = localReleaseResponse(candidate.response, scopedUrl('index.html'));
@@ -811,4 +833,5 @@ function safeAppNavigationUrl(value) {
 self.addEventListener('notificationclose', (event) => {
   event.waitUntil(Promise.resolve());
 });
+
 
