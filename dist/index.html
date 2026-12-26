@@ -244,7 +244,7 @@
         var candidates = [
           new URL('full-circle-release.css?v=' + release + '&fc-style=' + release + '-' + Date.now(), baseUrl).href,
           'https://tnsorganization.github.io/Full-Circle/full-circle-release.css?v=' + release,
-          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@main/dist/full-circle-release.css?v=' + release
+          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@c8e725ff0a44e28d1b67cfcdbce4116b77f47e16/dist/full-circle-release.css?v=' + release
         ];
         if (styleAttempt >= candidates.length) {
           window.__showFullCircleRecovery();
@@ -353,9 +353,9 @@
         mirrorStarted = true;
         var assetPath = failedUrl.pathname.slice(assetMarker + 1);
         var mirrors = [
-          'https://tnsorganization.github.io/Full-Circle/',
-          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@main/dist/'
-        ];
+          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@c8e725ff0a44e28d1b67cfcdbce4116b77f47e16/dist/',
+          'https://tnsorganization.github.io/Full-Circle/'
+        ].filter(function (base) { return new URL(base + assetPath).href !== failedUrl.href; });
         var loadMirror = function (index) {
           if (index >= mirrors.length) {
             mirrorStarted = false;
@@ -412,4 +412,5 @@
   </script>
 </body>
 </html>
+
 
