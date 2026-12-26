@@ -2,8 +2,8 @@ function christmasIconPath(path) { const now=Date.now(); return now>=Date.parse(
 // This cache namespace belongs only to the restored Supabase project. Never
 // reuse a pre-cutover shell: those bundles still address the restricted
 // project and can make an online phone appear permanently offline.
-const CACHE_VERSION = 'full-circle-target-v333';
-const CACHE_STORAGE_VERSION = 'full-circle-target-v333';
+const CACHE_VERSION = 'full-circle-target-v334';
+const CACHE_STORAGE_VERSION = 'full-circle-target-v334';
 const SHELL_CACHE = `${CACHE_STORAGE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_STORAGE_VERSION}-assets`;
 const PUBLIC_IMAGE_CACHE = 'full-circle-public-images-v1';
@@ -209,7 +209,7 @@ async function normalizePinnedDocument(response, url) {
   if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_SHELL
       || !/^text\/plain(?:;|$)/i.test(response.headers.get('content-type') || '')) return response;
   const html = await response.clone().text();
-  if (releaseDocumentVersion(html) !== 333 || !/id=["']root["']/.test(html)) return response;
+  if (releaseDocumentVersion(html) !== 334 || !/id=["']root["']/.test(html)) return response;
   const headers = new Headers(response.headers);
   for (const name of ['content-length', 'content-encoding', 'transfer-encoding']) headers.delete(name);
   headers.set('content-type', 'text/html; charset=utf-8');

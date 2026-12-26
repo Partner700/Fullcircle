@@ -367,12 +367,15 @@ export function SubscriptionScreen({ subStatus, onActivated,initialPlanId }: Sub
             const current=tier===item.tier;
             const isFree=item.id==='free';
             const isLower=plans.findIndex(p=>p.tier===tier)>index;
-            return <article key={item.id} className="flex min-h-[420px] w-[88%] max-w-[400px] shrink-0 snap-start flex-col rounded-2xl border border-border-bright bg-surface p-5 shadow-sm sm:w-[72%]">
+            return <article key={item.id} data-artwork-theme={panelImage?.url ? 'night' : undefined} className="relative isolate overflow-hidden flex min-h-[420px] w-[88%] max-w-[400px] shrink-0 snap-start flex-col rounded-2xl border border-border-bright bg-surface p-5 shadow-sm sm:w-[72%]">
+              <PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} />
+              <div className="relative z-10 flex flex-1 flex-col">
               <div className="flex items-center justify-between"><h3 className="font-display text-2xl font-bold text-ink">{item.name}</h3>{current&&<span className="badge badge-moss text-[10px]">Current plan</span>}</div>
               <div className="mt-3 flex items-baseline gap-2"><strong className="text-3xl font-black text-ink">{item.price.toLocaleString()} XAF</strong><span className="text-xs text-stone">/ month</span></div>
               <p className="mt-2 text-sm text-stone">{item.description}</p>
               <ul className="my-5 flex-1 space-y-3 border-t border-border pt-5">{item.perks.map(perk=><li key={perk} className="flex items-start gap-2 text-sm text-ink"><Check size={16} className="mt-0.5 shrink-0 text-peri"/><span>{perk}</span></li>)}</ul>
               <button type="button" disabled={isFree||isLower||submitting||payment?.status==='pending'} className={`w-full justify-center rounded-full ${current||isFree?'btn-secondary':'btn-primary'} disabled:opacity-50`} onClick={()=>choosePlan(item.id)}>{isFree?(current?'Current plan':'Included free access'):isLower?'Included in your plan':current?'Extend subscription':'Subscribe'}</button>
+              </div>
             </article>;
           })}
         </div>
@@ -380,7 +383,9 @@ export function SubscriptionScreen({ subStatus, onActivated,initialPlanId }: Sub
         {payment?.status==='pending'&&<button type="button" className="btn-secondary w-full" onClick={()=>setCheckoutOpen(true)}>Resume pending payment</button>}
       </section>
       {checkoutOpen&&typeof document!=='undefined'&&createPortal(<div className="fixed inset-0 z-[2147483635] flex items-center justify-center bg-black/65 p-3" onClick={e=>{if(e.target===e.currentTarget&&!submitting)setCheckoutOpen(false);}}>
-      <section role="dialog" aria-modal="true" aria-label="Subscription payment" className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-xl">
+      <section role="dialog" aria-modal="true" aria-label="Subscription payment" data-artwork-theme={panelImage?.url ? 'night' : undefined} className="relative isolate w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
+        <PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} />
+        <div className="relative z-10 max-h-[90dvh] overflow-y-auto p-5">
         <div className="flex items-start justify-between gap-2 mb-4"><div><h3 className="font-display font-bold text-xl text-ink">Subscription checkout</h3><p className="text-sm text-stone">{plans.find(p=>p.id===planId)?.name} · {plan?formatXaf(plan.amount_xaf):'Checking price…'}</p></div><button type="button" className="icon-btn" aria-label="Close checkout" disabled={submitting} onClick={()=>setCheckoutOpen(false)}><X size={20}/></button></div>
         {loadingPlan?<div className="flex items-center gap-2 text-sm text-stone"><Loader2 size={16} className="animate-spin"/> Checking current subscription price…</div>:plan&&plan.payment_provider==='fapshi'?<p className="text-sm text-stone">Pay with MTN MoMo or Orange Money through the configured checkout.</p>:plan&&(!payment||payment.status==='rejected')?<DirectMobileMoneyFields userId={profile?.id} countryCode={profile?.country_code} method={method} phone={phone} busy={submitting} disabled={!plan||loadingPlan} onMethod={setMethod} onPhone={setPhone} onSubmit={()=>void startCheckout()}/>:null}
         {error && <div className="mt-4 rounded-lg border border-coral/30 bg-coral-soft px-3 py-2.5 text-sm text-coral" role="alert">{error === 'Insufficient funds.' || error === 'Payment approval expired.' ? <MobileMoneyFailureMessage reason={error} /> : error}</div>}
@@ -418,9 +423,10 @@ export function SubscriptionScreen({ subStatus, onActivated,initialPlanId }: Sub
             Check Payment
           </button>
         )}
+        </div>
       </section></div>,document.body)}
 
-      <InternationalBenefitsPanel/>
+      <InternationalBenefitsPanel panelImage={panelImage}/>
       <Suspense fallback={<div data-artwork-theme={panelImage?.url ? 'night' : undefined} className="card relative isolate overflow-hidden p-6 text-xs text-stone"><PanelImageBackdrop image={panelImage} veilClassName="welcome-slide-veil" opacityFallback={35} /><div className="relative z-10 flex items-center justify-center gap-2"><Loader2 size={16} className="animate-spin" /> Loading player numbers...</div></div>}>
         <PlayerNumberPicker accessActive={Boolean(accessActive)} panelImage={panelImage} />
       </Suspense>
