@@ -3023,3 +3023,18 @@ Three production revisions saved and separately read back. Coverage checked befo
 | 2 Samuel 14:2 | Revised; readability pass | NET 14:1–3 https://pbcc.org/wp-content/uploads/2018/09/2sam-net.pdf#page=15 ; historical corroboration pending. |
 
 Remaining in this batch: 11:3, 12:25, 13:18, 13:23, 14:14. Earlier ledger reconciliation still pending.
+
+
+### 26 December 2026 — 2 Samuel 11–14 readability batch completion
+
+Five production revisions saved and separately read back. Pre-edit coverage 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Editorial readability assessment only; child-reader testing and production rendering pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 2 Samuel 11:3 | Revised; readability pass | NIV/NKJV 11:3 and NIV 23:34–39 https://www.biblegateway.com/passage/?search=2Samuel+23%3A34%E2%80%9339&version=NIV ; Eliam identity uncertain. |
+| 2 Samuel 12:25 | Revised; readability pass | NET name note https://classic.net.bible.org/passage.php?passage=2Sa+12%3A1%2C25 ; BDB and concordance H3041 https://biblehub.com/hebrew/3041.htm |
+| 2 Samuel 13:18 | Revised; readability pass | NET note https://classic.net.bible.org/passage.php?passage=2Sa+13%3A18 ; garment design uncertain. |
+| 2 Samuel 13:23 | Revised; readability pass | NET 13:23–27 https://classic.net.bible.org/passage.php?passage=2sa+13%3A1-29 ; NIV/NKJV 1 Samuel 25:4–11 https://www.biblegateway.com/passage/?search=1+Samuel+25%3A4-11&version=NIV%3BNKJV ; independent historical corroboration pending. |
+| 2 Samuel 14:14 | Revised; readability pass | NET 14:13–20 https://pbcc.org/wp-content/uploads/2018/09/2sam-net.pdf#page=15 and page 16; speech distinguished from divine pronouncement; Hebrew translation difficulty retained. |
+
+Resume at 2 Samuel 15 after reconciling earlier pending ledger entries.
