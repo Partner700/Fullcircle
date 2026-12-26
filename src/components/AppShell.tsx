@@ -34,7 +34,7 @@ function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = safeStorageGet('local', 'fc-theme');
     if (saved === 'day' || saved === 'night') return saved;
-    return 'night';
+    return document.documentElement.getAttribute('data-theme') === 'day' ? 'day' : 'night';
   });
 
   useEffect(() => {
@@ -46,16 +46,15 @@ function useTheme(): [Theme, () => void] {
   return [theme, toggle];
 }
 
-function ThemeToggle() {
+export function ThemeSettings() {
   const [theme, toggle] = useTheme();
   return (
-    <button
-      onClick={toggle}
-      className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-navy-3 text-peri-dim transition-all hover:border-border-bright hover:text-peri"
-      title={theme === 'night' ? 'Switch to day mode' : 'Switch to night mode'}
-    >
-      {theme === 'night' ? <Sun size={16} /> : <Moon size={16} />}
-    </button>
+    <section className="card flex items-center justify-between gap-3 p-4 sm:p-5">
+      <div><h3 className="font-display font-bold text-ink">Appearance</h3><p className="text-xs text-stone">{theme === 'night' ? 'Night mode' : 'Day mode'}</p></div>
+      <button type="button" onClick={toggle} className="btn-secondary shrink-0 text-sm" aria-label={theme === 'night' ? 'Switch to day mode' : 'Switch to night mode'}>
+        {theme === 'night' ? <Sun size={16} /> : <Moon size={16} />}{theme === 'night' ? 'Day mode' : 'Night mode'}
+      </button>
+    </section>
   );
 }
 
@@ -124,11 +123,12 @@ interface ShellProps {
   headerSubtitle?: string;
   rightHeader?: ReactNode;
   navBadges?: Record<string, number>;
-  showTopSignOut?: boolean;
+  notificationHeader?: ReactNode;
 }
 
-export function AppShell({ children, navItems, activeKey, navActiveKey = activeKey, onNavigate, headerTitle, headerSubtitle, rightHeader, navBadges = {}, showTopSignOut = true }: ShellProps) {
+export function AppShell({ children, navItems, activeKey, navActiveKey = activeKey, onNavigate, headerTitle, headerSubtitle, rightHeader, navBadges = {}, notificationHeader }: ShellProps) {
   const { profile, role, signOut } = useAuth();
+  useTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [weeklyBackground, setWeeklyBackground] = useState<PanelImageSetting | null>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -410,7 +410,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
               <p className="text-xs text-peri-dim truncate">{profile?.email}</p>
             </div>
           </button>
-          <button onClick={handleSignOut} className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-peri-dim hover:bg-navy-3 hover:text-peri transition-colors font-bold">
+          <button onClick={handleSignOut} className="ml-auto flex items-center justify-end gap-2 px-3 py-2 rounded-xl text-sm text-peri-dim hover:bg-navy-3 hover:text-peri transition-colors font-bold">
             <LogOut size={16} /> Sign Out
           </button>
         </div>
@@ -437,40 +437,13 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
                   <RegionSwitcher/>
                 </div>
               </div>
-              <div className="flex flex-shrink-0 items-center gap-2 md:hidden">
+              <div className="flex flex-shrink-0 items-center gap-2">
                 <CallButton />
                 <SoundToggle />
-                <ThemeToggle />
-                {showTopSignOut && (
-                  <button
-                    onClick={handleSignOut}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-navy-3 text-peri-dim transition-all hover:border-border-bright hover:bg-coral-soft hover:text-coral"
-                    title="Sign out"
-                  >
-                    <LogOut size={16} />
-                  </button>
-                )}
+                {notificationHeader}
               </div>
             </div>
             <div className="flex max-w-full items-center gap-2 overflow-x-auto overscroll-x-contain pb-1 pt-2 md:flex-shrink-0 md:justify-end md:overflow-visible md:py-0">
-              <div className="hidden md:block">
-                <CallButton />
-              </div>
-              <div className="hidden md:block">
-                <ThemeToggle />
-              </div>
-              <div className="hidden md:block">
-                <SoundToggle />
-              </div>
-              {showTopSignOut && (
-                <button
-                  onClick={handleSignOut}
-                  className="hidden h-9 w-9 items-center justify-center rounded-xl border border-border bg-navy-3 text-peri-dim transition-all hover:border-border-bright hover:bg-coral-soft hover:text-coral md:inline-flex"
-                  title="Sign out"
-                >
-                  <LogOut size={16} />
-                </button>
-              )}
               {profile?.player_number && (
                 <span
                   className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-peri/35 bg-peri-soft px-2.5 font-display text-xs font-black tabular-nums text-peri"
@@ -501,7 +474,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
           />
           <aside
             className={cn(
-              'safe-area-top safe-area-left safe-area-bottom absolute left-0 top-0 h-full w-[86vw] max-w-[340px] border-r border-border bg-navy-2 shadow-2xl transition-transform duration-300 ease-out',
+              'safe-area-top safe-area-left safe-area-bottom absolute left-0 top-0 flex h-full w-[86vw] max-w-[340px] flex-col border-r border-border bg-navy-2 shadow-2xl transition-transform duration-300 ease-out',
               mobileNavOpen ? 'translate-x-0' : '-translate-x-full',
             )}
           >
@@ -522,7 +495,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
               </button>
             </div>
 
-            <nav className="h-[calc(100%-150px)] overflow-y-auto overscroll-contain p-3 space-y-1">
+            <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 space-y-1">
               {navItems.map((item) => (
                 <button
                   key={item.key}
@@ -549,7 +522,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
               ))}
             </nav>
 
-            <div className="border-t border-border p-3">
+            <div className="shrink-0 border-t border-border p-3">
               <button type="button" onClick={() => { openProfileCv(profile?.id); setMobileNavOpen(false); }} className="flex w-full items-center gap-2.5 rounded-lg bg-navy-3 px-3 py-2 text-left transition-colors hover:bg-navy-4" aria-label="Open my Full Circle profile">
                 <span className="relative inline-flex shrink-0">
                   <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
@@ -560,6 +533,9 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
                   <p className="text-xs text-peri-dim truncate">{profile?.email}</p>
                 </div>
               </button>
+              <div className="mt-2 flex justify-end">
+                <button type="button" onClick={handleSignOut} className="btn-ghost text-sm" aria-label="Sign out"><LogOut size={16} /> Sign Out</button>
+              </div>
             </div>
           </aside>
         </div>

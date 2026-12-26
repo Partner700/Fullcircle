@@ -7,7 +7,6 @@ import { SubscriptionAccessProvider, subscriptionHasPremiumAccess, subscriptionI
 import { useBillingTier } from '../../lib/billingTier';
 import { AppShell } from '../../components/AppShell';
 import { StreakStatusIcon } from '../../components/StreakStatusIcon';
-import { ChiRhoMark } from '../../components/ChiRhoMark';
 import { StreakCelebration } from '../../components/StreakCelebration';
 import { SubscriptionGate, SubscriptionScreen } from '../../components/SubscriptionScreen';
 import { DoveMark } from '../../components/Dove';
@@ -256,6 +255,8 @@ export function CadetApp() {
   const { profile, session } = useAuth();
   const toolbarUserId = session?.user.id || profile?.id || '';
   const [tab, setTab] = useState<Tab>(() => getInitialCadetTab(toolbarUserId));
+  const [startTriviaFromReading, setStartTriviaFromReading] = useState(false);
+  useEffect(() => { if (tab !== 'game') setStartTriviaFromReading(false); }, [tab]);
   const [bibleTarget,setBibleTarget]=useState<{userId:string;location:BibleReadingLocation}|null>(null);
   const [readingOrigin,setReadingOrigin]=useState<(ReadingOrigin & {userId:string})|null>(null);
   const [readingReturn,setReadingReturn]=useState<(ReadingOrigin & {userId:string})|null>(null);
@@ -1112,29 +1113,9 @@ export function CadetApp() {
       onNavigate={handleNavigate}
       headerTitle={tabLabels[tab]}
       headerSubtitle={houseName ? `${tentName} · ${houseName}` : 'Cadet'}
-      showTopSignOut
-      rightHeader={
-        <div className="flex items-center gap-1.5">
-          {isExpired && (
-            <button onClick={() => setTab('subscribe')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-coral-soft text-coral border border-coral/30 hover:bg-coral/10 transition-colors">
-              <Lock size={14} /> Subscribe
-            </button>
-          )}
-          {/* Streak icon */}
-          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-coral-soft border border-coral/30" title={`${streakCount} day streak`}>
-            <StreakStatusIcon protection={streakProtection} />
-            <span className="font-display font-bold text-coral text-[13px]">{toolbarReady ? streakCount : '…'}</span>
-          </div>
-          {/* Marks */}
-          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full border border-border-bright bg-surface-2" title={`${marksTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })} Marks`}>
-            <ChiRhoMark size={14} className="text-peri-2" />
-            <span className="font-display text-[13px] font-bold text-peri-2">
-              {toolbarReady ? marksTotal.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '…'}
-            </span>
-          </div>
-          {/* Notification bell */}
-          <div className="relative z-[70]" ref={notificationsRef}>
-            <button onClick={() => setShowNotifications(s => !s)} className="relative z-[90] flex h-8 w-8 items-center justify-center overflow-visible rounded-full border border-border bg-surface-2 transition-colors hover:border-border-bright">
+      notificationHeader={
+        <div className="relative z-[70]" ref={notificationsRef}>
+            <button type="button" aria-label={unreadNotificationCount ? `${unreadNotificationCount} unread notifications` : 'Notifications'} aria-expanded={showNotifications} onClick={() => setShowNotifications(s => !s)} className="relative z-[90] flex h-9 w-9 items-center justify-center overflow-visible rounded-full border border-border bg-surface-2 transition-colors hover:border-border-bright">
               <Bell size={15} className="text-ink" />
               {unreadNotificationCount > 0 && (
                 <span className="notification-badge-ring absolute right-0 top-0 z-[100] flex h-5 w-5 shrink-0 -translate-y-1/3 translate-x-1/3 items-center justify-center rounded-full border-2 bg-coral p-0 text-[9px] font-bold leading-none text-white shadow-sm">
@@ -1145,7 +1126,7 @@ export function CadetApp() {
             {showNotifications && (
               <>
                 <button type="button" aria-label="Close notifications" onClick={() => setShowNotifications(false)} className="fixed inset-0 z-[80] cursor-default bg-ink/45" />
-                <div className="fixed right-3 top-[7.1rem] z-[100] w-[calc(100vw-1.5rem)] max-w-sm rounded-xl border border-border bg-surface shadow-2xl overflow-hidden animate-fade-in md:absolute md:right-0 md:top-full md:mt-2 md:w-[22rem]">
+                <div className="fixed right-3 top-[4.5rem] z-[100] w-[calc(100vw-1.5rem)] max-w-sm rounded-xl border border-border bg-surface shadow-2xl overflow-hidden animate-fade-in md:absolute md:right-0 md:top-full md:mt-2 md:w-[22rem]">
                 <div className="px-4 py-2.5 border-b border-border bg-surface-2 flex items-center justify-between gap-3">
                   <div>
                     <span className="text-xs font-display font-semibold text-ink">Notifications</span>
@@ -1205,6 +1186,19 @@ export function CadetApp() {
               </>
             )}
           </div>
+      }
+      rightHeader={
+        <div className="flex items-center gap-1.5">
+          {isExpired && (
+            <button onClick={() => setTab('subscribe')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-coral-soft text-coral border border-coral/30 hover:bg-coral/10 transition-colors">
+              <Lock size={14} /> Subscribe
+            </button>
+          )}
+          {/* Streak icon */}
+          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-coral-soft border border-coral/30" title={`${streakCount} day streak`}>
+            <StreakStatusIcon protection={streakProtection} />
+            <span className="font-display font-bold text-coral text-[13px]">{toolbarReady ? streakCount : '…'}</span>
+          </div>
           {/* Denarii */}
           <div data-denarii-target className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-peri-soft border border-border-bright" title={billingTier==='international'?`Unlimited personal spending · earned ${denariiTotal.toLocaleString()} Denarii`:`${denariiTotal.toLocaleString()} Denarii`}>
             <Coins size={16} className="text-gold" />
@@ -1221,7 +1215,7 @@ export function CadetApp() {
     >
       {tab === 'dashboard' && <CadetDashboard denariiTotal={denariiTotal} currentStreak={streakCount} tentInfo={tentInfo} onNavigate={handleNavigate} onRefreshDenarii={refreshCadetState} refreshKey={cadetRefreshKey} notificationBadges={notificationBadges} />}
         {tab === 'bible' && <BibleReader key={toolbarUserId} initialLocation={bibleTarget?.userId===toolbarUserId?bibleTarget.location:null} readingOrigin={readingOrigin&&readingOrigin.userId===toolbarUserId?readingOrigin:null} onReturnToReading={()=>{if(readingOrigin&&readingOrigin.userId===toolbarUserId){setReadingReturn(readingOrigin);handleNavigate('narrative');}}} />}
-        {tab === 'narrative' && <CadetNarrative onOpenBible={(location,origin) => {setReadingOrigin(origin?{...origin,userId:toolbarUserId}:null);setBibleTarget(location?{userId:toolbarUserId,location}:null);handleNavigate('bible');}} initialDate={readingReturn?.userId===toolbarUserId?readingReturn?.date:undefined} initialReturnReference={readingReturn?.userId===toolbarUserId?readingReturn?.reference:undefined} onMeditationSaved={refreshAfterMeditation} onOpenWeeklyQuiz={() => handleNavigate('quiz')} streakCount={streakCount} />}
+        {tab === 'narrative' && <CadetNarrative onPlayDailyGame={() => { setStartTriviaFromReading(true); handleNavigate('game'); }} onOpenBible={(location,origin) => {setReadingOrigin(origin?{...origin,userId:toolbarUserId}:null);setBibleTarget(location?{userId:toolbarUserId,location}:null);handleNavigate('bible');}} initialDate={readingReturn?.userId===toolbarUserId?readingReturn?.date:undefined} initialReturnReference={readingReturn?.userId===toolbarUserId?readingReturn?.reference:undefined} onMeditationSaved={refreshAfterMeditation} onOpenWeeklyQuiz={() => handleNavigate('quiz')} streakCount={streakCount} />}
         {tab === 'streak' && <CadetStreak refreshKey={cadetRefreshKey} />}
         {tab === 'games' && (
           <DailyGamesHub
@@ -1230,7 +1224,7 @@ export function CadetApp() {
             onOpenArena={() => handleNavigate('arena')}
           />
         )}
-        {tab === 'game' && <CadetGame onRewardEarned={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />}
+        {tab === 'game' && <CadetGame autoStart={startTriviaFromReading} onAutoStartConsumed={() => setStartTriviaFromReading(false)} onRewardEarned={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />}
         {tab === 'arena' && <CadetArena onBalanceChanged={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />}
         {tab === 'story' && <StoryModeUnderDevelopment onBackToDailyGames={() => handleNavigate('games')} />}
         {tab === 'quiz' && <CadetQuiz onQuizSubmitted={refreshCadetState} />}

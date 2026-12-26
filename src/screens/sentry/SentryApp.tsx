@@ -21,7 +21,6 @@ import { PanelImageBackdrop } from '../../components/PanelImageBackdrop';
 import { RecentAwardsPanel } from '../../components/RecentAwardsPanel';
 import { StreakStatusIcon } from '../../components/StreakStatusIcon';
 import { StreakCelebration } from '../../components/StreakCelebration';
-import { ChiRhoMark } from '../../components/ChiRhoMark';
 import { SubscriptionGate, SubscriptionScreen, type SubscriptionStatusView } from '../../components/SubscriptionScreen';
 import {
   DashboardIcon, CadetIcon, CalendarIcon, SettingsIcon,
@@ -138,6 +137,8 @@ function streakForMember(
 export function SentryApp() {
   const { profile, signOut } = useAuth();
   const [tab, setTab] = useState<Tab>(() => getInitialSentryTab(profile?.id || ''));
+  const [startTriviaFromReading, setStartTriviaFromReading] = useState(false);
+  useEffect(() => { if (tab !== 'game') setStartTriviaFromReading(false); }, [tab]);
   const [bibleTarget,setBibleTarget]=useState<{userId:string;location:BibleReadingLocation}|null>(null);
   const [readingOrigin,setReadingOrigin]=useState<(ReadingOrigin & {userId:string})|null>(null);
   const [readingReturn,setReadingReturn]=useState<(ReadingOrigin & {userId:string})|null>(null);
@@ -571,6 +572,7 @@ export function SentryApp() {
       onNavigate={(k) => handleNavigate(k as Tab)}
       headerTitle={tabLabels[tab]}
       headerSubtitle={tent ? undefined : 'No tent assigned yet'}
+      notificationHeader={<NotificationCenter onNavigate={navigateFromAction} />}
       rightHeader={
         <div className="flex items-center gap-1.5">
           {isExpired && (
@@ -582,13 +584,6 @@ export function SentryApp() {
             <StreakStatusIcon protection={streakProtection} />
             <span className="font-display font-bold text-coral text-[13px]">{ownStatsReady ? sentryStreak : '...'}</span>
           </div>
-          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full border border-border-bright bg-surface-2" title={`${sentryMarks.toLocaleString(undefined, { maximumFractionDigits: 2 })} Marks`}>
-            <ChiRhoMark size={14} className="text-peri-2" />
-            <span className="font-display text-[13px] font-bold text-peri-2">
-              {ownStatsReady ? sentryMarks.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '...'}
-            </span>
-          </div>
-          <NotificationCenter onNavigate={navigateFromAction} />
           <div data-denarii-target className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-peri-soft border border-border-bright" title={`${sentryDenarii.toLocaleString()} Denarii`}>
             <Coins size={16} className="text-gold" />
             <span className="font-display font-bold text-gold text-[13px]">
@@ -671,7 +666,7 @@ export function SentryApp() {
       {tent && tab === 'cadets' && <SentryCadets onChanged={load} cadetLimit={Math.max(tent.max_cadets ?? 10, 10)} members={members} allRecords={allRecords} strictStreaks={strictStreaks} currentUserId={profile!.id} tentId={tent.id} />}
       {tent && tab === 'challenges' && <SentryChallengeReview sentryId={profile!.id} onRefresh={load} />}
       {tab === 'bible' && <BibleReader key={profile?.id} initialLocation={bibleTarget&&bibleTarget.userId===profile?.id?bibleTarget.location:null} readingOrigin={readingOrigin&&readingOrigin.userId===profile?.id?readingOrigin:null} onReturnToReading={()=>{if(readingOrigin&&readingOrigin.userId===profile?.id){setReadingReturn(readingOrigin);handleNavigate('reading');}}} />}
-      {tab === 'reading' && <CadetNarrative onOpenBible={(location,origin) => {setReadingOrigin(origin&&profile?.id?{...origin,userId:profile.id}:null);setBibleTarget(location&&profile?.id?{userId:profile.id,location}:null);handleNavigate('bible');}} initialDate={readingReturn?.userId===profile?.id?readingReturn?.date:undefined} initialReturnReference={readingReturn?.userId===profile?.id?readingReturn?.reference:undefined} onMeditationSaved={load} onOpenWeeklyQuiz={() => handleNavigate('quiz')} />}
+      {tab === 'reading' && <CadetNarrative onPlayDailyGame={() => { setStartTriviaFromReading(true); handleNavigate('game'); }} onOpenBible={(location,origin) => {setReadingOrigin(origin&&profile?.id?{...origin,userId:profile.id}:null);setBibleTarget(location&&profile?.id?{userId:profile.id,location}:null);handleNavigate('bible');}} initialDate={readingReturn?.userId===profile?.id?readingReturn?.date:undefined} initialReturnReference={readingReturn?.userId===profile?.id?readingReturn?.reference:undefined} onMeditationSaved={load} onOpenWeeklyQuiz={() => handleNavigate('quiz')} />}
       {tab === 'games' && (
         <DailyGamesHub
           onProgress={load}
@@ -679,7 +674,7 @@ export function SentryApp() {
           onOpenArena={() => handleNavigate('arena')}
         />
       )}
-      {tab === 'game' && <CadetGame onRewardEarned={load} onBackToDailyGames={() => handleNavigate('games')} />}
+      {tab === 'game' && <CadetGame autoStart={startTriviaFromReading} onAutoStartConsumed={() => setStartTriviaFromReading(false)} onRewardEarned={load} onBackToDailyGames={() => handleNavigate('games')} />}
       {tab === 'arena' && (
           <CadetArena onBalanceChanged={load} onBackToDailyGames={() => handleNavigate('games')}
             sentrySchedule={tent ? { tentId: tent.id, members } : undefined} />

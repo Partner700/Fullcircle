@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Dove, FullCircleWordmark } from '../components/Dove';
 import { Loader2, Mail, Lock, User as UserIcon, Info, Eye, EyeOff } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabase';
+import { emailConfirmationRedirectUrl } from '../lib/emailConfirmation';
 
 const VERSE_FRAGMENTS = [
   { text: 'In the beginning…', top: '8%', left: '12%', delay: '0s' },
@@ -31,6 +32,8 @@ export function AuthScreen({
   const [error, setError] = useState<string | null>(initialError || null);
   const [notice, setNotice] = useState<string | null>(initialNotice || null);
   const [loading, setLoading] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [showResend, setShowResend] = useState(false);
@@ -51,6 +54,34 @@ export function AuthScreen({
     }, 45_000);
     return () => window.clearTimeout(timeout);
   }, [loading]);
+
+  // Reveal OAuth only after the production Auth service reports it enabled.
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    void fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseAnonKey }, signal: controller.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(settings => { if (!controller.signal.aborted) setGoogleEnabled(settings?.external?.google === true); })
+      .catch(() => {})
+      .finally(() => window.clearTimeout(timer));
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, []);
+
+  const handleGoogle = async () => {
+    if (!googleEnabled || googleLoading || loading) return;
+    setError(null); setNotice(null); setGoogleLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: emailConfirmationRedirectUrl(), queryParams: { prompt: 'select_account' }, skipBrowserRedirect: true },
+      });
+      if (error || !data.url) throw error || new Error('Google sign-in is unavailable.');
+      window.location.assign(data.url);
+    } catch {
+      setError('Google sign-in could not open. Please try again or sign in with your email and password.');
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -304,11 +335,18 @@ export function AuthScreen({
             {error && <div role="alert" aria-live="assertive" className="text-sm text-coral bg-coral-soft rounded-lg p-3">{error}</div>}
             {notice && <div role="status" aria-live="polite" className="text-sm text-sage bg-sage/10 rounded-lg p-3">{notice}</div>}
 
-            <button type="submit" disabled={loading} className="btn-primary w-full">
+            <button type="submit" disabled={loading || googleLoading} className="btn-primary w-full">
               {loading ? <Loader2 size={18} className="animate-spin" /> : null}
               {mode === 'signin' ? 'Enter the Portal' : 'Create Account'}
             </button>
           </form>
+          {googleEnabled && <div className="mt-4 space-y-3">
+            <div className="flex items-center gap-3 text-xs text-stone"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+            <button type="button" onClick={() => void handleGoogle()} disabled={loading || googleLoading} className="btn-secondary w-full justify-center gap-2">
+              {googleLoading ? <Loader2 size={18} className="animate-spin" /> : <span className="font-sans text-lg font-bold text-ink" aria-hidden="true">G</span>} Continue with Google
+            </button>
+            <p className="text-center text-xs text-stone">Use the same email as your existing Full Circle account.</p>
+          </div>}
         </div>
       </div>
     </div>

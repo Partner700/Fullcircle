@@ -4,7 +4,7 @@ import { ProfileTimeZoneSelect } from '../../components/ProfileTimeZoneSelect';
 import { generateValedictionDraft, fetchValedictionDraftReview, validateValedictionDraft, type ValedictionDraftReview } from '../../lib/valedictionDrafts';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { AppShell, SectionHeader, EmptyState } from '../../components/AppShell';
+import { AppShell, SectionHeader, EmptyState, ThemeSettings } from '../../components/AppShell';
 import { PasswordUpdateFlow } from '../../components/PasswordUpdateFlow';
 import { NotificationCenter } from '../../components/NotificationCenter';
 import { DoveNotificationArrival } from '../../components/DoveNotificationArrival';
@@ -352,7 +352,7 @@ export function InstructorApp() {
       onNavigate={navigateFromAction}
       headerTitle={tabLabels[tab]}
       headerSubtitle="Instructor"
-      rightHeader={<NotificationCenter onNavigate={navigateFromAction} />}
+      notificationHeader={<NotificationCenter onNavigate={navigateFromAction} />}
     >
       {tab === 'dashboard' && <InstructorDashboard tents={tents} members={members} roles={roles} narratives={narratives} instructorId={profile?.id || null} onNavigate={setTab as (k: string) => void} />}
       {tab === 'narratives' && (
@@ -3948,6 +3948,7 @@ function InstructorSettings({ profile, tents, members }: {
     ) : (
     <div className="space-y-5 animate-fade-in">
       <SectionHeader title="Settings" subtitle="Manage your account and preferences" />
+      <ThemeSettings />
 
       <div className="card p-4 space-y-3" data-guide="profile-details">
         <h4 className="font-display font-semibold text-ink">Your Profile</h4>

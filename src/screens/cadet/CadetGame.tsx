@@ -1,3 +1,4 @@
+import { nextUnclearedTriviaLevel } from '../../lib/dailyGames';
 import { useBillingTier } from '../../lib/billingTier';
 import { ScriptureRelicPopup } from '../../components/ScriptureRelicPopup';
 import { RelicSymbol } from '../../components/RelicSymbol';
@@ -77,10 +78,12 @@ type RoundTimeout = {
   nextIndex: number | null;
 };
 
-export function CadetGame({ onRewardEarned, onBackToDailyGames, initialDate }: {
+export function CadetGame({ onRewardEarned, onBackToDailyGames, initialDate, autoStart = false, onAutoStartConsumed }: {
   onRewardEarned: () => void;
   onBackToDailyGames?: () => void;
   initialDate?: string;
+  autoStart?: boolean;
+  onAutoStartConsumed?: () => void;
 }) {
   const { profile } = useAuth();
   const [narrative, setNarrative] = useState<DailyNarrative | null>(null);
@@ -154,6 +157,17 @@ export function CadetGame({ onRewardEarned, onBackToDailyGames, initialDate }: {
   const totalEarned = attempts.reduce((sum, a) => sum + a.reward, 0);
   const inPracticeMode = totalEarned >= DAILY_GAME_CAP;
   const passedCount = Array.from({ length: DAILY_GAME_LEVELS }, (_, i) => i + 1).filter(levelPassed).length;
+  // The reading shortcut opens the first available uncleared level once.
+  // Returning from a game never automatically starts another attempt.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current || loading || !profile) return;
+    autoStarted.current = true;
+    onAutoStartConsumed?.();
+    if (!narrative) return;
+    const next = nextUnclearedTriviaLevel(attempts, DAILY_GAME_LEVELS);
+    if (next !== undefined) { resetUsedQuestions(); setActiveLevel(next); }
+  }, [autoStart, loading, profile, narrative, attempts, onAutoStartConsumed]);
   const shareLevelOne = async () => {
     const url = `${window.location.origin}${window.location.pathname}?share=game&date=${today}`;
     try {

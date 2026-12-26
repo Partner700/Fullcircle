@@ -85,3 +85,11 @@ export function interTentLegLabel(fixture: Pick<InterTentFixture, 'stage' | 'gro
   // in this fixture, not by the odd/even match leg.
   return fixture.stage === 'semi' ? `Semifinal · Leg ${fixture.leg}` : `Group ${fixture.group_key} · Series ${Math.ceil(fixture.leg / 2)} · Leg ${fixture.leg}`;
 }
+
+/** Cameroon kickoff day, rather than the viewer's browser timezone. */
+export function interTentMatchIsTomorrow(plannedAt: string, now = Date.now()): boolean {
+  const kickoff = Date.parse(plannedAt);
+  if (!Number.isFinite(kickoff)) return false;
+  const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Douala', year: 'numeric', month: '2-digit', day: '2-digit' });
+  return formatter.format(new Date(kickoff)) === formatter.format(new Date(now + 86_400_000));
+}

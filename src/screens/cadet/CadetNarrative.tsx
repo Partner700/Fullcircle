@@ -47,7 +47,7 @@ import {
   ScrollText, Sun, Link2, Image as ImageIcon,
   AlertCircle, RefreshCw, FileText,
   MessageCircle, Reply, Send, Pencil, Check, ArrowLeft, CalendarDays, ChevronRight, ChevronDown,
-  Lock, Share2, FileQuestion,
+  Lock, Share2, FileQuestion, Gamepad2,
 } from 'lucide-react';
 
 function splitScriptureVerses(text: string) {
@@ -315,6 +315,7 @@ function ReadingArchiveBrowser({
 export function CadetNarrative({
   onMeditationSaved,
   onOpenWeeklyQuiz,
+  onPlayDailyGame,
   onOpenBible,
   streakCount = 0,
   initialDate,
@@ -322,6 +323,7 @@ export function CadetNarrative({
 }: {
   onMeditationSaved?: () => Promise<void> | void;
   onOpenWeeklyQuiz?: () => void;
+  onPlayDailyGame?: () => void;
   onOpenBible?: (location: BibleReadingLocation | null, origin?: ReadingOrigin) => void;
   streakCount?: number;
   initialDate?: string;
@@ -1080,6 +1082,7 @@ export function CadetNarrative({
   }
 
   const followReadingThread = (next:BibleReadingLocation,reference:string) => onOpenBible?.(next,{date:activeDate,reference});
+  const dailyGameLink = onPlayDailyGame && activeDate === today && <button type="button" className="btn-primary w-full justify-center" onClick={onPlayDailyGame}><Gamepad2 size={17} /> Play Daily Game <ChevronRight size={16} /></button>;
   const bibleLink = onOpenBible && <button type="button" className="btn-secondary w-full justify-center" onClick={()=>onOpenBible(parseBibleReadingReference(narrative?.scripture_passages?.[0]?.reference || narrative?.scripture_reference) || parseBibleReadingReference(readerVerses[0]?.reference))}>
     <BookOpen size={17} /> Open the Bible <ChevronRight size={16} />
   </button>;
@@ -1126,7 +1129,8 @@ export function CadetNarrative({
           onToggle={() => { const next = !showHistory; setShowHistory(next); if (next && !readingHistory.length) void loadHistory(); }}
           onOpenReading={(date) => { setArchiveDate(date); setShowHistory(false); }}
         />
-        {bibleLink}
+        {dailyGameLink}
+      {bibleLink}
       </div>
     );
   }
@@ -1870,6 +1874,7 @@ export function CadetNarrative({
           </div>
         </div>
       )}
+      {dailyGameLink}
       {bibleLink}
       {scriptureQuestion && <ScriptureQuestionComposer target={scriptureQuestion} close={() => setScriptureQuestion(null)}
         onPosted={() => {
