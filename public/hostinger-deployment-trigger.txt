@@ -1,0 +1,3 @@
+Full Circle verified release 334
+Canonical build: 03efc12c4594df7e97733274c92d78650ad13cab
+Deployment connectivity check: 2026-12-26
