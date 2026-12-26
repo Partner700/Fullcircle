@@ -1,11 +1,12 @@
 import { useEffect,useRef,useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AppSelect } from './AppSelect';
-import { Globe2,X,MapPin,Lock } from 'lucide-react';
+import { CityPicker } from './CityPicker';
+import { Globe2,X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
 import { supabase } from '../lib/supabase';
-import { countryName,countries,cityKey,canSwitchCity,requiredCityTier,type CityRegion } from '../lib/regionAccess';
+import { countryName,countries,canSwitchCity,requiredCityTier,type CityRegion } from '../lib/regionAccess';
 const countryOptions = countries.map(({code,name})=>({value:code,label:name}));
 type Choice={ id:string;country_code:string;city:string };
 export function RegionSwitcher(){
@@ -23,7 +24,7 @@ export function RegionSwitcher(){
   return()=>{cancelled=true;window.clearInterval(timer);window.removeEventListener('focus',refresh);};
  },[profile?.id]);
  const show=async()=>{setError('');setCountry(active?.country_code||profile?.country_code||'CM');setCity(active?.city||'');setOpen(true);
- if(active){const {data,error}=await supabase.rpc('list_community_regions');if(!error)setChoices((data||[]) as Choice[]);}};
+ {const {data,error}=await supabase.rpc('list_available_community_cities');if(!error)setChoices((data||[]) as Choice[]);}};
  const close=()=>{if(!busy)setOpen(false);};
  const commit=async(candidateCountry=country,candidateCity=city)=>{
   if(busy||candidateCity.trim().length<2)return;
@@ -36,7 +37,6 @@ export function RegionSwitcher(){
      if(error)throw error;window.location.reload();
   }catch(e:unknown){setError((e as {message?:string})?.message||'Could not change your city.');setBusy(false);}
  };
- const candidates=choices.filter(item=>item.country_code===country&&(!city||cityKey(item.city).includes(cityKey(city)))).slice(0,30);
  if(!profile||!loaded)return null;
  return <>
  <button type="button" onClick={()=>void show()} aria-label="Choose active community city" className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full border border-border-bright bg-surface/80 px-2 py-1 text-[10px] font-bold text-peri"><Globe2 size={13}/><span className="truncate">{active?countryName(active.country_code)+' · '+active.city:'Confirm home city'}</span></button>
@@ -45,10 +45,10 @@ export function RegionSwitcher(){
  {active&&<div className="mb-3 rounded-lg border border-border p-3"><p className="text-xs text-stone">Home: {countryName(active.home_country_code)} · {active.home_city}</p><p className="text-sm font-bold">Viewing {countryName(active.country_code)} · {active.city}</p>{active.id!==active.home_id&&<button type="button" className="btn-secondary mt-2 text-xs" disabled={busy} onClick={()=>void commit(active.home_country_code,active.home_city)}>Return home</button>}</div>}
  <p className="mb-3 text-xs text-stone">{active?'Explore one city at a time. Your personal progress and tent stay at home.':'Choose the city where you normally live. Community access is local until you confirm.'}</p>
  <div className="block text-xs font-bold"><span className="mb-1 block">Country</span><AppSelect value={country} options={countryOptions} disabled={busy} ariaLabel="Country" placeholder="Choose country" searchable searchPlaceholder="Search countries" emptyText="No countries found." onChange={value=>{setCountry(value);setCity('');}} /></div>
- <label className="mt-3 block text-xs font-bold">City<input className="input-field mt-1 w-full" disabled={busy} value={city} maxLength={100} placeholder="e.g. Yaoundé" onChange={e=>setCity(e.target.value)}/></label>
- {active&&<div className="my-2 space-y-1">{candidates.map(r=><button key={r.id} type="button" onClick={()=>setCity(r.city)} className="flex items-center gap-2 rounded-lg p-2 text-xs w-full text-left hover:bg-surface-2"><MapPin size={13}/>{r.city}{!canSwitchCity(active.tier,active.home_country_code,active.home_city,r.country_code,r.city)&&<Lock size={12}/>}</button>)}</div>}
+ <div className="mt-3"><CityPicker country={country} value={city} onChange={setCity} choices={choices} disabled={busy}/></div>
  {error&&<p role="alert" className="text-xs text-coral my-2">{error}</p>}
  <button className="btn-primary mt-3 w-full" disabled={busy||!country||city.trim().length<2} onClick={()=>void commit()}>{busy?'Updating…':active?'Switch to city':'Confirm home city'}</button>
  </section></div>,document.body)}
  </>;
 }
+

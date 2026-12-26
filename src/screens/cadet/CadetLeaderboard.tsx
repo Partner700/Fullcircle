@@ -10,6 +10,7 @@ import { fetchBoardAvatars, fetchQuizScoreboard, fetchStreakboardSnapshots, fetc
 import { formatDenarii, cn, formatShortDate, getTodayISODate } from '../../lib/utils';
 import { resolveBoardMovement } from '../../lib/boardMovement';
 import { boardCategory } from '../../lib/boardCategories';
+import { AppSelect } from '../../components/AppSelect';
 import { SentryLeadershipBoard } from '../../components/SentryLeadershipBoard';
 import { ChallengeBoardPanel } from '../../components/ChallengeBoardPanel';
 import { ChallengeBoardMovementSummary } from '../../components/ChallengeBoardMovementSummary';
@@ -376,7 +377,9 @@ function BoardMovementSummary({ rows, valueForRow }: { rows: CompetitiveRow[]; v
 export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch = false }: { instructorMode?: boolean; allowAudienceSwitch?: boolean } = {}) {
   const { profile } = useAuth();
   const [tab, setTab] = useState<BoardTab>(() => instructorMode ? 'instructor_narratives' : 'streak');
+  const [selectedBracket,setSelectedBracket] = useState<number|null>(null);
   const [audience, setAudience] = useState<BoardAudience>(() => instructorMode ? 'instructor' : allowAudienceSwitch ? 'sentry' : 'cadet');
+  useEffect(()=>setSelectedBracket(null),[tab,audience]);
   const [allStreakRows, setStreakRows] = useState<StreakLeaderboardRow[]>([]);
   const [allLeaderRows, setLeaderRows] = useState<(LeaderboardWeeklySnapshot & { profiles: { display_name: string; avatar_url?: string | null } })[]>([]);
   const [allLiveRows, setLiveRows] = useState<LiveLeaderboardRow[]>([]);
@@ -671,14 +674,14 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
   const activeInstructorBoard = instructorTabs.find((item) => item.key === tab) || instructorTabs[0];
   const userId = profile?.id;
   const userKey = (row: { user_id: string }) => row.user_id;
-  const instructorGroup = boardCategory(instructorBoards[activeInstructorBoard.key], userId, userKey, (row) => row[activeInstructorBoard.valueKey]);
-  const streakGroup = boardCategory(allStreakRows, userId, userKey, (row) => row.current_streak ?? row.consistency ?? 0);
-  const leaderGroup = boardCategory(allLeaderRows, userId, userKey, (row) => row.total_denarii);
-  const liveGroup = boardCategory(allLiveRows, userId, userKey, (row) => row.total_denarii);
-  const quizGroup = boardCategory(allQuizRows, userId, userKey, (row) => row.total_score);
-  const rhudeGroup = boardCategory(allRhudeRows, userId, userKey, (row) => row.rhudes);
-  const marksGroup = boardCategory(allMarksRows, userId, userKey, (row) => row.marks);
-  const tentGroup = boardCategory(allTentRows, ownTentId, (row) => row.tent_id, (row) => row.combined_score);
+  const instructorGroup = boardCategory(instructorBoards[activeInstructorBoard.key], userId, userKey, (row) => row[activeInstructorBoard.valueKey], selectedBracket, instructorMode);
+  const streakGroup = boardCategory(allStreakRows, userId, userKey, (row) => row.current_streak ?? row.consistency ?? 0, selectedBracket, instructorMode);
+  const leaderGroup = boardCategory(allLeaderRows, userId, userKey, (row) => row.total_denarii, selectedBracket, instructorMode);
+  const liveGroup = boardCategory(allLiveRows, userId, userKey, (row) => row.total_denarii, selectedBracket, instructorMode);
+  const quizGroup = boardCategory(allQuizRows, userId, userKey, (row) => row.total_score, selectedBracket, instructorMode);
+  const rhudeGroup = boardCategory(allRhudeRows, userId, userKey, (row) => row.rhudes, selectedBracket, instructorMode);
+  const marksGroup = boardCategory(allMarksRows, userId, userKey, (row) => row.marks, selectedBracket, instructorMode);
+  const tentGroup = boardCategory(allTentRows, ownTentId, (row) => row.tent_id, (row) => row.combined_score, selectedBracket, instructorMode);
   const { rows: activeInstructorRows } = instructorGroup;
   const { rows: streakRows } = streakGroup;
   const { rows: leaderRows } = leaderGroup;
@@ -733,10 +736,8 @@ export function CadetLeaderboard({ instructorMode = false, allowAudienceSwitch =
           <BoardTabButton key={item.key} active={tab === item.key} onClick={() => setTab(item.key)} icon={item.icon} label={item.label} />
         ))}
       </div>
-      {activeGroup && activeGroup.rows.length > 0 && (
-        <p className="relative z-10 mt-2 text-xs font-semibold text-stone">
-          {activeGroup.observer ? 'Viewing: ' : 'Your category: '}{activeGroup.label}
-        </p>
+      {activeGroup && activeGroup.options.length > 0 && (
+        <div className="relative z-10 mt-2"><AppSelect ariaLabel="Rank bracket" value={String(activeGroup.selectedBracket)} options={activeGroup.options.map(o=>({value:String(o.id),label:o.label+(o.id===activeGroup.ownBracket?' · Your bracket':'')}))} onChange={value=>setSelectedBracket(Number(value))}/></div>
       )}
     </div>
   );
@@ -1318,3 +1319,4 @@ function BoardTabButton({ active, onClick, icon, label }: {
     </button>
   );
 }
+
