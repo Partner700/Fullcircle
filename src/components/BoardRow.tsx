@@ -5,7 +5,7 @@ import { MessageAvatar } from './TentMessenger';
 import { CurrentUserAvatarMarker } from './CurrentUserAvatarMarker';
 
 interface BoardRowProps {
-  rank: number;
+  rank: number | null;
   name: string;
   value: string;
   houseId?: string;
@@ -21,7 +21,7 @@ interface BoardRowProps {
 }
 
 export function BoardRow({ rank, name, value, houseId, isCurrentUser, subtext, movement, isRecord, valueLabel, userId, avatarUrl, currentUserId, showSubtext }: BoardRowProps) {
-  const medal = rank <= 3;
+  const medal = rank !== null && rank <= 3;
 
   return (
     <div
@@ -36,7 +36,7 @@ export function BoardRow({ rank, name, value, houseId, isCurrentUser, subtext, m
         'flex h-7 w-7 items-center justify-center rounded-lg font-display font-semibold text-xs',
         medal ? 'bg-brass-soft text-brass border border-brass/30' : 'bg-surface-2 text-stone border border-border',
       )}>
-        {rank}
+        {rank ?? "—"}
       </div>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
@@ -95,3 +95,4 @@ export function BoardRow({ rank, name, value, houseId, isCurrentUser, subtext, m
 export function BoardList({ children }: { children: React.ReactNode }) {
   return <div className="space-y-2">{children}</div>;
 }
+

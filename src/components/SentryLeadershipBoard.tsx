@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { boardCategory } from '../lib/boardCategories';
+import { AppSelect } from './AppSelect';
 import { fetchBoardAvatars, fetchPanelImageSetting } from '../lib/queries';
 import type { PanelImageSetting } from '../lib/types';
 import { BoardList, BoardRow } from './BoardRow';
@@ -14,6 +15,8 @@ import { ChallengeBoardMovementSummary } from './ChallengeBoardMovementSummary';
 type Row = {user_id: string; display_name: string; command_score: number; rite_count: number; rank?: number};
 export function SentryLeadershipBoard({ kind, viewerId, boardImage, houseIds }: {kind: 'command' | 'rite'; viewerId?: string; boardImage?: PanelImageSetting | null; houseIds?: Record<string,string | null | undefined>}) {
   const [period,setPeriod] = useState('day');
+  const [bracket,setBracket]=useState<number|null>(null);
+  useEffect(()=>setBracket(null),[kind,period]);
   const [rows,setRows] = useState<(Row & LeadershipMovement & { rank: number })[]>([]);
   const histories = useRef<Record<string, LeadershipHistory>>({});
   const [loading,setLoading] = useState(true);
@@ -53,7 +56,7 @@ export function SentryLeadershipBoard({ kind, viewerId, boardImage, houseIds }: 
     return()=>{active=false;window.clearInterval(timer);};
   },[kind,period,viewerId]);
   const score=(row:Row)=>Number(kind==='command'?row.command_score:row.rite_count)||0;
-  const group=boardCategory(rows,viewerId,r=>r.user_id,score);
+  const group=boardCategory(rows,viewerId,r=>r.user_id,score,bracket);
   const image=boardImage===undefined?artwork:boardImage;
   const Icon=kind==='command'?Users:BadgeCheck;
   return <div className="space-y-4">
@@ -69,10 +72,11 @@ export function SentryLeadershipBoard({ kind, viewerId, boardImage, houseIds }: 
     <ChallengeBoardPanel image={image}>
       {loading?<p className="py-8 text-center text-sm text-stone">Loading leadership rankings…</p>:error?<p role="alert" className="text-coral text-sm">{error}</p>:rows.length?<>
         <ChallengeBoardMovementSummary rising={group.rows.filter(row=>row.movement===1).length} falling={group.rows.filter(row=>row.movement===-1).length} records={group.rows.filter(row=>row.isRecord).length} />
-        <p className="mt-4 mb-3 text-xs font-semibold text-stone">{group.observer?'Viewing: ':'Your category: '}{group.label}</p>
+        <div className="mt-4 mb-3"><AppSelect ariaLabel="Rank bracket" value={String(group.selectedBracket)} options={group.options.map(o=>({value:String(o.id),label:o.label+(o.id===group.ownBracket?' · Your bracket':'')}))} onChange={value=>setBracket(Number(value))}/></div>
         {lastUpdated&&<p className="text-xs text-stone mb-3">Live as of {lastUpdated.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</p>}
         <BoardList>{group.rows.map(row=><BoardRow key={row.user_id} rank={row.rank} name={row.display_name} userId={row.user_id} avatarUrl={avatars[row.user_id]} houseId={houseIds?.[row.user_id]||undefined} currentUserId={viewerId} isCurrentUser={row.user_id===viewerId} value={score(row).toLocaleString()} movement={row.movement} isRecord={row.isRecord} valueLabel={kind==='command'?'Active cadets':'Sentries developed'} />)}</BoardList>
       </>:<EmptyState icon={Trophy} title="No data yet" message="Leadership records will appear here as cadets complete their daily requirements and become Sentries." />}
     </ChallengeBoardPanel>
   </div>;
 }
+

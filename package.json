@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/latest-release-mirror.test.cjs && node --experimental-strip-types scripts/city-international.test.ts && node --experimental-strip-types scripts/comment-access.test.ts && node --experimental-strip-types scripts/meditation-reward.test.ts && node --experimental-strip-types scripts/morning-call-reward.test.ts && node scripts/tent-invitation-gate.test.cjs && node --experimental-strip-types scripts/personal-deadline-clock.test.ts && node --experimental-strip-types scripts/video-announcement.test.ts && node scripts/avatar-dove-branding.test.cjs && python3 scripts/build-scripture-threads.py && node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts && node --experimental-strip-types scripts/intertent-championship.test.ts && vite build",
+    "build": "node scripts/latest-release-mirror.test.cjs && node --experimental-strip-types scripts/city-international.test.ts && node --experimental-strip-types scripts/expanded-boards.test.ts && node --experimental-strip-types scripts/comment-access.test.ts && node --experimental-strip-types scripts/meditation-reward.test.ts && node --experimental-strip-types scripts/morning-call-reward.test.ts && node scripts/tent-invitation-gate.test.cjs && node --experimental-strip-types scripts/personal-deadline-clock.test.ts && node --experimental-strip-types scripts/video-announcement.test.ts && node scripts/avatar-dove-branding.test.cjs && python3 scripts/build-scripture-threads.py && node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts && node --experimental-strip-types scripts/intertent-championship.test.ts && vite build",
     "test:chapter-discoveries": "node --experimental-strip-types scripts/chapter-discovery-coverage.test.ts",
     "postbuild": "node scripts/copy-hostinger-fallback.cjs && node scripts/build-christmas-branding.cjs",
     "lint": "eslint .",
@@ -54,3 +54,4 @@
     "vite": "^5.4.2"
   }
 }
+

@@ -40,6 +40,7 @@ export function AppSelect({
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const selected = useMemo(() => options.find((option) => option.value === value), [options, value]);
+  const matches=useMemo(()=>options.filter(option=>!searchable||option.label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(search.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase())),[options,searchable,search]);
 
   const updateMenuRect = () => {
     const rect = rootRef.current?.getBoundingClientRect();
@@ -84,7 +85,7 @@ export function AppSelect({
     >
       {searchable && <input autoFocus className="input-field mb-1 text-sm" aria-label={`Search ${ariaLabel || 'options'}`} placeholder={searchPlaceholder} value={search} onChange={(event) => setSearch(event.target.value)} />}
       <div role="listbox" aria-label={ariaLabel}>
-      {options.filter((option) => !searchable || option.label.toLowerCase().includes(search.trim().toLowerCase())).map((option) => {
+      {(searchable?matches.slice(0,200):matches).map((option) => {
         const active = option.value === value;
         return (
           <button
@@ -112,7 +113,8 @@ export function AppSelect({
           </button>
         );
       })}
-      {searchable && !options.some((option) => option.label.toLowerCase().includes(search.trim().toLowerCase())) && <p className="px-3 py-2 text-sm text-stone">{emptyText}</p>}
+      {searchable && matches.length>200 && <p className="px-3 py-2 text-xs text-stone">Search to narrow {matches.length.toLocaleString()} results.</p>}
+      {searchable && !matches.length && <p className="px-3 py-2 text-sm text-stone">{emptyText}</p>}
       </div>
     </div>
   ) : null;
@@ -154,3 +156,4 @@ export function AppSelect({
     </>
   );
 }
+

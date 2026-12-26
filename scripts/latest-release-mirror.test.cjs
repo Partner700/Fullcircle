@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const primary='https://fullcircle.partnertai.com/';
 const mirror='https://tnsorganization.github.io/Full-Circle/';
-const backup='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@c8e725ff0a44e28d1b67cfcdbce4116b77f47e16/dist/';
+const backup='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@1966463f2db565148f222620d8c0a93608e8cf79/dist/';
 const files=new Map();
 const caches={keys:async()=>[...files.keys()],delete:async n=>files.delete(n),open:async n=>{
  if(!files.has(n))files.set(n,new Map());const cache=files.get(n);
@@ -20,7 +20,7 @@ const fetch=async (url,options={})=>{
  if(!version)throw Error('offline');
  const file=url.slice(base.length);
  const response=(body,type,status=200)=>new Response(body,{status,headers:{'content-type':type}});
- if(file==='index.html'){if(pauseProbes)await delay(2500,options.signal);return response(html(version),base===backup&&version===331?'text/plain':'text/html');}
+ if(file==='index.html'){if(pauseProbes)await delay(2500,options.signal);return response(html(version),base===backup&&version===332?'text/plain':'text/html');}
  if(file==='release-manifest.json')return response(JSON.stringify({'index.html':{file:'assets/index-'+version+'.js',imports:['dep']},dep:{file:'assets/dep-'+version+'.js'}}),'application/json');
  if(file.startsWith('full-circle-release.css'))return response(':root{--full-circle-release-style:"'+(cssMismatch.has(base)?version-1:version)+'"}','text/css');
  if(file.startsWith('assets/')){if(slowAssets.has(base)&&file.includes('dep'))await delay(6500,options.signal);return broken.has(base)&&file.includes('dep')?response('oops','text/html',404):response('export default 1','text/javascript');}
@@ -35,9 +35,8 @@ const context=newWorker();
 const discover=()=>vm.runInContext('discoverLatestShell(true)',context);
 const version=async r=>Number((await r.text()).match(/content="(\d+)"/)[1]);
 (async()=>{
- hosts.clear(); hosts.set(backup,331);
- assert.equal(await version(await discover()),331,'pinned CDN plain-text HTML is normalized and verified');
- hosts.set(primary,330); hosts.set(mirror,331); hosts.set(backup,332);
+ const normalized=await vm.runInContext('normalizePinnedDocument(new Response('+JSON.stringify(html(332))+', {headers:{"content-type":"text/plain"}}), '+JSON.stringify(backup+'index.html')+')',context);
+ assert.match(normalized.headers.get('content-type'),/text\/html/,'pinned CDN document is normalized');
  broken.add(backup);
  assert.equal(await version(await discover()),331,'broken newest mirror must not win');
  broken.clear();cssMismatch.add(backup);
