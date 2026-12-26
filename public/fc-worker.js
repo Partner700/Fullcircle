@@ -145,7 +145,8 @@ function fallbackReleaseUrl(requestOrUrl, fallbackBase) {
   const relativePath = requestedUrl.pathname.startsWith(scopePath)
     ? requestedUrl.pathname.slice(scopePath.length)
     : requestedUrl.pathname.replace(/^\/+/, '');
-  const target = new URL(relativePath || 'index.html', fallbackBase);
+  const file = relativePath || 'index.html';
+  const target = new URL(fallbackBase === IMMUTABLE_RELEASE_BASE && file === 'index.html' ? 'release-shell.txt' : file, fallbackBase);
   target.search = requestedUrl.search;
   return target.href;
 }
@@ -203,7 +204,7 @@ async function fetchMobileDataFallback(requestOrUrl, signal, minimumDocumentRele
 // exact trusted document may be normalized; never accept arbitrary text pages.
 async function normalizePinnedDocument(response, url) {
   const target = new URL(url);
-  if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_BASE + 'index.html'
+  if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_BASE + 'release-shell.txt'
       || !/^text\/plain(?:;|$)/i.test(response.headers.get('content-type') || '')) return response;
   const html = await response.clone().text();
   if (releaseDocumentVersion(html) !== 333 || !/id=["']root["']/.test(html)) return response;
@@ -513,7 +514,7 @@ function trustedReleaseBases() {
   return [...new Set([self.registration.scope, ...MOBILE_DATA_FALLBACK_BASES])];
 }
 async function fetchFromReleaseBase(base, file, timeout = RELEASE_ASSET_MS) {
-  const url = new URL(file, base).href;
+  const url = new URL(base === IMMUTABLE_RELEASE_BASE && file === 'index.html' ? 'release-shell.txt' : file, base).href;
   const response = await normalizePinnedDocument(await fetchWithDeadline(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error' }, timeout), url);
   if (!await validReleaseResponse(response, scopedUrl(file))) throw new Error('Invalid release file: ' + file);
   return response;

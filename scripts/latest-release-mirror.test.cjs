@@ -20,7 +20,7 @@ const fetch=async (url,options={})=>{
  if(!version)throw Error('offline');
  const file=url.slice(base.length);
  const response=(body,type,status=200)=>new Response(body,{status,headers:{'content-type':type}});
- if(file==='index.html'){if(pauseProbes)await delay(2500,options.signal);return response(html(version),base===backup&&version===333?'text/plain':'text/html');}
+ if(file==='index.html'||file==='release-shell.txt'){if(pauseProbes)await delay(2500,options.signal);return response(html(version),base===backup&&version===333?'text/plain':'text/html');}
  if(file==='release-manifest.json')return response(JSON.stringify({'index.html':{file:'assets/index-'+version+'.js',imports:['dep']},dep:{file:'assets/dep-'+version+'.js'}}),'application/json');
  if(file.startsWith('full-circle-release.css'))return response(':root{--full-circle-release-style:"'+(cssMismatch.has(base)?version-1:version)+'"}','text/css');
  if(file.startsWith('assets/')){if(slowAssets.has(base)&&file.includes('dep'))await delay(6500,options.signal);return broken.has(base)&&file.includes('dep')?response('oops','text/html',404):response('export default 1','text/javascript');}
@@ -35,7 +35,7 @@ const context=newWorker();
 const discover=()=>vm.runInContext('discoverLatestShell(true)',context);
 const version=async r=>Number((await r.text()).match(/content="(\d+)"/)[1]);
 (async()=>{
- const normalized=await vm.runInContext('normalizePinnedDocument(new Response('+JSON.stringify(html(333))+', {headers:{"content-type":"text/plain"}}), '+JSON.stringify(backup+'index.html')+')',context);
+ const normalized=await vm.runInContext('normalizePinnedDocument(new Response('+JSON.stringify(html(333))+', {headers:{"content-type":"text/plain"}}), '+JSON.stringify(backup+'release-shell.txt')+')',context);
  assert.match(normalized.headers.get('content-type'),/text\/html/,'pinned CDN document is normalized');
  broken.add(backup);
  assert.equal(await version(await discover()),332,'broken newest mirror must not win');

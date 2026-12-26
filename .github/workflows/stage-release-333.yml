@@ -30,6 +30,7 @@ jobs:
           grep -Fq 'full-circle-target-v333' dist/fc-worker.js
           grep -Fq -- '--full-circle-release-style:"333"' dist/full-circle-release.css
           test -s dist/state-catalog/ATTRIBUTION.txt
+          cmp dist/index.html dist/release-shell.txt
           node scripts/startup-resilience.test.cjs
       - name: Publish immutable snapshot to isolated branch (not production)
         run: |
@@ -49,7 +50,7 @@ jobs:
           sha=os.environ['SNAPSHOT_SHA']
           base='https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@'+sha+'/dist/'
           manifest=json.loads((root/'release-manifest.json').read_text())
-          files={'index.html','release-manifest.json','full-circle-release.css','state-catalog/ATTRIBUTION.txt'}
+          files={'release-shell.txt','release-manifest.json','full-circle-release.css','state-catalog/ATTRIBUTION.txt'}
           visited=set()
           def visit(k):
               if k in visited: return
