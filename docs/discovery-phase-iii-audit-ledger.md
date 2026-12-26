@@ -3038,3 +3038,17 @@ Five production revisions saved and separately read back. Pre-edit coverage 2401
 | 2 Samuel 14:14 | Revised; readability pass | NET 14:13–20 https://pbcc.org/wp-content/uploads/2018/09/2sam-net.pdf#page=15 and page 16; speech distinguished from divine pronouncement; Hebrew translation difficulty retained. |
 
 Resume at 2 Samuel 15 after reconciling earlier pending ledger entries.
+
+
+### 26 December 2026 — 2 Samuel 15–17 readability continuation
+
+Pre-edit coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Four revisions saved and separately read back. Editorial readability assessment only; child-reader and production rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 2 Samuel 15:19 | Revised; readability pass | NET 15:18–22 https://pbcc.org/wp-content/uploads/2018/09/2sam-net.pdf#page=17 |
+| 2 Samuel 16:1 | Revised; readability pass | NET 16:1 https://pbcc.org/wp-content/uploads/2018/09/2sam-net.pdf#page=18 |
+| 2 Samuel 17:25 | Revised; readability pass | NIV/GW manuscript notes https://www.biblegateway.com/passage/?search=2+Samuel+17%3A25-27&version=GW%3BNIV ; original reading uncertain. |
+| 2 Samuel 17:27 | Revised; readability pass | NET 17:27–29 https://www.bible.com/bible/107/2SA.17.NET |
+
+Pending: 15:2 and 16:3, fresh contextual source retrieval unsuccessful. Resume there, then chapter 18. Earlier reconciliation remains pending.
