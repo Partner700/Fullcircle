@@ -2,8 +2,8 @@ function christmasIconPath(path) { const now=Date.now(); return now>=Date.parse(
 // This cache namespace belongs only to the restored Supabase project. Never
 // reuse a pre-cutover shell: those bundles still address the restricted
 // project and can make an online phone appear permanently offline.
-const CACHE_VERSION = 'full-circle-target-v332';
-const CACHE_STORAGE_VERSION = 'full-circle-target-v332';
+const CACHE_VERSION = 'full-circle-target-v333';
+const CACHE_STORAGE_VERSION = 'full-circle-target-v333';
 const SHELL_CACHE = `${CACHE_STORAGE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_STORAGE_VERSION}-assets`;
 const PUBLIC_IMAGE_CACHE = 'full-circle-public-images-v1';
@@ -26,8 +26,10 @@ const NAVIGATION_MIRROR_DELAY_MS = 800;
 const MOBILE_DATA_FALLBACK_DELAY_MS = 3_000;
 const SECONDARY_MIRROR_DELAY_MS = 1_200;
 const NETWORK_ATTEMPT_TIMEOUT_MS = 18_000;
-// Verified immutable release 332 assets; the mutable @main CDN route returns 403.
-const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@1966463f2db565148f222620d8c0a93608e8cf79/dist/';
+// Verified immutable release 333 assets; the mutable @main CDN route returns 403.
+const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@15a056a4c87ed36a0d5973271ece6810c65792e3/dist/';
+// The CDN snapshots have identical assets, manifest and index blob hashes.
+const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@93fee9ad7f4598f80d4f6e00210644f88443d85c/dist/release-shell.txt';
 const MOBILE_DATA_FALLBACK_BASES = [
   'https://tnsorganization.github.io/Full-Circle/',
   IMMUTABLE_RELEASE_BASE,
@@ -145,7 +147,8 @@ function fallbackReleaseUrl(requestOrUrl, fallbackBase) {
   const relativePath = requestedUrl.pathname.startsWith(scopePath)
     ? requestedUrl.pathname.slice(scopePath.length)
     : requestedUrl.pathname.replace(/^\/+/, '');
-  const target = new URL(relativePath || 'index.html', fallbackBase);
+  const file = relativePath || 'index.html';
+  const target = new URL(fallbackBase === IMMUTABLE_RELEASE_BASE && file === 'index.html' ? IMMUTABLE_RELEASE_SHELL : file, fallbackBase);
   target.search = requestedUrl.search;
   return target.href;
 }
@@ -203,10 +206,10 @@ async function fetchMobileDataFallback(requestOrUrl, signal, minimumDocumentRele
 // exact trusted document may be normalized; never accept arbitrary text pages.
 async function normalizePinnedDocument(response, url) {
   const target = new URL(url);
-  if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_BASE + 'index.html'
+  if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_SHELL
       || !/^text\/plain(?:;|$)/i.test(response.headers.get('content-type') || '')) return response;
   const html = await response.clone().text();
-  if (releaseDocumentVersion(html) !== 332 || !/id=["']root["']/.test(html)) return response;
+  if (releaseDocumentVersion(html) !== 333 || !/id=["']root["']/.test(html)) return response;
   const headers = new Headers(response.headers);
   for (const name of ['content-length', 'content-encoding', 'transfer-encoding']) headers.delete(name);
   headers.set('content-type', 'text/html; charset=utf-8');
@@ -513,7 +516,7 @@ function trustedReleaseBases() {
   return [...new Set([self.registration.scope, ...MOBILE_DATA_FALLBACK_BASES])];
 }
 async function fetchFromReleaseBase(base, file, timeout = RELEASE_ASSET_MS) {
-  const url = new URL(file, base).href;
+  const url = new URL(base === IMMUTABLE_RELEASE_BASE && file === 'index.html' ? IMMUTABLE_RELEASE_SHELL : file, base).href;
   const response = await normalizePinnedDocument(await fetchWithDeadline(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error' }, timeout), url);
   if (!await validReleaseResponse(response, scopedUrl(file))) throw new Error('Invalid release file: ' + file);
   return response;
@@ -833,5 +836,6 @@ function safeAppNavigationUrl(value) {
 self.addEventListener('notificationclose', (event) => {
   event.waitUntil(Promise.resolve());
 });
+
 
 
