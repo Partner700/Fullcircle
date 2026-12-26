@@ -2,8 +2,8 @@ function christmasIconPath(path) { const now=Date.now(); return now>=Date.parse(
 // This cache namespace belongs only to the restored Supabase project. Never
 // reuse a pre-cutover shell: those bundles still address the restricted
 // project and can make an online phone appear permanently offline.
-const CACHE_VERSION = 'full-circle-target-v336';
-const CACHE_STORAGE_VERSION = 'full-circle-target-v336';
+const CACHE_VERSION = 'full-circle-target-v337';
+const CACHE_STORAGE_VERSION = 'full-circle-target-v337';
 const SHELL_CACHE = `${CACHE_STORAGE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_STORAGE_VERSION}-assets`;
 const PUBLIC_IMAGE_CACHE = 'full-circle-public-images-v1';
@@ -26,10 +26,11 @@ const NAVIGATION_MIRROR_DELAY_MS = 800;
 const MOBILE_DATA_FALLBACK_DELAY_MS = 3_000;
 const SECONDARY_MIRROR_DELAY_MS = 1_200;
 const NETWORK_ATTEMPT_TIMEOUT_MS = 18_000;
-// Verified immutable release 334 assets; the mutable @main CDN route returns 403.
-const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@bd9a74cf7c88f79382c634a72f0936fe135155c6/dist/';
+// Immutable CDN backup must be staged and verified for every release.
+const IMMUTABLE_RELEASE_VERSION = 337;
+const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@3e37ee6edd0cc11206e66956cee6b29267173d80/dist/';
 // The CDN snapshots have identical assets, manifest and index blob hashes.
-const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@bd9a74cf7c88f79382c634a72f0936fe135155c6/dist/release-shell.txt';
+const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@3e37ee6edd0cc11206e66956cee6b29267173d80/dist/release-shell.txt';
 const MOBILE_DATA_FALLBACK_BASES = [
   'https://tnsorganization.github.io/Full-Circle/',
   IMMUTABLE_RELEASE_BASE,
@@ -209,7 +210,7 @@ async function normalizePinnedDocument(response, url) {
   if (!response.ok || target.origin + target.pathname !== IMMUTABLE_RELEASE_SHELL
       || !/^text\/plain(?:;|$)/i.test(response.headers.get('content-type') || '')) return response;
   const html = await response.clone().text();
-  if (releaseDocumentVersion(html) !== 334 || !/id=["']root["']/.test(html)) return response;
+  if (releaseDocumentVersion(html) !== IMMUTABLE_RELEASE_VERSION || !/id=["']root["']/.test(html)) return response;
   const headers = new Headers(response.headers);
   for (const name of ['content-length', 'content-encoding', 'transfer-encoding']) headers.delete(name);
   headers.set('content-type', 'text/html; charset=utf-8');
@@ -616,7 +617,7 @@ async function networkFirstNavigation(request, event) {
       network,
       wait(VERIFIED_SHELL_GRACE_MS).then(async () => {
         const cached = await cachedAppShell();
-        if (!cached || releaseDocumentVersion(await cached.clone().text()) < Number(RECOVERY_MARKER)) return network;
+        if (!cached) return network;
         return cached;
       }),
     ]);
