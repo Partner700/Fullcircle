@@ -3010,3 +3010,16 @@ Four production revisions saved and separately read back. Live coverage: 2401 di
 | 2 Samuel 8:16 | Revised; readability pass | NIV 8:15–18 https://www.biblegateway.com/passage/?search=2+Samuel+8%3A9-18&version=NIV ; omitted unverified chapter 20 comparison from fact. |
 | 2 Samuel 9:7 | Revised; readability pass | ESV 9:7–13 https://www.esv.org/verses/2%2BSamuel%2B8%E2%80%939%3BJohn%2B2/ ; honour inferred from explicit son comparison. |
 | 2 Samuel 9:10 | Revised; readability pass | ESV 9:9–12 https://www.esv.org/verses/2%2BSamuel%2B8%E2%80%939%3BJohn%2B2/ ; practical significance editorial. |
+
+
+### 26 December 2026 — 2 Samuel readability continuation
+
+Three production revisions saved and separately read back. Coverage checked before edits: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Editorial readability assessment only; child-reader and rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 2 Samuel 11:27 | Revised; readability pass | 11:14–27; 12:7–10 https://www.biblegateway.com/passage/?search=2+Samuel+11-14&version=NIV%3BNKJV ; leadership lesson is interpretation. |
+| 2 Samuel 12:1 | Revised; readability pass | 12:1–7 https://www.biblegateway.com/passage/?search=2+Samuel+11-14&version=NIV%3BNKJV ; justice lesson is interpretation. |
+| 2 Samuel 14:2 | Revised; readability pass | NET 14:1–3 https://pbcc.org/wp-content/uploads/2018/09/2sam-net.pdf#page=15 ; historical corroboration pending. |
+
+Remaining in this batch: 11:3, 12:25, 13:18, 13:23, 14:14. Earlier ledger reconciliation still pending.
