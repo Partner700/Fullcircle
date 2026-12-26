@@ -1,0 +1,29 @@
+name: Verify Hostinger Node-only build
+on:
+  push:
+    branches: ['fix/hostinger-node-only-threads']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - name: Build in native Node environment without Python dependency
+        run: npm run build
+      - name: Verify published Scripture Threads after Vite clears the output directory
+        run: |
+          test -s dist/scripture-threads/manifest.json
+          node --experimental-strip-types scripts/prepare-scripture-threads.ts
+          test -s dist/index.html
+          test -s dist/fc-worker.js
+          test -s dist/full-circle-release.css
+          test -s dist/release-manifest.json
+          node -e "const fs=require('node:fs'); const m=JSON.parse(fs.readFileSync('dist/scripture-threads/manifest.json')); if(m.chapters!==1189||m.directedSourceRows<250000)process.exit(1); console.log(m)"
