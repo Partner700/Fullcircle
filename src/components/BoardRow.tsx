@@ -2,6 +2,7 @@ import { cn } from '../lib/utils';
 import { TentHouseSymbol } from './TentHouseSymbol';
 import { ArrowDown, ArrowUp, Sparkles } from 'lucide-react';
 import { MessageAvatar } from './TentMessenger';
+import { openProfileCv } from '../lib/profileCv';
 import { CurrentUserAvatarMarker } from './CurrentUserAvatarMarker';
 
 interface BoardRowProps {
@@ -55,9 +56,7 @@ export function BoardRow({ rank, name, value, houseId, isCurrentUser, subtext, m
               <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
             </span>
           )}
-          <p className={cn('rounded-md bg-surface px-2 py-1 text-[13px] font-bold truncate', isCurrentUser ? 'text-brass' : 'text-ink')}>
-            {name}
-          </p>
+          {userId ? <button type="button" onClick={(event) => { event.stopPropagation(); openProfileCv(userId); }} className={cn('min-w-0 rounded-md bg-surface px-2 py-1 text-left text-[13px] font-bold truncate', isCurrentUser ? 'text-brass' : 'text-ink')} aria-label={`Open ${name} profile`}>{name}</button> : <p className="rounded-md bg-surface px-2 py-1 text-[13px] font-bold truncate text-ink">{name}</p>}
           {houseId && <TentHouseSymbol houseId={houseId} size={18} className="flex-shrink-0" />}
         </div>
         {showSubtext && subtext && <p className="mt-1 truncate text-[11px] font-medium text-stone">{subtext}</p>}

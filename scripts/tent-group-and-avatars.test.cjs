@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const read = p => fs.readFileSync(p, 'utf8');
+assert.match(read('src/components/RegionalChallengeBoard.tsx'), /<BoardRow key=\{row.user_id\} userId=\{row.user_id\}/);
+assert.match(read('src/components/BoardRow.tsx'), /openProfileCv\(userId\)/);
+assert.match(read('src/components/UserAvatar.tsx'), /<AvatarDove/);
+assert.match(read('src/components/TentGroupInfo.tsx'), /get_tent_group_info/);
+assert.match(read('src/components/TentGroupInfo.tsx'), /request_tent_group_action/);
+assert.match(read('src/components/TentGroupInfo.tsx'), /rename_tent_group/);
+assert.match(read('src/components/CampIdentityCard.tsx'), /rename_my_camp/);
+assert.match(read('src/components/DoveNotificationArrival.tsx'), /review_tent_group_action/);
+assert.match(read('src/components/DoveNotificationArrival.tsx'), /OPEN_TENT_REQUEST_EVENT/);
+console.log('Verified profile identity wiring, group member actions and request popup integration.');

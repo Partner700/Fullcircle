@@ -28,9 +28,19 @@ export function isArenaScheduledResultArrival(notification: UserNotification) {
   return String(notification.notification_type || '').toLowerCase() === 'arena_scheduled_result';
 }
 
+export const OPEN_TENT_REQUEST_EVENT = 'full-circle-open-tent-request';
+export function isTentActionRequest(notification: UserNotification) {
+  return ['tent_message_request','tent_removal_request'].includes(notification.notification_type) && typeof notification.metadata?.request_id === 'string';
+}
+export function isTentMessageAccepted(notification: UserNotification) {
+  return notification.notification_type === 'tent_message_request_result' && notification.metadata?.approved === true;
+}
+
 export function isDoveArrival(notification: UserNotification) {
   return isMessageArrival(notification)
     || isQuizArrival(notification)
     || isResourceGrantArrival(notification)
-    || isArenaScheduledResultArrival(notification);
+    || isArenaScheduledResultArrival(notification)
+    || isTentActionRequest(notification)
+    || isTentMessageAccepted(notification);
 }

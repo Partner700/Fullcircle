@@ -1,4 +1,5 @@
 import { AvatarDove } from './Dove';
+import { openProfileCv } from '../lib/profileCv';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import {
@@ -219,10 +220,10 @@ export function QuizResponders({
                     title={answered ? `${member.display_name} answered the quiz` : 'Waiting for an answer'}
                     className={cn('relative flex h-6 w-6 items-center justify-center rounded-full border shadow-sm', answered ? 'border-moss/60 bg-navy/78' : 'border-white/30 bg-surface/35')}
                   >
-                    {answered ? (
-                      <UserAvatar userId={member.user_id} name={member.display_name} avatarUrl={member.avatar_url} className="h-full w-full" />
+                    {answered || member.avatar_url ? (
+                      <UserAvatar userId={member.user_id} name={member.display_name} avatarUrl={member.avatar_url} className={cn('h-full w-full',!answered&&'opacity-60')} />
                     ) : (
-                      <AvatarDove size={14} decorative className="opacity-45" />
+                      <button type="button" className="flex h-full w-full items-center justify-center" aria-label={`Open ${member.display_name} profile`} onClick={(event)=>{event.stopPropagation();openProfileCv(member.user_id);}}><AvatarDove size={14} decorative className="opacity-65" /></button>
                     )}
                     {answered && <CurrentUserAvatarMarker isCurrentUser={member.user_id === profile?.id} compact />}
                     {answered && placementByUserId.get(member.user_id) ? (

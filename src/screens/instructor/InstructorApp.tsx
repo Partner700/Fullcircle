@@ -1,3 +1,4 @@
+import { CampIdentityCard } from '../../components/CampIdentityCard';
 import { parseAnnouncementVideo } from '../../lib/videoAnnouncement';
 import { interfaceLanguage, preferredTimeZone } from '../../lib/regionalPreferences';
 import { ProfileTimeZoneSelect } from '../../components/ProfileTimeZoneSelect';
@@ -354,6 +355,7 @@ export function InstructorApp() {
       headerSubtitle="Instructor"
       notificationHeader={<NotificationCenter onNavigate={navigateFromAction} />}
     >
+      {tab === 'dashboard' && <CampIdentityCard />}
       {tab === 'dashboard' && <InstructorDashboard tents={tents} members={members} roles={roles} narratives={narratives} instructorId={profile?.id || null} onNavigate={setTab as (k: string) => void} />}
       {tab === 'narratives' && (
         <NarrativesTab

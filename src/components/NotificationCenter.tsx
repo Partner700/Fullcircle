@@ -10,7 +10,7 @@ import type { UserNotification } from '../lib/types';
 import { scriptureTargetFromMetadata, scriptureTargetUrl, storeScriptureTarget } from '../lib/scriptureNavigation';
 import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
 import { publicAsset } from '../lib/publicAsset';
-import { isDoveArrival } from '../lib/notificationArrival';
+import { isDoveArrival, isTentActionRequest, isTentMessageAccepted, OPEN_TENT_REQUEST_EVENT } from '../lib/notificationArrival';
 import { openAudioCall } from '../lib/audioCalls';
 import { safeStorageGet } from '../lib/safeStorage';
 
@@ -161,6 +161,10 @@ export function NotificationCenter({ onNavigate }: Props) {
   }, [open]);
 
   const markRead = async (notification: UserNotification, navigate = false) => {
+    if(navigate&&(isTentActionRequest(notification)||isTentMessageAccepted(notification))){
+      window.dispatchEvent(new CustomEvent(OPEN_TENT_REQUEST_EVENT,{detail:notification}));
+      setOpen(false);setToast(null);return;
+    }
     if (navigate && isProtectedMessageNotification(notification) && !requireSubscription()) {
       setOpen(false);
       setToast(null);

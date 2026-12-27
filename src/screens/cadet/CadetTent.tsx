@@ -77,6 +77,7 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
   const [requestingTentId, setRequestingTentId] = useState<string | null>(null);
   const [awardView, setAwardView] = useState('week');
   const [showTentChat, setShowTentChat] = useState(false);
+  const [openMembersFirst, setOpenMembersFirst] = useState(false);
   const positions = useTentPositions(tent?.id, members.length);
   const hasLoadedRef = useRef(false);
   const lastTentId = useRef<string | null | undefined>(undefined);
@@ -327,14 +328,14 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
           </div>
           <div className="flex-1">
           {tent.tent_houses && <TentHouseBadge houseId={tent.tent_houses.id} size="sm" />}
-            <h2 className="font-display font-bold text-lg text-ink">{tent.name}</h2>
+            <h2 className="font-display font-bold text-lg text-ink">{tent.display_name || tent.name}</h2>{tent.display_name && <p className="text-xs font-semibold text-stone">{tent.name}</p>}
             <p className="text-xs text-stone">{cadets.length} cadet{cadets.length === 1 ? '' : 's'} · {sentry ? '1 sentry' : 'no sentry assigned'}</p>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => setShowTentChat(true)}
+          onClick={() => { setOpenMembersFirst(false); setShowTentChat(true); }}
           className="btn-secondary relative mb-3 w-full justify-center text-sm"
         >
           <Users size={16} /> Tent Chat
@@ -344,6 +345,8 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
             </span>
           )}
         </button>
+
+        <button type="button" onClick={() => { setOpenMembersFirst(true); setShowTentChat(true); }} className="btn-secondary mb-3 w-full justify-center text-sm"><Users size={16} /> View tent members</button>
 
         {/* Reach out to sentry */}
         {sentry && whatsappUrl(sentry.profiles.whatsapp_number) && (
@@ -365,7 +368,8 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
         <TentGroupMessenger
           tentId={tent.id}
           senderId={profile.id}
-          tentName={tent.name}
+          tentName={tent.display_name || tent.name}
+          initialInfo={openMembersFirst}
           onClose={() => setShowTentChat(false)}
         />
       )}
