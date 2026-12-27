@@ -66,9 +66,9 @@ jobs:
               if any(word in key for word in ('CadetLeaderboard','RegionalChallengeBoard','SubscriptionScreen','StatePicker','TentMessenger','DoveNotificationArrival','TentGroupInfo','CampIdentityCard')):
                   visit(key)
           def verify(file):
-              for attempt in range(3):
+              for attempt in range(5):
                   try:
-                      with urllib.request.urlopen(base+file,timeout=20) as res:
+                      with urllib.request.urlopen(urllib.request.Request(base+file, headers={'User-Agent':'Mozilla/5.0 FullCircle-ReleaseCheck'}),timeout=30) as res:
                           raw=res.read()
                           mime=res.headers.get('Content-Type','')
                       assert hashlib.sha256(raw).digest()==hashlib.sha256((root/file).read_bytes()).digest(), 'hash mismatch'
@@ -79,8 +79,8 @@ jobs:
                       return
                   except Exception as exc:
                       print(file, 'attempt',attempt+1,str(exc),flush=True)
-                      if attempt==2: raise
-                      time.sleep(4)
+                      if attempt==4: raise
+                      time.sleep(6*(attempt+1))
           with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
               list(pool.map(verify,sorted(files)))
           print('Verified immutable CDN snapshot:',sha)
