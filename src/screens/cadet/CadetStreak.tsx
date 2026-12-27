@@ -69,7 +69,8 @@ const REMOVAL_STATE_INFO: Record<
 
 function displayedRecordValidity(record: DailyRecord): boolean | null {
   if (record.day_type !== 'sunday') return isWeekdayValid(record);
-  if (record.sunday_reading_opened_at) return true;
+  if (record.streak_valid === true) return true;
+  if (record.streak_valid === null && record.sunday_reading_opened_at) return true;
   return null;
 }
 
@@ -259,7 +260,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
       <div className="card p-5">
 	        <SectionHeader
 	          title="Last 14 Days"
-	          subtitle="Brass = complete, roman = missed, stone = Sunday reading not opened"
+	          subtitle="Brass = complete, roman = missed, stone = pending or Sunday rest day"
 	        />
         <div className="grid grid-cols-7 gap-2">
           {last14.map((day, i) => {
@@ -440,7 +441,13 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
               className="text-stone flex-shrink-0 mt-0.5"
             />
             <p>
-              <strong className="text-ink">Morning call:</strong> Attendance earns Denarii, not a streak. Reading alone and Saturday quizzes no longer earn a streak.
+              <strong className="text-ink">Morning call:</strong> Attendance earns Denarii, not a streak. Reading alone on other days does not earn a streak.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <Calendar size={16} className="text-brass flex-shrink-0 mt-0.5" />
+            <p>
+              <strong className="text-ink">Sunday Reading:</strong> Opening Today’s Reading before 9 PM in your device’s local time earns your daily streak. Not opening it is a rest day.
             </p>
           </div>
           <div className="flex gap-3">
@@ -462,7 +469,7 @@ export function CadetStreak({ refreshKey = 0 }: { refreshKey?: number }) {
             />
             <p>
               <strong className="text-ink">Saturday Quiz:</strong> The Saturday
-              quiz (9:00–9:30 AM) is the sole streak validation for that day.
+              quiz (9:00–9:30 AM) also qualifies for that day’s streak.
               Simon's Purse and freezers do <strong>not</strong> protect against
               a missed Saturday quiz.
             </p>
