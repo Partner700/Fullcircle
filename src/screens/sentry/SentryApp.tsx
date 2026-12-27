@@ -37,7 +37,7 @@ import {
 import { computeStreak, getDateDaysAgoISO, getDayType, getTodayISODate, getAppClock, cn, formatShortDate, getRemovalState, isAttendanceOnTime, whatsappUrl, formatDenarii } from '../../lib/utils';
 import { ATTENDANCE_CUTOFF_HOUR, morningCallRewardDenarii } from '../../lib/constants';
 import type { Tent, TentMember, Profile, DailyRecord, DailyQuoteFeedItem, StreakInfo, PanelImageSetting, ScheduledAnnouncement, DenariiLedgerEntry, StreakProtectionState, DailyNarrative, FcxExperience, AwardWithRecipient, WeeklyQuizRanking } from '../../lib/types';
-import { TentAvatar, TentGroupMessenger } from '../../components/TentMessenger';
+import { TentAvatar } from '../../components/TentMessenger';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance';
 import { announceDenariiGain } from '../../lib/denariiAnimation';
 import { dailyGamesNavigationKey } from '../../lib/dailyGames';
@@ -60,6 +60,7 @@ import { CadetLeaderboard } from '../cadet/CadetLeaderboard';
 import { CadetArena } from '../cadet/CadetArena';
 import { CadetQuiz } from '../cadet/CadetQuiz';
 import { CadetAwards } from '../cadet/CadetAwards';
+import { CadetTent } from '../cadet/CadetTent';
 import { DashboardHeroSlideshow, christmasFlyerSlides, type DashboardHeroSlide } from '../cadet/CadetDashboard';
 import { useInterTentWelcomeSlide } from '../../components/InterTentWelcomeSlide';
 import { interTentWelcomeArtwork } from '../../lib/panelImages';
@@ -78,9 +79,9 @@ const SENTRY_LEADERSHIP_SCRIPTURES = [
   { text: 'Do not fear, for I am with you; do not be dismayed, for I am your God.', reference: 'Isaiah 41:10' },
 ];
 
-type Tab = 'overview' | 'attendance' | 'cadets' | 'challenges' | 'games' | 'game' | 'arena' | 'story' | 'reading' | 'bible' | 'streak' | 'quiz' | 'leaderboard' | 'awards' | 'store' | 'settings' | 'subscribe';
+type Tab = 'overview' | 'tent' | 'attendance' | 'cadets' | 'challenges' | 'games' | 'game' | 'arena' | 'story' | 'reading' | 'bible' | 'streak' | 'quiz' | 'leaderboard' | 'awards' | 'store' | 'settings' | 'subscribe';
 
-const SENTRY_TABS: Tab[] = ['overview', 'attendance', 'cadets', 'challenges', 'reading', 'bible', 'games', 'game', 'streak', 'quiz', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
+const SENTRY_TABS: Tab[] = ['overview', 'tent', 'attendance', 'cadets', 'challenges', 'reading', 'bible', 'games', 'game', 'streak', 'quiz', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
 const PREMIUM_TABS = new Set<Tab>(['arena', 'story', 'quiz', 'leaderboard', 'awards']);
 
 type StrictStreakData = {
@@ -92,6 +93,7 @@ type StrictStreakData = {
 
 const NAV_ITEMS = [
   { key: 'overview', label: 'Overview', icon: DashboardIcon },
+  { key: 'tent', label: 'My Tent', icon: TentIcon },
   { key: 'attendance', label: 'Mark Attendance', icon: CalendarIcon },
   { key: 'cadets', label: 'My Cadets', icon: CadetIcon },
   { key: 'challenges', label: 'Challenges', icon: Target },
@@ -115,7 +117,7 @@ function getInitialSentryTab(userId: string): Tab {
   return readContinuedTab(userId, 'sentry', SENTRY_TABS, 'overview', ['quiz']);
 }
 
-const TENT_REQUIRED_TABS = new Set<Tab>(['overview', 'attendance', 'cadets', 'challenges']);
+const TENT_REQUIRED_TABS = new Set<Tab>(['overview', 'tent', 'attendance', 'cadets', 'challenges']);
 function streakForMember(
   userId: string,
   allRecords: Record<string, DailyRecord[]>,
@@ -419,7 +421,7 @@ export function SentryApp() {
     setTab(isExpired && PREMIUM_TABS.has(next) ? 'subscribe' : next);
   }, [isExpired, tab]);
   const navigateFromAction = useCallback((key: string) => {
-    const destination: Record<string, Tab> = { dashboard: 'overview', narrative: 'reading', game: 'game', arena: 'arena', quiz: 'quiz', streak: 'streak', leaderboard: 'leaderboard', awards: 'awards', store: 'store', tent: 'cadets', challenges: 'challenges', subscribe: 'subscribe' };
+    const destination: Record<string, Tab> = { dashboard: 'overview', narrative: 'reading', game: 'game', arena: 'arena', quiz: 'quiz', streak: 'streak', leaderboard: 'leaderboard', awards: 'awards', store: 'store', tent: 'tent', challenges: 'challenges', subscribe: 'subscribe' };
     if (destination[key]) handleNavigate(destination[key]);
   }, [handleNavigate]);
   useEffect(() => {
@@ -544,6 +546,7 @@ export function SentryApp() {
   }).length;
   const tabLabels: Record<Tab, string> = {
     overview: 'Sentry Overview',
+    tent: 'My Tent',
     attendance: 'Mark Attendance',
     cadets: 'My Cadets',
     challenges: 'Challenge Review',
@@ -662,6 +665,7 @@ export function SentryApp() {
           uploadingTentPhoto={uploadingTentPhoto}
         />
       )}
+      {tent && tab === 'tent' && <CadetTent canApply={false} onMembershipChanged={load} />}
       {tent && tab === 'attendance' && <SentryAttendance members={members} allRecords={allRecords} strictStreaks={strictStreaks} today={today} dayType={dayType} onMark={markAttendance} currentUserId={profile!.id} tentId={tent.id} />}
       {tent && tab === 'cadets' && <SentryCadets onChanged={load} cadetLimit={Math.max(tent.max_cadets ?? 10, 10)} members={members} allRecords={allRecords} strictStreaks={strictStreaks} currentUserId={profile!.id} tentId={tent.id} />}
       {tent && tab === 'challenges' && <SentryChallengeReview sentryId={profile!.id} onRefresh={load} />}
@@ -780,7 +784,6 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
   uploadingTentPhoto: boolean;
 }) {
   const championshipSlide=useInterTentWelcomeSlide(currentUserId||undefined,()=>onNavigate('arena'));
-  const [showTentChat, setShowTentChat] = useState(false);
   const [tentUnreadCount, setTentUnreadCount] = useState(0);
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
@@ -885,7 +888,7 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
       {currentUserId && (
         <button
           type="button"
-          onClick={() => setShowTentChat(true)}
+          onClick={() => onNavigate('tent')}
           className="overview-glass-button btn-secondary absolute bottom-0 left-0 text-xs"
         >
           <Users size={12} /> {tent.display_name || 'Tent Chat'}
@@ -988,14 +991,6 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
           if (file) await onUploadTentPhoto(file);
         }}
       />
-      {showTentChat && currentUserId && (
-        <TentGroupMessenger
-          tentId={tent.id}
-          senderId={currentUserId}
-          tentName={tent.display_name || tent.name}
-          onClose={() => setShowTentChat(false)}
-        />
-      )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard icon={Users} label="Cadets" value={members.length} color="#C9A227" />

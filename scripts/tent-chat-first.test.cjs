@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const messenger=fs.readFileSync('src/components/TentMessenger.tsx','utf8');
+const resident=fs.readFileSync('src/screens/cadet/CadetTent.tsx','utf8');
+const sentry=fs.readFileSync('src/screens/sentry/SentryApp.tsx','utf8');
+assert.match(messenger,/initialInfo \? 'members' : 'chat'/);
+assert.match(messenger,/setPanel\(panel === 'trophies' \? 'chat' : 'trophies'\)/);
+assert.match(messenger,/panel === 'members' \? <TentGroupInfo/);
+assert.match(resident,/return <TentGroupMessenger key=\{tent.id\}\s+embedded/);
+assert.match(resident,/trophyContent=\{trophyContent\}/);
+assert.match(resident,/memberDetails=\{memberDetails\}/);
+assert.match(sentry,/tab === 'tent' && <CadetTent/);
+console.log('Chat-first resident and sentry tent interface passed');

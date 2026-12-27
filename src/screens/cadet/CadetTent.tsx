@@ -3,7 +3,7 @@ import { useTentPositions } from '../../lib/tentPositions';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { SectionHeader, EmptyState } from '../../components/AppShell';
-import { TentHouseBadge, TentHouseSymbol } from '../../components/TentHouseSymbol';
+import { TentHouseSymbol } from '../../components/TentHouseSymbol';
 import { supabase } from '../../lib/supabase';
 import { cn, whatsappUrl, formatDenarii } from '../../lib/utils';
 import type { AwardWithRecipient, Tent, TentMember, Profile } from '../../lib/types';
@@ -76,8 +76,6 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
   const [optionsError, setOptionsError] = useState(false);
   const [requestingTentId, setRequestingTentId] = useState<string | null>(null);
   const [awardView, setAwardView] = useState('week');
-  const [showTentChat, setShowTentChat] = useState(false);
-  const [openMembersFirst, setOpenMembersFirst] = useState(false);
   const positions = useTentPositions(tent?.id, members.length);
   const hasLoadedRef = useRef(false);
   const lastTentId = useRef<string | null | undefined>(undefined);
@@ -314,68 +312,9 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
   const memberById = new Map(visibleMembers.map((m) => [m.user_id, m]));
   const visibleTentAwards = awardView === 'week' ? weeklyPublishedAwards(tentAwards) : tentAwards;
 
-  return (
-    <div className="space-y-5 animate-fade-in">
-      {/* Tent header */}
-      <div className="card p-5">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="w-16 h-16 rounded-xl overflow-hidden border border-border bg-surface-2 flex items-center justify-center flex-shrink-0">
-            {tent.profile_image_url ? (
-              <img src={tent.profile_image_url} alt={`${tent.name} profile`} className="w-full h-full object-cover" />
-            ) : (
-              <TentIcon size={24} className="text-brass" />
-            )}
-          </div>
-          <div className="flex-1">
-          {tent.tent_houses && <TentHouseBadge houseId={tent.tent_houses.id} size="sm" />}
-            <h2 className="font-display font-bold text-lg text-ink">{tent.display_name || tent.name}</h2>{tent.display_name && <p className="text-xs font-semibold text-stone">{tent.name}</p>}
-            <p className="text-xs text-stone">{cadets.length} cadet{cadets.length === 1 ? '' : 's'} · {sentry ? '1 sentry' : 'no sentry assigned'}</p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => { setOpenMembersFirst(false); setShowTentChat(true); }}
-          className="btn-secondary relative mb-3 w-full justify-center text-sm"
-        >
-          <Users size={16} /> Tent Chat
-          {Object.values(unreadBySender).reduce((sum, count) => sum + count, 0) > 0 && (
-            <span className="notification-badge-ring absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 bg-coral px-1 text-[9px] font-bold leading-none text-white shadow-sm">
-              {Object.values(unreadBySender).reduce((sum, count) => sum + count, 0) > 9 ? '9+' : Object.values(unreadBySender).reduce((sum, count) => sum + count, 0)}
-            </span>
-          )}
-        </button>
-
-        <button type="button" onClick={() => { setOpenMembersFirst(true); setShowTentChat(true); }} className="btn-secondary mb-3 w-full justify-center text-sm"><Users size={16} /> View tent members</button>
-
-        {/* Reach out to sentry */}
-        {sentry && whatsappUrl(sentry.profiles.whatsapp_number) && (
-          <a
-            href={whatsappUrl(sentry.profiles.whatsapp_number)!}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-secondary w-full text-sm flex items-center justify-center gap-2"
-            style={{ background: 'rgba(37, 211, 102, 0.10)', borderColor: 'rgba(37, 211, 102, 0.3)', color: '#25D366' }}
-          >
-            <MessageCircle size={16} /> Reach out to {sentry.profiles.display_name.split(' ')[0]} (Sentry)
-          </a>
-        )}
-        {sentry && !whatsappUrl(sentry.profiles.whatsapp_number) && (
-          <p className="text-xs text-stone text-center py-2">Your sentry hasn't added a WhatsApp number yet.</p>
-        )}
-      </div>
-      {showTentChat && profile && (
-        <TentGroupMessenger
-          tentId={tent.id}
-          senderId={profile.id}
-          tentName={tent.display_name || tent.name}
-          initialInfo={openMembersFirst}
-          onClose={() => setShowTentChat(false)}
-        />
-      )}
-
-      {/* Awards belong to the tent as a family. */}
-      <section className="card relative isolate overflow-visible border-gold/35">
+  if (!profile) return null;
+  const trophyContent = (
+    <section className="card relative isolate overflow-visible border-gold/35">
         <div data-artwork-theme={(awardsImage)?.url ? 'night' : undefined} className="absolute inset-0 isolate overflow-hidden rounded-[inherit]">
           <PanelImageBackdrop image={awardsImage} opacityFallback={100} veilClassName="" modeFilter={false} textGradient={false} />
           <div className="panel-veil-layer tent-award-panel-veil pointer-events-none absolute" aria-hidden="true" />
@@ -385,7 +324,7 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
             <Trophy size={18} className="text-gold" />
             <div>
               <h3 className="font-display text-base font-semibold text-ink">Our Family Trophies</h3>
-              <p className="text-xs text-stone">Awards won together by {tent.name}</p>
+              <p className="text-xs text-stone">Awards won together by {tent.display_name || tent.name}</p>
             </div>
           </div>
           <AppSelect
@@ -409,15 +348,15 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
               return (
                 <article key={award.id} className="flex items-center gap-3 rounded-lg border border-gold/30 bg-surface/80 p-3 backdrop-blur-sm">
                   <span className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center text-gold">
-                    <UserAvatar userId={recipient?.user_id} name={recipient?.profiles.display_name || award.profiles?.display_name} avatarUrl={recipient?.profiles.avatar_url || award.profiles?.avatar_url} className="h-full w-full" />
+                    <UserAvatar userId={recipient?.user_id} name={recipient?.profiles?.display_name || award.profiles?.display_name} avatarUrl={recipient?.profiles?.avatar_url || award.profiles?.avatar_url} className="h-full w-full" />
 
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-ink"><VallumText text={award.title} size={14} /></p>
                     <p className="text-xs text-stone">
                       {isTentAward
-                        ? `${tent.name}${sentry ? ` · Sentry: ${sentry.profiles.display_name}` : ''}`
-                        : `${recipient?.profiles.display_name || award.profiles?.display_name || 'Tent member'} · ${recipient?.role || 'member'}`}
+                        ? `${tent.display_name || tent.name}${sentry ? ` · Sentry: ${sentry.profiles?.display_name || 'Sentry'}` : ''}`
+                        : `${recipient?.profiles?.display_name || award.profiles?.display_name || 'Tent member'} · ${recipient?.role || 'member'}`}
                     </p>
                     <p className="text-[10px] text-stone/80">{award.award_month}</p>
                     {award.description && <p className="mt-1 line-clamp-2 text-xs text-stone"><VallumText text={award.description} size={11} /></p>}
@@ -433,9 +372,13 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
           </p>
         )}
       </section>
-
-      {/* Tent members */}
-      <SectionHeader title="Your Tent" subtitle="See your tent mates’ positions" />
+  );
+  const memberDetails = (
+    <details className="rounded-xl border border-border bg-surface p-3">
+      <summary className="cursor-pointer font-display text-sm font-semibold text-ink">Member stats and reactions</summary>
+      <div className="mt-4 space-y-3">
+        {sentry?.profiles?.whatsapp_number && whatsappUrl(sentry.profiles.whatsapp_number) && <a href={whatsappUrl(sentry.profiles.whatsapp_number)!} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full text-sm"><MessageCircle size={16}/> Contact Sentry</a>}
+        <SectionHeader title="Your Tent" subtitle="See your tent mates’ positions" />
       {cadets.length > 0 && <TentPositionControls {...positions} />}
 
       <div className="space-y-3">
@@ -460,7 +403,7 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="text-sm font-semibold text-ink truncate">
-                      {m.profiles.display_name}
+                      {m.profiles?.display_name || 'Full Circle member'}
                       {isMe && <span className="text-stone text-xs ml-1">(you)</span>}
                     </p>
                     {isSentry && <span className="badge badge-royal text-[9px]">Sentry</span>}
@@ -542,15 +485,29 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
               return (
                 <div key={r.id} className="flex items-center gap-2 text-xs text-stone">
                   <Icon size={12} style={{ color: reaction.color }} />
-                  <span className="text-ink font-medium">{reactor.profiles.display_name.split(' ')[0]}</span>
+                  <span className="text-ink font-medium">{(reactor.profiles?.display_name || 'Member').split(' ')[0]}</span>
                   <span>reacted to</span>
-                  <span className="text-ink font-medium">{target.profiles.display_name.split(' ')[0]}</span>
+                  <span className="text-ink font-medium">{(target.profiles?.display_name || 'Member').split(' ')[0]}</span>
                 </div>
               );
             })}
           </div>
         </>
       )}
-    </div>
+      </div>
+    </details>
   );
+
+  return <TentGroupMessenger key={tent.id}
+    embedded
+    tentId={tent.id}
+    senderId={profile.id}
+    tentName={tent.display_name || tent.name}
+    tentCode={tent.name}
+    tentAvatarUrl={tent.profile_image_url}
+    trophyContent={trophyContent}
+    memberDetails={memberDetails}
+    onNameChange={(name)=>setTent(current=>current && current.id===tent.id ? {...current,display_name:name===current.name?null:name}:current)}
+    onClose={()=>undefined}
+  />;
 }

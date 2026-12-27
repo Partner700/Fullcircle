@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
+import { useState, useEffect, useCallback, useRef, useLayoutEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { fetchMessagePage, fetchConversationHiddenClaims, markMessagesRead, sendTentMessage, editTentMessage, sendDirectMessage, editDirectMessage, sendTentGroupMessage, editTentGroupMessage, fetchPanelImageSetting, markOpenMessageNotificationsRead } from '../lib/queries';
 import type { PanelImageSetting, Profile } from '../lib/types';
-import { AtSign, X, Send, Loader2, PhoneCall, Users, Pencil, Check, ChevronUp, RefreshCw } from 'lucide-react';
+import { AtSign, X, Send, Loader2, PhoneCall, Users, Pencil, Check, ChevronUp, RefreshCw, Trophy, MessageCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useMessaging } from '../context/MessagingContext';
 import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
@@ -268,6 +268,11 @@ export function TentGroupMessenger({
   onClose,
   initialInfo = false,
   onNameChange,
+  embedded = false,
+  trophyContent,
+  memberDetails,
+  tentAvatarUrl,
+  tentCode,
 }: {
   tentId: string;
   senderId: string;
@@ -275,9 +280,14 @@ export function TentGroupMessenger({
   onClose: () => void;
   initialInfo?: boolean;
   onNameChange?: (name: string) => void;
+  embedded?: boolean;
+  trophyContent?: ReactNode;
+  memberDetails?: ReactNode;
+  tentAvatarUrl?: string | null;
+  tentCode?: string;
 }) {
   const { hasAccess, requireSubscription } = useSubscriptionAccess();
-  const [showInfo, setShowInfo] = useState(initialInfo);
+  const [panel, setPanel] = useState<'chat' | 'members' | 'trophies'>(initialInfo ? 'members' : 'chat');
   const [groupName, setGroupName] = useState(tentName);
   const [input, setInput] = useState('');
   const [sendError, setSendError] = useState('');
@@ -289,12 +299,20 @@ export function TentGroupMessenger({
   const loadPage = useCallback((options: MessagePageOptions) => fetchMessagePage({ userId: senderId, tentId }, options), [senderId, tentId]);
   const { messages, loading, loadingOlder, hasOlder, error, refresh: load, loadOlder, update } = useMessageHistory(loadPage, hasAccess);
   const scroll = useChatScroll(messages, loadingOlder);
+  const scrollRef = scroll.ref;
+  useLayoutEffect(() => {
+    if (panel === 'chat' && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [panel, scrollRef]);
 
   useEffect(() => {
-    if (hasAccess) return;
+    // The embedded tent remains accessible to every member; only messaging
+    // continues to follow the existing subscription permission.
+    if (hasAccess || embedded || panel !== 'chat') return;
     requireSubscription();
     onClose();
-  }, [hasAccess, onClose, requireSubscription]);
+  }, [hasAccess, embedded, panel, onClose, requireSubscription]);
+
+  useEffect(() => { setGroupName(tentName); }, [tentName]);
 
   useEffect(() => {
     let active = true;
@@ -305,13 +323,14 @@ export function TentGroupMessenger({
   }, []);
 
   useEffect(() => {
+    if (!hasAccess || panel !== 'chat') return;
     setOpenMessageContext({ kind: 'tent_group', tentId });
     void markOpenMessageNotificationsRead({
       sourceTable: 'tent_group_messages',
       tentId,
     }).catch(() => undefined);
     return () => setOpenMessageContext(null);
-  }, [tentId]);
+  }, [tentId, hasAccess, panel]);
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -355,13 +374,12 @@ export function TentGroupMessenger({
     setSending(false);
   };
 
-  if (!hasAccess) return null;
+  if (!hasAccess && !embedded && panel === 'chat') return null;
 
-  const modal = (
-    <div className="fixed inset-0 z-[2147483000] flex items-end justify-center bg-black/50 animate-fade-in sm:items-center" onClick={onClose}>
-      <div data-artwork-theme={(messageArtwork)?.url ? 'night' : undefined}
-        className="relative isolate z-[2147483001] flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden border border-border bg-bg shadow-xl animate-slide-up sm:h-[82vh] sm:max-w-lg sm:rounded-2xl"
-        onClick={(event) => event.stopPropagation()}
+  const chatPanel = (
+      <div data-tent-interface="chat-first" data-artwork-theme={(messageArtwork)?.url ? 'night' : undefined}
+        className={cn('relative isolate flex w-full flex-col overflow-hidden border border-border bg-bg', embedded ? 'h-[max(20rem,calc(100dvh_-_var(--app-header-height,6rem)_-_2rem))] rounded-xl shadow-sm' : 'z-[2147483001] h-[100dvh] max-h-[100dvh] shadow-xl animate-slide-up sm:h-[82vh] sm:max-w-lg sm:rounded-2xl')}
+        onClick={(event) => { if (!embedded) event.stopPropagation(); }}
       >
         <PanelImageBackdrop
           image={messageArtwork}
@@ -370,27 +388,27 @@ export function TentGroupMessenger({
           veilClassName="message-space-veil"
           textGradient={false}
         />
-        <div className="relative z-10 flex items-center justify-between border-b border-border bg-surface/[0.42] p-4 backdrop-blur-sm">
-          <button type="button" onClick={() => setShowInfo((open) => !open)} className="flex min-w-0 items-center gap-3 text-left" aria-expanded={showInfo} aria-label="Open tent members and settings">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-brass/25 bg-brass-soft text-brass">
-              <Users size={18} />
+        <header className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 py-3 backdrop-blur-sm">
+          <button type="button" onClick={() => setPanel('chat')} className="flex min-w-0 flex-1 items-center gap-2.5 text-left" aria-label="Return to tent chat">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brass/25 bg-brass-soft text-brass">
+              {tentAvatarUrl ? <img src={tentAvatarUrl} alt="" className="h-full w-full object-cover"/> : <MessageCircle size={18} />}
             </div>
             <div className="min-w-0">
               <p className="truncate font-display text-sm font-semibold text-ink">{groupName}</p>
-              <p className="text-xs text-stone">{showInfo ? 'Back to group chat' : 'Members & group information'}</p>
+              {tentCode && tentCode !== groupName && <p className="truncate text-[10px] font-semibold text-stone">{tentCode}</p>}
             </div>
           </button>
-          <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => requestAudioCall('tent', tentId)} className="icon-btn text-sage" aria-label="Ring this tent" title="Ring this tent">
-              <PhoneCall size={17} />
-            </button>
-            <button onClick={onClose} className="rounded-lg p-1.5 transition-colors hover:bg-surface-2" aria-label="Close tent chat">
-              <X size={18} className="text-stone" />
-            </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={() => setPanel(panel === 'members' ? 'chat' : 'members')} className={cn('icon-btn h-10 w-10', panel === 'members' && 'bg-peri-soft text-peri')} aria-pressed={panel === 'members'} aria-label="Tent members" title="Tent members"><Users size={19}/></button>
+            {trophyContent && <button type="button" onClick={() => setPanel(panel === 'trophies' ? 'chat' : 'trophies')} className={cn('icon-btn h-10 w-10 text-gold', panel === 'trophies' && 'bg-gold-soft')} aria-pressed={panel === 'trophies'} aria-label="Tent trophies" title="Tent trophies"><Trophy size={19}/></button>}
+            <button type="button" onClick={() => { if (requireSubscription()) requestAudioCall('tent', tentId); }} className="icon-btn h-10 w-10 text-sage" aria-label="Ring this tent" title="Ring this tent"><PhoneCall size={18}/></button>
+            {!embedded && <button type="button" onClick={onClose} className="icon-btn h-10 w-10" aria-label="Close tent chat"><X size={18}/></button>}
           </div>
-        </div>
+        </header>
 
-        {showInfo ? <TentGroupInfo tentId={tentId} viewerId={senderId} onBack={() => setShowInfo(false)} onNameChange={(name) => { setGroupName(name); onNameChange?.(name); }} /> : <>
+        {panel === 'members' ? <TentGroupInfo tentId={tentId} viewerId={senderId} onBack={() => setPanel('chat')} onNameChange={(name) => { setGroupName(name); onNameChange?.(name); }}>{memberDetails}</TentGroupInfo>
+          : panel === 'trophies' ? <div className="relative z-10 min-h-0 flex-1 overflow-y-auto p-3"><button type="button" onClick={() => setPanel('chat')} className="btn-ghost mb-3 text-xs"><MessageCircle size={15}/> Back to chat</button>{trophyContent}</div>
+          : !hasAccess ? <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-5 text-center"><MessageCircle size={32} className="text-peri"/><p className="text-sm font-semibold text-ink">Renew your subscription to use tent messaging.</p><button className="btn-primary" type="button" onClick={() => requireSubscription()}>View subscription</button></div> : <>
         <div ref={scroll.ref} onScroll={scroll.onScroll} className="relative z-10 min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
           {hasOlder && <button type="button" disabled={loadingOlder} className="btn-ghost mx-auto flex text-xs" onClick={() => { scroll.preserve(); void loadOlder(); }}><ChevronUp size={14} />{loadingOlder ? 'Loading...' : 'Earlier messages'}</button>}
           {error && <button type="button" className="flex items-center gap-2 text-xs text-coral" onClick={() => void load()}><RefreshCw size={14} />{error}</button>}
@@ -451,9 +469,10 @@ export function TentGroupMessenger({
           </button>
         </div></>}
       </div>
-    </div>
   );
 
+  if (embedded) return chatPanel;
+  const modal = <div className="fixed inset-0 z-[2147483000] flex items-end justify-center bg-black/50 animate-fade-in sm:items-center" onClick={onClose}>{chatPanel}</div>;
   return typeof document === 'undefined' ? modal : createPortal(modal, document.body);
 }
 

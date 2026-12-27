@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, Loader2, MessageCircle, Pencil, Shield, UserMinus, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { UserAvatar } from './UserAvatar';
@@ -8,7 +8,7 @@ import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
 type GroupMember = { user_id: string; name: string; avatar_url: string | null; role: string };
 type GroupInfo = { code: string; name: string; avatar_url?: string | null; camp_code?: string; camp_name?: string; members: GroupMember[]; can_manage: boolean };
 
-export function TentGroupInfo({tentId, viewerId, onBack, onNameChange}: {tentId: string; viewerId: string; onBack: () => void; onNameChange: (name: string) => void}) {
+export function TentGroupInfo({tentId, viewerId, onBack, onNameChange, children}: {tentId: string; viewerId: string; onBack: () => void; onNameChange: (name: string) => void; children?: ReactNode}) {
   const { requireSubscription } = useSubscriptionAccess();
   const [info, setInfo] = useState<GroupInfo | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,6 +75,7 @@ export function TentGroupInfo({tentId, viewerId, onBack, onNameChange}: {tentId:
         <h3 className="font-bold text-ink">Suggest removal of {removal.name}</h3><p className="text-xs text-stone">Only the Instructor can approve this request. The resident remains in the tent unless approved.</p><textarea required value={reason} onChange={e=>setReason(e.target.value)} maxLength={500} placeholder="Reason for requesting removal" className="input-field w-full min-h-24"/>
         <div className="flex gap-2"><button type="submit" className="btn-primary flex-1" disabled={busy||!reason.trim()}>Send request</button><button type="button" className="btn-secondary" onClick={()=>setRemoval(null)}>Cancel</button></div>
       </form>}
+      {children}
     </>}
   </div>;
 }
