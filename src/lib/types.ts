@@ -405,6 +405,7 @@ export interface TentHouse {
 export interface Tent {
   id: string;
   name: string;
+  display_name?: string | null;
   tent_house_id: string;
   sentry_id: string | null;
   cycle_label: string;

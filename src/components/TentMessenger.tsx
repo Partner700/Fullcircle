@@ -16,6 +16,7 @@ import { requestAudioCall } from '../lib/audioCalls';
 import { useMessageHistory } from '../hooks/useMessageHistory';
 import type { ChatMessage, MessagePageOptions } from '../lib/messagePages';
 import { openProfileCv } from '../lib/profileCv';
+import { TentGroupInfo } from './TentGroupInfo';
 
 function useChatScroll(messages: ChatMessage[], loadingOlder: boolean) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -265,14 +266,21 @@ export function TentGroupMessenger({
   senderId,
   tentName,
   onClose,
+  initialInfo = false,
+  onNameChange,
 }: {
   tentId: string;
   senderId: string;
   tentName: string;
   onClose: () => void;
+  initialInfo?: boolean;
+  onNameChange?: (name: string) => void;
 }) {
   const { hasAccess, requireSubscription } = useSubscriptionAccess();
+  const [showInfo, setShowInfo] = useState(initialInfo);
+  const [groupName, setGroupName] = useState(tentName);
   const [input, setInput] = useState('');
+  const [sendError, setSendError] = useState('');
   const [sending, setSending] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingBody, setEditingBody] = useState('');
@@ -321,11 +329,13 @@ export function TentGroupMessenger({
     if (!requireSubscription()) return;
     if (!input.trim() || sending) return;
     setSending(true);
+    setSendError('');
     try {
       await sendTentGroupMessage(tentId, senderId, input.trim());
       setInput('');
       await load();
     } catch (e) {
+      setSendError('Message could not be sent. Please try again.');
       console.error('Group send error:', e);
     }
     setSending(false);
@@ -350,7 +360,7 @@ export function TentGroupMessenger({
   const modal = (
     <div className="fixed inset-0 z-[2147483000] flex items-end justify-center bg-black/50 animate-fade-in sm:items-center" onClick={onClose}>
       <div data-artwork-theme={(messageArtwork)?.url ? 'night' : undefined}
-        className="relative isolate z-[2147483001] flex max-h-[82vh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-bg/[0.45] shadow-xl animate-slide-up sm:max-w-lg sm:rounded-2xl"
+        className="relative isolate z-[2147483001] flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden border border-border bg-bg shadow-xl animate-slide-up sm:h-[82vh] sm:max-w-lg sm:rounded-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <PanelImageBackdrop
@@ -361,15 +371,15 @@ export function TentGroupMessenger({
           textGradient={false}
         />
         <div className="relative z-10 flex items-center justify-between border-b border-border bg-surface/[0.42] p-4 backdrop-blur-sm">
-          <div className="flex min-w-0 items-center gap-3">
+          <button type="button" onClick={() => setShowInfo((open) => !open)} className="flex min-w-0 items-center gap-3 text-left" aria-expanded={showInfo} aria-label="Open tent members and settings">
             <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-brass/25 bg-brass-soft text-brass">
               <Users size={18} />
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold text-ink">{tentName}</p>
-              <p className="text-xs text-stone">Tent group chat</p>
+              <p className="truncate font-display text-sm font-semibold text-ink">{groupName}</p>
+              <p className="text-xs text-stone">{showInfo ? 'Back to group chat' : 'Members & group information'}</p>
             </div>
-          </div>
+          </button>
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={() => requestAudioCall('tent', tentId)} className="icon-btn text-sage" aria-label="Ring this tent" title="Ring this tent">
               <PhoneCall size={17} />
@@ -380,7 +390,8 @@ export function TentGroupMessenger({
           </div>
         </div>
 
-        <div ref={scroll.ref} onScroll={scroll.onScroll} className="relative z-10 min-h-[240px] flex-1 space-y-2 overflow-y-auto p-4">
+        {showInfo ? <TentGroupInfo tentId={tentId} viewerId={senderId} onBack={() => setShowInfo(false)} onNameChange={(name) => { setGroupName(name); onNameChange?.(name); }} /> : <>
+        <div ref={scroll.ref} onScroll={scroll.onScroll} className="relative z-10 min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
           {hasOlder && <button type="button" disabled={loadingOlder} className="btn-ghost mx-auto flex text-xs" onClick={() => { scroll.preserve(); void loadOlder(); }}><ChevronUp size={14} />{loadingOlder ? 'Loading...' : 'Earlier messages'}</button>}
           {error && <button type="button" className="flex items-center gap-2 text-xs text-coral" onClick={() => void load()}><RefreshCw size={14} />{error}</button>}
           {loading ? (
@@ -416,7 +427,8 @@ export function TentGroupMessenger({
           })}
         </div>
 
-        <div className="relative z-10 flex items-center gap-2 border-t border-border bg-surface/[0.42] p-3 backdrop-blur-sm">
+        {sendError && <p role="alert" className="relative z-10 px-4 py-1 text-xs text-coral">{sendError}</p>}
+        <div className="relative z-10 flex items-center gap-2 border-t border-border bg-surface/[0.42] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm">
           <button
             type="button"
             onClick={() => setInput((current) => /(^|\s)@all(?:\s|$)/i.test(current) ? current : `${current}${current && !/\s$/.test(current) ? ' ' : ''}@all `)}
@@ -437,7 +449,7 @@ export function TentGroupMessenger({
           <button onClick={handleSend} disabled={!input.trim() || sending} className="btn-primary p-2.5" aria-label="Send tent message">
             {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
           </button>
-        </div>
+        </div></>}
       </div>
     </div>
   );
@@ -464,11 +476,9 @@ export function TentAvatar({
   const { unreadBySender } = useMessaging();
   const { requireSubscription } = useSubscriptionAccess();
 
-  const profile: Profile | undefined =
-    'user_id' in member ? member.profiles : (member as Profile);
   const userId = 'user_id' in member ? member.user_id : (member as Profile).id;
-
-  if (!profile) return null;
+  const profile = ('user_id' in member ? member.profiles : member) as Profile | undefined;
+  const memberName = profile?.display_name || 'Full Circle member';
 
   const sizeClass = size === 'sm' ? 'w-8 h-8 text-xs' : size === 'lg' ? 'w-14 h-14 text-lg' : 'w-10 h-10 text-sm';
   const isMe = userId === currentUserId;
@@ -477,7 +487,8 @@ export function TentAvatar({
   return (
     <>
       <button
-        onClick={() => {
+        onClick={(event) => {
+          event.stopPropagation();
           openProfileCv(userId, { tentId, onOpenChange, requireSubscription });
         }}
         className={cn(
@@ -485,14 +496,14 @@ export function TentAvatar({
           !isMe && 'cursor-pointer',
           isMe && 'cursor-default',
         )}
-        title={`Open ${profile.display_name}'s profile`}
+        title={`Open ${memberName}'s profile`}
       >
         <span className="relative inline-flex shrink-0">
           <UserAvatar
             profileClickable={false}
             userId={userId}
-            name={profile.display_name}
-            avatarUrl={profile.avatar_url}
+            name={memberName}
+            avatarUrl={profile?.avatar_url}
             awardBadgeSize={size === 'lg' ? 'md' : 'sm'}
             className={cn(
             'rounded-full border-2 border-border shadow-sm transition-all',
@@ -506,7 +517,7 @@ export function TentAvatar({
             </span>
           )}
         </span>
-        {showName && <span className="text-sm text-ink font-medium">{profile.display_name}</span>}
+        {showName && <span className="text-sm text-ink font-medium">{memberName}</span>}
       </button>
     </>
   );
@@ -539,11 +550,11 @@ export function MessageAvatar({
     <>
       <button
         type="button"
-        onClick={() => {
-          if (!currentUserId) return;
+        onClick={(event) => {
+          event.stopPropagation();
           openProfileCv(profile.id, { onOpenChange, requireSubscription });
         }}
-        className={cn('inline-flex items-center gap-2 group', className, !isMe && currentUserId ? 'cursor-pointer' : 'cursor-default')}
+        className={cn('inline-flex items-center gap-2 group cursor-pointer', className)}
         title={`Open ${profile.display_name}'s profile`}
       >
         <span className="relative inline-flex shrink-0">

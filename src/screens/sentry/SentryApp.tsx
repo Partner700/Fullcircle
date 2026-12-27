@@ -888,7 +888,7 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
           onClick={() => setShowTentChat(true)}
           className="overview-glass-button btn-secondary absolute bottom-0 left-0 text-xs"
         >
-          <Users size={12} /> Tent Chat
+          <Users size={12} /> {tent.display_name || 'Tent Chat'}
           {tentUnreadCount > 0 && (
             <span className="notification-badge-ring absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 bg-coral px-1 text-[9px] font-bold leading-none text-white shadow-sm">
               {tentUnreadCount > 9 ? '9+' : tentUnreadCount}
@@ -992,7 +992,7 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
         <TentGroupMessenger
           tentId={tent.id}
           senderId={currentUserId}
-          tentName={tent.name}
+          tentName={tent.display_name || tent.name}
           onClose={() => setShowTentChat(false)}
         />
       )}

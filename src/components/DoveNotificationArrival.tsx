@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { fetchCampMentionCandidates, fetchUserNotifications, markNotificationRead } from '../lib/queries';
 import { supabase } from '../lib/supabase';
 import type { Profile, UserNotification } from '../lib/types';
-import { isArenaScheduledResultArrival, isDoveArrival, isMessageArrival, isQuizArrival, isResourceGrantArrival } from '../lib/notificationArrival';
+import { isArenaScheduledResultArrival, isDoveArrival, isMessageArrival, isQuizArrival, isResourceGrantArrival, isTentActionRequest, isTentMessageAccepted, OPEN_TENT_REQUEST_EVENT } from '../lib/notificationArrival';
 import { Dove } from './Dove';
 import { TentHouseSymbol } from './TentHouseSymbol';
 import { UserAvatar } from './UserAvatar';
@@ -33,9 +33,11 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
   const { profile } = useAuth();
   const [arrival, setArrival] = useState<UserNotification | null>(null);
   const [opening, setOpening] = useState(false);
+  const [requestError, setRequestError] = useState('');
   const [conversation, setConversation] = useState<{ recipient: Profile; tentId?: string } | null>(null);
   const [groupChat, setGroupChat] = useState<{ tentId: string; tentName: string } | null>(null);
   const surfacedRef = useRef(new Set<string>());
+  const reviewingRequestRef = useRef<string | null>(null);
   const queuedRef = useRef<UserNotification[]>([]);
 
   const surface = useCallback((notification: UserNotification) => {
@@ -71,24 +73,41 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
   }, []);
 
   const advanceArrival = useCallback(() => {
+    setRequestError('');
     setArrival(queuedRef.current.shift() || null);
+  }, []);
+
+  useEffect(() => {
+    const reopen = (event: Event) => {
+      const request = (event as CustomEvent<UserNotification>).detail;
+      if (!request || (!isTentActionRequest(request) && !isTentMessageAccepted(request))) return;
+      setRequestError('');
+      setArrival(current => {if (current && current.id !== request.id) queuedRef.current.unshift(current); return request;});
+    };
+    window.addEventListener(OPEN_TENT_REQUEST_EVENT,reopen);
+    return () => window.removeEventListener(OPEN_TENT_REQUEST_EVENT,reopen);
   }, []);
 
   useEffect(() => {
     if (!profile?.id) return;
     let active = true;
-    const initial = window.setTimeout(() => {
+    const checkUnread = () => {
+      if (document.visibilityState !== 'visible') return;
       void fetchUserNotifications(profile.id, 20).then((notifications) => {
         if (!active) return;
         const recentBoundary = Date.now() - 48 * 60 * 60 * 1000;
         const latest = notifications.find((notification) => (
           !notification.read_at
           && isDoveArrival(notification)
-          && new Date(notification.created_at).getTime() >= recentBoundary
+          && !surfacedRef.current.has(notification.id)
+          && (isTentActionRequest(notification) || new Date(notification.created_at).getTime() >= recentBoundary)
         ));
         if (latest) surface(latest);
       }).catch(() => undefined);
-    }, 900);
+    };
+    const initial = window.setTimeout(checkUnread,900);
+    const fallback = window.setInterval(checkUnread,60000);
+    window.addEventListener('focus',checkUnread);
 
     const channel = supabase.channel(`dove_arrivals_${profile.id}`).on(
       'postgres_changes',
@@ -99,7 +118,7 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
       { event: 'UPDATE', schema: 'public', table: 'user_notifications', filter: `recipient_id=eq.${profile.id}` },
       (payload) => {
         const updated = payload.new as UserNotification;
-        if (!updated.read_at) return;
+        if (!updated.read_at || reviewingRequestRef.current === updated.id) return;
         queuedRef.current = queuedRef.current.filter((notification) => notification.id !== updated.id);
         setArrival((current) => current?.id === updated.id ? (queuedRef.current.shift() || null) : current);
       },
@@ -108,9 +127,28 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
     return () => {
       active = false;
       window.clearTimeout(initial);
+      window.clearInterval(fallback);
+      window.removeEventListener('focus',checkUnread);
       void supabase.removeChannel(channel);
     };
   }, [profile?.id, surface]);
+
+  const openTentConversation = async (senderId: string, tentId: string, createdAt: string) => {
+    const {data} = await supabase.rpc('get_tent_group_info',{p_tent_id:tentId});
+    const sender = (data as {members?: {user_id:string;name:string;avatar_url:string|null}[]} | null)?.members?.find(candidate => candidate.user_id === senderId);
+    setConversation({recipient:{id:senderId,display_name:sender?.name || 'Full Circle member',email:null,avatar_url:sender?.avatar_url || null,whatsapp_number:null,created_at:createdAt},tentId});
+  };
+  const reviewRequest = async (approve: boolean) => {
+    if(!arrival || !profile || opening || !isTentActionRequest(arrival))return;
+    setOpening(true);setRequestError('');reviewingRequestRef.current=arrival.id;
+    try {
+      const {data,error}=await supabase.rpc('review_tent_group_action',{p_request_id:arrival.metadata?.request_id,p_approve:approve});
+      if(error)throw error;
+      const result=data as {status:string;kind:string;sender_id:string;tent_id:string};
+      if(result.status==='approved'&&result.kind==='message')await openTentConversation(result.sender_id,result.tent_id,arrival.created_at);
+      advanceArrival();
+    } catch(e) {setRequestError((e as {message?:string}).message || 'Unable to review request.');}finally{reviewingRequestRef.current=null;setOpening(false);}
+  };
 
   const openArrival = async () => {
     if (!arrival || !profile || opening) return;
@@ -118,6 +156,10 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
     await markNotificationRead(arrival.id).catch(() => undefined);
 
     try {
+      if (isTentMessageAccepted(arrival)) {
+        await openTentConversation(messageSenderId(arrival),String(arrival.metadata?.tent_id || ''),arrival.created_at);
+        advanceArrival();return;
+      }
       if (isQuizArrival(arrival)) {
         advanceArrival();
         onNavigate('quiz', arrival.metadata);
@@ -168,6 +210,7 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
     }
   };
 
+  const actionRequest = arrival ? isTentActionRequest(arrival) : false;
   const resourceGrant = arrival ? isResourceGrantArrival(arrival) : false;
   const arenaResult = arrival ? isArenaScheduledResultArrival(arrival) : false;
   const arenaWinnerId = arenaResult ? String(arrival?.metadata?.winner_id || '') : '';
@@ -198,7 +241,7 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
             {(resourceGrant || arenaResult) && <Sparkles size={11} />} {arenaResult ? 'Arena result' : resourceGrant ? 'Instructor gift' : 'Delivered by the Dove'}
           </span>
           <strong className="mt-0.5 block text-sm font-bold text-ink">{arrival.title}</strong>
-          <span className={`mt-0.5 block text-xs leading-relaxed text-stone ${resourceGrant ? '' : 'line-clamp-2'}`}>{arrival.body}</span>
+          <span className={`mt-0.5 block text-xs leading-relaxed text-stone ${resourceGrant || actionRequest ? '' : 'line-clamp-2'}`}>{arrival.body}</span>
           {arenaResult && <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-black text-ink"><Coins size={15} className="text-gold" /> {arenaWinnerName} · {arenaWinnerAmount.toLocaleString()} Denarii</span>}
           {resourceGrant && (denariiGranted > 0 || relicQuantity > 0) && (
             <span className="mt-2 flex flex-wrap gap-1.5">
@@ -207,10 +250,11 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
             </span>
           )}
           {instructorMessage && <span className="mt-2 block rounded-md border-l-2 border-gold bg-gold/10 px-2.5 py-2 text-xs italic leading-relaxed text-ink">&ldquo;{instructorMessage}&rdquo;</span>}
-            <button type="button" onClick={() => void openArrival()} disabled={opening} className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-peri">
+          {actionRequest ? <span className="mt-2 flex flex-wrap gap-2"><button type="button" className="btn-primary px-3 py-1.5 text-xs" disabled={opening} onClick={()=>void reviewRequest(true)}>{opening?'Please wait...':'Approve'}</button><button type="button" className="btn-secondary px-3 py-1.5 text-xs" disabled={opening} onClick={()=>void reviewRequest(false)}>Deny</button></span> : <button type="button" onClick={() => void openArrival()} disabled={opening} className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-peri">
               {opening ? <Loader2 size={11} className="animate-spin" /> : arenaResult ? <Coins size={11} /> : resourceGrant ? <Gift size={11} /> : isQuizArrival(arrival) ? <FileQuestion size={11} /> : <Mail size={11} />}
               {opening ? 'Opening...' : arenaResult ? 'Open Arena' : resourceGrant ? 'View resources' : isQuizArrival(arrival) ? 'Open Weekly Quiz' : 'Open message'}
-            </button>
+            </button>}
+            {requestError&&<span role="alert" className="mt-1 block text-xs text-coral">{requestError}</span>}
         </span>
       </div>
       <button type="button" onClick={dismissArrival} className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-md text-stone hover:bg-surface-2 hover:text-ink" aria-label="Dismiss notification"><X size={16} /></button>
