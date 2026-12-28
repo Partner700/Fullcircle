@@ -2,8 +2,8 @@ function christmasIconPath(path) { const now=Date.now(); return now>=Date.parse(
 // This cache namespace belongs only to the restored Supabase project. Never
 // reuse a pre-cutover shell: those bundles still address the restricted
 // project and can make an online phone appear permanently offline.
-const CACHE_VERSION = 'full-circle-target-v340';
-const CACHE_STORAGE_VERSION = 'full-circle-target-v340';
+const CACHE_VERSION = 'full-circle-target-v341';
+const CACHE_STORAGE_VERSION = 'full-circle-target-v341';
 const SHELL_CACHE = `${CACHE_STORAGE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_STORAGE_VERSION}-assets`;
 const PUBLIC_IMAGE_CACHE = 'full-circle-public-images-v1';
@@ -27,10 +27,10 @@ const MOBILE_DATA_FALLBACK_DELAY_MS = 3_000;
 const SECONDARY_MIRROR_DELAY_MS = 1_200;
 const NETWORK_ATTEMPT_TIMEOUT_MS = 18_000;
 // Immutable CDN backup must be staged and verified for every release.
-const IMMUTABLE_RELEASE_VERSION = 340;
-const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@2fff39ab505f285245890dcf6dae5c222c653aab/dist/';
+const IMMUTABLE_RELEASE_VERSION = 341;
+const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@2df2f9eb6e21063672dedd86184faad293716edb/dist/';
 // The CDN snapshots have identical assets, manifest and index blob hashes.
-const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@2fff39ab505f285245890dcf6dae5c222c653aab/dist/release-shell.txt';
+const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@2df2f9eb6e21063672dedd86184faad293716edb/dist/release-shell.txt';
 const MOBILE_DATA_FALLBACK_BASES = [
   'https://tnsorganization.github.io/Full-Circle/',
   IMMUTABLE_RELEASE_BASE,
