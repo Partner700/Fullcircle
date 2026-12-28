@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Full Circle" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="application-name" content="Full Circle" />
-  <meta name="full-circle-release" content="339" />
+  <meta name="full-circle-release" content="340" />
   <meta name="msapplication-TileColor" content="#0f2037" />
   <meta name="msapplication-TileImage" content="./icons/icon-144.png?v=7" />
   <meta name="msapplication-config" content="./browserconfig.xml" />
@@ -244,7 +244,7 @@
         var candidates = [
           new URL('full-circle-release.css?v=' + release + '&fc-style=' + release + '-' + Date.now(), baseUrl).href,
           'https://tnsorganization.github.io/Full-Circle/full-circle-release.css?v=' + release,
-          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@af33104d73b50e097be171b8a602db692a54d258/dist/full-circle-release.css?v=' + release
+          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@2fff39ab505f285245890dcf6dae5c222c653aab/dist/full-circle-release.css?v=' + release
         ];
         if (styleAttempt >= candidates.length) {
           window.__showFullCircleRecovery();
@@ -353,7 +353,7 @@
         mirrorStarted = true;
         var assetPath = failedUrl.pathname.slice(assetMarker + 1);
         var mirrors = [
-          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@af33104d73b50e097be171b8a602db692a54d258/dist/',
+          'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@2fff39ab505f285245890dcf6dae5c222c653aab/dist/',
           'https://tnsorganization.github.io/Full-Circle/'
         ].filter(function (base) { return new URL(base + assetPath).href !== failedUrl.href; });
         var loadMirror = function (index) {
@@ -387,9 +387,9 @@
       }, 18000);
     })();
   </script>
-  <script type="module" crossorigin src="./assets/index-C8XelK3A.js" onerror="window.__loadFullCircleMirror(this.src)"></script>
+  <script type="module" crossorigin src="./assets/index-Cja0Gjur.js" onerror="window.__loadFullCircleMirror(this.src)"></script>
   <link rel="modulepreload" crossorigin href="./assets/app-runtime-BAWKHZq9.js">
-  <link rel="stylesheet" href="./full-circle-release.css?v=339" data-full-circle-release-styles="true" media="print" onload="this.media='all';window.__markFullCircleStylesReady(this)" onerror="window.__loadFullCircleStyleMirror(this)">
+  <link rel="stylesheet" href="./full-circle-release.css?v=340" data-full-circle-release-styles="true" media="print" onload="this.media='all';window.__markFullCircleStylesReady(this)" onerror="window.__loadFullCircleStyleMirror(this)">
 </head>
 <body>
   <main id="root">
