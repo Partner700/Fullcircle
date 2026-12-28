@@ -1,4 +1,5 @@
 import { AnnouncementVideoPlayer, BlurredArtworkBackdrop, getAnnouncementVideos, ResidentVideoWidget, VideoArtworkBackdrop } from '../../components/ResidentVideoWidget';
+import { isWelcomeFlyerAnnouncement, parseWelcomeFlyer } from '../../lib/welcomeFlyers';
 import type { AnnouncementVideo } from '../../lib/videoAnnouncement';
 import { GamePoints } from '../../components/GamePoints';
 import { useState, useEffect, useCallback, useRef, type ReactNode, type TouchEvent } from 'react';
@@ -239,6 +240,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
     { id: 'welcome', kind: 'welcome' },
     ...getAnnouncementVideos(announcements).map(({id,video}) => ({id: `video-${id}-${video.embedUrl}`, kind: 'video' as const, video})),
     ...christmasFlyerSlides(),
+    ...welcomeFlyerSlides(announcements),
     ...(championshipSlide?[{id:'intertent-current',kind:'custom' as const,content:championshipSlide,image:interTentWelcomeArtwork(panelImages.arena,panelImages.intertent_welcome),veilClassName:'intertent-welcome-veil'}]:[]),
     ...(quizPodium.length ? [{ id: `quiz-podium-cadets-${quizPodium[0].quiz_session_id}`, kind: 'quiz_podium' as const, rankings: quizPodium.slice(0, 3), division: 'Cadets' as const }] : []),
     ...(fcxExperience ? [{ id: `fcx-${fcxExperience.id}`, kind: 'fcx' as const, experience: fcxExperience }] : []),
@@ -248,7 +250,8 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
       !announcement.announcement_type?.startsWith('panel_image_')
       && !announcement.announcement_type?.startsWith('sound_')
       && announcement.announcement_type !== 'weekly_background'
-      && announcement.announcement_type !== 'video',
+      && announcement.announcement_type !== 'video'
+      && !isWelcomeFlyerAnnouncement(announcement),
     ).map((announcement) => ({
       id: `announcement-${announcement.id}`,
       kind: 'announcement' as const,
@@ -512,22 +515,33 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
   );
 }
 
-export function christmasFlyerSlides(now = Date.now()): DashboardHeroSlide[] {
-  // Four Christmas calendar days (25–28 December), Africa/Douala.
-  if (now < Date.parse('2026-12-25T00:00:00+01:00') || now >= Date.parse('2026-12-29T00:00:00+01:00')) return [];
-  const src = publicAsset('christmas-2026-flyer.webp');
-  return [{
-    id: 'christmas-2026-flyer',
+export function createWelcomeFlyerSlide(id: string, src: string, alt: string): DashboardHeroSlide {
+  return {
+    id,
     kind: 'custom',
     blurredArtwork: src,
     content: (
       <div className="flex w-full justify-center">
-        <a href={src} target="_blank" rel="noopener noreferrer" aria-label="Open full-size Christmas flyer">
-          <img src={src} alt="Christmas — The Leader’s Version. The King came to serve. Mark 10:45." className="block max-w-full rounded-xl object-contain" style={{ maxHeight: 'calc(66.666svh - 5rem)', width: 'auto', height: 'auto' }} />
+        <a href={src} target="_blank" rel="noopener noreferrer" aria-label={`Open full-size ${alt}`}>
+          <img src={src} alt={alt} className="block max-w-full rounded-xl object-contain" style={{ maxHeight: 'calc(66.666svh - 5rem)', width: 'auto', height: 'auto' }} />
         </a>
       </div>
     ),
-  }];
+  };
+}
+
+export function welcomeFlyerSlides(announcements: ScheduledAnnouncement[]): DashboardHeroSlide[] {
+  return announcements.flatMap(announcement => {
+    const flyer = parseWelcomeFlyer(announcement);
+    return flyer ? [createWelcomeFlyerSlide(`flyer-${announcement.id}`, flyer.imageUrl, flyer.alt)] : [];
+  });
+}
+
+export function christmasFlyerSlides(now = Date.now()): DashboardHeroSlide[] {
+  // Four Christmas calendar days (25–28 December), Africa/Douala.
+  if (now < Date.parse('2026-12-25T00:00:00+01:00') || now >= Date.parse('2026-12-29T00:00:00+01:00')) return [];
+  const src = publicAsset('christmas-2026-flyer.webp');
+  return [createWelcomeFlyerSlide('christmas-2026-flyer', src, 'Christmas — The Leader’s Version. The King came to serve. Mark 10:45.')];
 }
 
 export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate, tentHouseId, currentUserId, count, index, panelImages, quoteReactions, verseReactions, reactingQuote, reactingVerse, onReactQuote, onReactVerse, onPrev, onNext, onCommentOpenChange, onHoldChange, onDialogOpenChange }: {

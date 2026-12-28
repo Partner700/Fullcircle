@@ -1,4 +1,6 @@
 import { CampIdentityCard } from '../../components/CampIdentityCard';
+import { WelcomeFlyerManager } from '../../components/WelcomeFlyerManager';
+import { isWelcomeFlyerAnnouncement } from '../../lib/welcomeFlyers';
 import { VideoAnnouncementManager } from '../../components/VideoAnnouncementManager';
 import { interfaceLanguage, preferredTimeZone } from '../../lib/regionalPreferences';
 import { ProfileTimeZoneSelect } from '../../components/ProfileTimeZoneSelect';
@@ -721,6 +723,7 @@ function AnnouncementManager() {
   const standardAnnouncements = announcements.filter((announcement) =>
     announcement.announcement_type !== 'weekly_background'
     && announcement.announcement_type !== 'video'
+    && !isWelcomeFlyerAnnouncement(announcement)
     && !announcement.announcement_type?.startsWith('panel_image_')
     && !announcement.announcement_type?.startsWith('sound_')
   );
@@ -875,6 +878,8 @@ function AnnouncementManager() {
       <SectionHeader title="Announcements" subtitle="Schedule dashboard notices and in-app videos for cadets, sentries, or everyone." />
 
       <VideoAnnouncementManager announcements={announcements} loading={loading} reload={load} toLocalTime={toDateTimeLocal} toISOString={appDateTimeLocalToISOString} />
+
+      <WelcomeFlyerManager announcements={announcements} loading={loading} reload={load} toLocalTime={toDateTimeLocal} toISOString={appDateTimeLocalToISOString} />
 
       <FcxExperienceManager onEditArtwork={() => openImageEditor('panel_image_fcx')} />
 

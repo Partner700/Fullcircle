@@ -25,3 +25,14 @@ for (const url of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ','https://youtu.
   assert.equal(parseAnnouncementVideo(url)?.thumbnailUrl, 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
 }
 assert.equal(parseAnnouncementVideo('https://www.tiktok.com/@test/video/1234567890123456789')?.thumbnailUrl,undefined);
+
+
+import { isWelcomeFlyerAnnouncement, parseWelcomeFlyer, serializeWelcomeFlyer } from '../src/lib/welcomeFlyers.ts';
+const imageUrl = 'https://example.supabase.co/storage/v1/object/public/avatars/panel-images/aa-bb/welcome-flyer-123-xyz.webp';
+const flyer = { announcement_type: 'general', content: serializeWelcomeFlyer('Future flyer', imageUrl) };
+assert.deepEqual(parseWelcomeFlyer(flyer), { alt: 'Future flyer', imageUrl });
+assert.equal(isWelcomeFlyerAnnouncement({ announcement_type: 'general', content: 'Normal text' }), false);
+assert.equal(parseWelcomeFlyer({ ...flyer, content: serializeWelcomeFlyer('bad', 'javascript:alert(1)') }), null);
+assert.equal(parseWelcomeFlyer({ ...flyer, announcement_type: 'video' }), null);
+assert.equal(parseWelcomeFlyer({ ...flyer, content: serializeWelcomeFlyer('bad', 'https://example.com/other.webp') }), null);
+console.log('Welcome flyer validation passed');

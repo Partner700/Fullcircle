@@ -1,4 +1,5 @@
 import { getPersonalTodayISODate } from '../../lib/personalDeadlineClock';
+import { isWelcomeFlyerAnnouncement } from '../../lib/welcomeFlyers';
 import { getAnnouncementVideos, ResidentVideoWidget } from '../../components/ResidentVideoWidget';
 import type { ReadingOrigin } from '../../components/ScriptureBookmark';
 import { TentPositionBadges, TentPositionControls } from '../../components/TentPositions';
@@ -61,7 +62,7 @@ import { CadetArena } from '../cadet/CadetArena';
 import { CadetQuiz } from '../cadet/CadetQuiz';
 import { CadetAwards } from '../cadet/CadetAwards';
 import { CadetTent } from '../cadet/CadetTent';
-import { DashboardHeroSlideshow, christmasFlyerSlides, type DashboardHeroSlide } from '../cadet/CadetDashboard';
+import { DashboardHeroSlideshow, christmasFlyerSlides, welcomeFlyerSlides, type DashboardHeroSlide } from '../cadet/CadetDashboard';
 import { useInterTentWelcomeSlide } from '../../components/InterTentWelcomeSlide';
 import { interTentWelcomeArtwork } from '../../lib/panelImages';
 import {
@@ -928,6 +929,7 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
     },
     ...getAnnouncementVideos(announcements).map(({id,video}) => ({id: `video-${id}-${video.embedUrl}`, kind: 'video' as const, video})),
     ...christmasFlyerSlides(),
+    ...welcomeFlyerSlides(announcements),
     ...(championshipSlide?[{id:'intertent-current',kind:'custom' as const,content:championshipSlide,image:interTentWelcomeArtwork(panelImages.arena,panelImages.intertent_welcome),veilClassName:'intertent-welcome-veil'}]:[]),
     ...(cadetQuizPodium.length ? [{ id: `quiz-podium-cadets-${cadetQuizPodium[0].quiz_session_id}`, kind: 'quiz_podium' as const, rankings: cadetQuizPodium.slice(0, 3), division: 'Cadets' as const }] : []),
     ...(sentryQuizPodium.length ? [{ id: `quiz-podium-sentries-${sentryQuizPodium[0].quiz_session_id}`, kind: 'quiz_podium' as const, rankings: sentryQuizPodium.slice(0, 3), division: 'Sentries' as const }] : []),
@@ -938,7 +940,8 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
       !announcement.announcement_type?.startsWith('panel_image_')
       && !announcement.announcement_type?.startsWith('sound_')
       && announcement.announcement_type !== 'weekly_background'
-      && announcement.announcement_type !== 'video',
+      && announcement.announcement_type !== 'video'
+      && !isWelcomeFlyerAnnouncement(announcement),
     ).map((announcement) => ({
       id: `announcement-${announcement.id}`,
       kind: 'announcement' as const,

@@ -12,6 +12,7 @@ import type {
   PlayerNumberState, PlayerNumberMarketplaceState, FcxTicketContact,
   InstructorBulkResourceGrantResult, InstructorResourceGrantResult,
 } from '../lib/types';
+import { isWelcomeFlyerAnnouncement, WELCOME_FLYER_CONTENT_PATTERN } from './welcomeFlyers';
 import { isPanelImageContent, panelImageFromAnnouncement, selectPanelImageAnnouncement } from './panelImages';
 import type { RoadHomeResponse } from './roadHomeTypes';
 import { AVATAR_UPLOAD_OPTIONS, imageFileType, prepareImageUpload } from './uploads';
@@ -1601,7 +1602,7 @@ export async function fetchAnnouncements(audiences: string[] = ['all', 'cadets']
   const normalizedAudiences = Array.from(new Set(audiences)).sort();
   return shareReadRequest(`announcements:${normalizedAudiences.join(',')}`, async () => {
     const now = new Date().toISOString();
-    const [announcementResult, birthdayResult, videoResult] = await Promise.allSettled([
+    const [announcementResult, birthdayResult, videoResult, flyerResult] = await Promise.allSettled([
       supabase
         .from('scheduled_announcements')
         .select('*')
@@ -1617,6 +1618,7 @@ export async function fetchAnnouncements(audiences: string[] = ['all', 'cadets']
         .limit(12),
       normalizedAudiences.includes('all') ? supabase.rpc('get_today_birthday_announcements') : Promise.resolve({ data: [], error: null }),
       supabase.from('scheduled_announcements').select('*').eq('announcement_type','video').lte('publish_at',now).or(`expires_at.is.null,expires_at.gt.${now}`).eq('is_active',true).in('audience',normalizedAudiences).order('publish_at',{ascending:false}).limit(3),
+      supabase.from('scheduled_announcements').select('*').eq('announcement_type','general').like('content', WELCOME_FLYER_CONTENT_PATTERN).lte('publish_at',now).or(`expires_at.is.null,expires_at.gt.${now}`).eq('is_active',true).in('audience',normalizedAudiences).order('publish_at',{ascending:false}),
     ]);
 
     if (announcementResult.status === 'rejected') throw announcementResult.reason;
@@ -1626,13 +1628,17 @@ export async function fetchAnnouncements(audiences: string[] = ['all', 'cadets']
       ? (birthdayResult.value.data || []) as ScheduledAnnouncement[]
       : [];
     const byId = new Map<string, ScheduledAnnouncement>();
-    [...birthdays, ...announcements].forEach((announcement) => {
+    [...birthdays, ...announcements].filter(item => !isWelcomeFlyerAnnouncement(item)).forEach((announcement) => {
       byId.set(`${announcement.announcement_type}-${announcement.id}`, announcement);
     });
+    const explicitlyFetchedFlyers = flyerResult.status === 'fulfilled' && !flyerResult.value.error ? (flyerResult.value.data || []) as ScheduledAnnouncement[] : [];
+    const flyers = Array.from(new Map(
+      [...announcements.filter(isWelcomeFlyerAnnouncement), ...explicitlyFetchedFlyers.filter(isWelcomeFlyerAnnouncement)].map(item => [item.id, item])
+    ).values()).sort((left, right) => Date.parse(right.publish_at) - Date.parse(left.publish_at));
     const videos = videoResult.status === 'fulfilled' && !videoResult.value.error ? (videoResult.value.data || []) as ScheduledAnnouncement[] : [];
     return [...Array.from(byId.values())
       .sort((left, right) => new Date(right.publish_at).getTime() - new Date(left.publish_at).getTime())
-      .slice(0, 14), ...videos];
+      .slice(0, 14), ...videos, ...flyers];
   });
 }
 
@@ -1705,6 +1711,7 @@ export async function fetchAllAnnouncements(panelImageTypes: string[] = []) {
     baseQuery().like('announcement_type', 'sound_%').limit(500),
     baseQuery().eq('announcement_type', 'weekly_background').limit(20),
     baseQuery().eq('announcement_type', 'video').limit(100),
+    baseQuery().eq('announcement_type','general').like('content', WELCOME_FLYER_CONTENT_PATTERN).limit(150),
   ];
   if (normalizedPanelTypes.length > 0) {
     requests.push(
