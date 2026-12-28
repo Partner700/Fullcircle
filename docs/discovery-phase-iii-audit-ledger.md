@@ -3052,3 +3052,18 @@ Pre-edit coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273
 | 2 Samuel 17:27 | Revised; readability pass | NET 17:27–29 https://www.bible.com/bible/107/2SA.17.NET |
 
 Pending: 15:2 and 16:3, fresh contextual source retrieval unsuccessful. Resume there, then chapter 18. Earlier reconciliation remains pending.
+
+
+### 28 December 2026 — 2 Samuel 16–19 readability continuation
+
+Pre-edit live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Five revisions saved and separately read back. Editorial readability assessment only; child-reader and production rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 2 Samuel 16:3 | Revised; readability pass | NIV https://www.biblegateway.com/passage/?search=2+Samuel+16-19&version=NIV ; practical significance editorial; historical corroboration where applicable pending. |
+| 2 Samuel 18:18 | Revised; readability pass | NIV https://www.biblegateway.com/passage/?search=2+Samuel+16-19&version=NIV ; compare 14:27 https://www.biblegateway.com/passage/?search=2+Samuel+14%3A27&version=NIV ; sons' fate unknown. |
+| 2 Samuel 18:33 | Revised; readability pass | NIV https://www.biblegateway.com/passage/?search=2+Samuel+16-19&version=NIV ; practical significance editorial; historical corroboration where applicable pending. |
+| 2 Samuel 19:24 | Revised; readability pass | NIV https://www.biblegateway.com/passage/?search=2+Samuel+16-19&version=NIV ; practical significance editorial; historical corroboration where applicable pending. |
+| 2 Samuel 19:35 | Revised; readability pass | NIV https://www.biblegateway.com/passage/?search=2+Samuel+16-19&version=NIV ; practical significance editorial; historical corroboration where applicable pending. |
+
+Pending 15:2 and other unreconciled earlier entries; resume from live source-note markers. No new discoveries or unrelated writes.
