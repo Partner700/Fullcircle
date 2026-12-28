@@ -3,7 +3,7 @@ import { Play, Video } from 'lucide-react';
 import type { ScheduledAnnouncement } from '../lib/types';
 import { parseAnnouncementVideo, type AnnouncementVideo } from '../lib/videoAnnouncement';
 
-function VideoPlayer({ video }: { video: AnnouncementVideo }) {
+export function AnnouncementVideoPlayer({ video }: { video: AnnouncementVideo }) {
   const [playing,setPlaying] = useState(false);
   return <div className="space-y-2">
     <div className={`relative mx-auto overflow-hidden rounded-xl bg-[#101827] ${video.platform === 'TikTok' ? 'aspect-[9/16] w-full max-w-[260px]' : 'aspect-video w-full'}`}>
@@ -12,7 +12,10 @@ function VideoPlayer({ video }: { video: AnnouncementVideo }) {
           <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white/10"><Play size={25} fill="currentColor"/></span><span className="text-sm font-bold">Play {video.platform} video</span>
         </button>}
     </div>
-    {playing && <button type="button" className="btn-ghost text-xs" onClick={()=>setPlaying(false)}>Close player</button>}
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {playing && <button type="button" className="btn-ghost text-xs" onClick={()=>setPlaying(false)}>Close player</button>}
+      <a href={video.canonicalUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost text-xs" aria-label={`Open video on ${video.platform}`}>Open on {video.platform}</a>
+    </div>
   </div>;
 }
 
@@ -24,6 +27,6 @@ export function ResidentVideoWidget({ announcements }: { announcements: Schedule
   if (!videos.length) return null;
   return <section className="card space-y-3 p-4" aria-label="Instructor videos">
     <div className="flex items-center gap-2"><Video size={18} className="text-gold"/><h3 className="font-display text-base font-bold text-ink">Instructor video</h3></div>
-    {videos.map(({id,video})=><VideoPlayer key={id+video.embedUrl} video={video}/>)}
+    {videos.map(({id,video})=><AnnouncementVideoPlayer key={id+video.embedUrl} video={video}/>)}
   </section>;
 }

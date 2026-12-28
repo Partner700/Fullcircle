@@ -1704,6 +1704,7 @@ export async function fetchAllAnnouncements(panelImageTypes: string[] = []) {
     baseQuery().like('announcement_type', 'panel_image_%').limit(500),
     baseQuery().like('announcement_type', 'sound_%').limit(500),
     baseQuery().eq('announcement_type', 'weekly_background').limit(20),
+    baseQuery().eq('announcement_type', 'video').limit(100),
   ];
   if (normalizedPanelTypes.length > 0) {
     requests.push(
