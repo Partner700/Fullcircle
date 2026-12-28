@@ -1,7 +1,28 @@
 import { useState } from 'react';
 import { Play, Video } from 'lucide-react';
 import type { ScheduledAnnouncement } from '../lib/types';
+import { publicAsset } from '../lib/publicAsset';
 import { parseAnnouncementVideo, type AnnouncementVideo } from '../lib/videoAnnouncement';
+
+// Keep the actual preview crisp; only the decorative background is blurred.
+export function VideoArtworkBackdrop({ video, fallbackArtwork, eager = false }: {
+  video: AnnouncementVideo;
+  fallbackArtwork?: string | null;
+  eager?: boolean;
+}) {
+  const [failedSources, setFailedSources] = useState<string[]>([]);
+  const source = [video.thumbnailUrl, fallbackArtwork, publicAsset('fullcircle-startup-artwork.jpeg')]
+    .find((url): url is string => !!url && !failedSources.includes(url));
+
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-[#101827]">
+    {source && <img key={source} src={source} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"
+      referrerPolicy="no-referrer"
+      className="absolute inset-0 h-full w-full object-cover opacity-90"
+      style={{ filter: 'blur(40px)', transform: 'scale(1.3)' }}
+      onError={() => setFailedSources(current => [...current, source])} />}
+    <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg, rgba(10,19,35,.35) 0%, rgba(10,19,35,.58) 60%, rgba(10,19,35,.78) 100%)' }} />
+  </div>;
+}
 
 export function AnnouncementVideoPlayer({ video, compact = false, playing: controlledPlaying, onPlayingChange }: {
   video: AnnouncementVideo;
@@ -41,12 +62,18 @@ export function getAnnouncementVideos(announcements: ScheduledAnnouncement[]) {
   });
 }
 
-export function ResidentVideoWidget({ announcements }: { announcements: ScheduledAnnouncement[] }) {
+export function ResidentVideoWidget({ announcements, fallbackArtwork }: { announcements: ScheduledAnnouncement[]; fallbackArtwork?: string | null }) {
   const videos=getAnnouncementVideos(announcements);
   if (!videos.length) return null;
-  return <section className="card space-y-3 p-4" aria-label="Instructor videos">
-    <div className="flex items-center gap-2"><Video size={18} className="text-gold"/><h3 className="font-display text-base font-bold text-ink">Instructor video</h3></div>
-    {videos.map(({id,video})=><AnnouncementVideoPlayer key={id+video.embedUrl} video={video}/>)}
+  return <section className="space-y-3" aria-label="Instructor videos">
+    {videos.map(({id,video}) => <div key={id+video.embedUrl} data-artwork-theme="night" className="card relative isolate overflow-hidden p-4">
+      <VideoArtworkBackdrop video={video} fallbackArtwork={fallbackArtwork} />
+      <div className="relative space-y-3">
+        <div className="flex items-center gap-2"><Video size={18} className="text-gold"/><h3 className="font-display text-base font-bold text-ink">Instructor video</h3></div>
+        <AnnouncementVideoPlayer video={video}/>
+      </div>
+    </div>)}
   </section>;
 }
+
 

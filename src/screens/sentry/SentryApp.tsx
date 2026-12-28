@@ -980,7 +980,6 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
         onHoldChange={setHeroHeld}
         onDialogOpenChange={setHeroDialogOpen}
       />
-      <ResidentVideoWidget announcements={announcements} />
       <input
         ref={tentPhotoInputRef}
         type="file"
@@ -1029,6 +1028,7 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
         <h3 className="font-display text-lg font-semibold text-ink mt-2">{narrative?.title || 'No reading published yet'}</h3>
         {narrative && <p className="text-sm text-stone">{narrative.scripture_reference}</p>}
       </button>
+      <ResidentVideoWidget announcements={announcements} fallbackArtwork={panelImages.video?.url || panelImages.announcement?.url || panelImages.welcome?.url} />
       <RecentAwardsPanel onOpen={() => onNavigate('awards')} />
 
       {atRiskCount > 0 && (
@@ -1564,4 +1564,5 @@ function SentryChallengeReview({ sentryId, onRefresh }: { sentryId: string; onRe
     </div>
   );
 }
+
 

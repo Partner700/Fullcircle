@@ -32,5 +32,16 @@ const dashboard = fs.readFileSync('src/screens/cadet/CadetDashboard.tsx','utf8')
 assert.match(dashboard, /slide.kind === 'video' &&/);
 assert.match(dashboard, /playing=\{isDisplayedSlide && dialogSlideKey === slideKey\}/);
 assert.match(dashboard, /onPlayingChange=\{\(playing\) => handleDialogChange\(slideKey, playing\)\}/);
+assert.match(player, /function VideoArtworkBackdrop/);
+assert.match(player, /filter: 'blur\(40px\)'/);
+assert.match(player, /<VideoArtworkBackdrop video=\{video\}/);
+assert.match(dashboard, /<VideoArtworkBackdrop video=\{slide.video\}/);
+for (const path of ['src/screens/cadet/CadetDashboard.tsx', 'src/screens/sentry/SentryApp.tsx']) {
+  const source = fs.readFileSync(path,'utf8');
+  const widget = source.indexOf('<ResidentVideoWidget announcements=');
+  const reading = source.indexOf(path.includes('/cadet/') ? 'title="Today\'s Reading"' : '<p className="eyebrow">Today\'s Reading</p>');
+  assert.ok(reading >= 0 && widget > reading, 'Today\'s Reading must precede the video panel');
+}
 console.log('Video widget editor, scheduling, embed and dashboard regression checks passed.');
+
 

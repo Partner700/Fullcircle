@@ -1,4 +1,4 @@
-import { AnnouncementVideoPlayer, getAnnouncementVideos, ResidentVideoWidget } from '../../components/ResidentVideoWidget';
+import { AnnouncementVideoPlayer, getAnnouncementVideos, ResidentVideoWidget, VideoArtworkBackdrop } from '../../components/ResidentVideoWidget';
 import type { AnnouncementVideo } from '../../lib/videoAnnouncement';
 import { GamePoints } from '../../components/GamePoints';
 import { useState, useEffect, useCallback, useRef, type ReactNode, type TouchEvent } from 'react';
@@ -378,7 +378,6 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
         onHoldChange={setHeroHeld}
         onDialogOpenChange={setHeroDialogOpen}
       />
-      <ResidentVideoWidget announcements={announcements} />
 
         <div data-artwork-theme={(panelImages.reading)?.url ? 'night' : undefined} className="card relative overflow-hidden p-4 card-hover">
           <PanelImageBackdrop image={panelImages.reading} />
@@ -396,6 +395,8 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
             )}
           </div>
         </div>
+
+      <ResidentVideoWidget announcements={announcements} fallbackArtwork={panelImages.video?.url || panelImages.announcement?.url || panelImages.welcome?.url} />
 
       <RecentAwardsPanel onOpen={() => onNavigate('awards')} />
 
@@ -672,7 +673,7 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
             : 'Announcement';
           const isReminder = slide.kind === 'announcement'
             && REMINDER_ANNOUNCEMENT_TYPES.has(slide.announcement.announcement_type);
-          const slideImage = slide.kind === 'welcome'
+          const slideImage = slide.kind === 'video' ? undefined : slide.kind === 'welcome'
             ? panelImages.welcome || STARTUP_WELCOME_ARTWORK
             : slide.kind === 'custom'
               ? slide.image
@@ -685,13 +686,14 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
               : panelImages[slide.kind];
 
           return (
-            <div data-artwork-theme={slide.kind === 'announcement' && slide.announcement.announcement_type === 'midday_reminder' ? 'day' : slide.kind !== 'quote' && slideImage?.url ? 'night' : undefined}
+            <div data-artwork-theme={slide.kind === 'announcement' && slide.announcement.announcement_type === 'midday_reminder' ? 'day' : (slide.kind === 'video' || (slide.kind !== 'quote' && slideImage?.url)) ? 'night' : undefined}
               key={slideKey}
               data-guide-slide-active={displayIndex === slideIndex ? 'true' : 'false'}
               data-guide-slide-kind={slide.kind === 'quote' && slide.quote.user_id !== currentUserId ? 'other_quote' : slide.kind}
               className="relative max-h-[66.666svh] min-h-[220px] min-w-full overflow-x-hidden overflow-y-auto p-4 pb-16 sm:min-h-[190px] sm:p-5 sm:pb-16"
               style={{ maxHeight: panelMaxHeight, height: conversationOpen ? panelMaxHeight : undefined }}
             >
+              {slide.kind === 'video' && <VideoArtworkBackdrop video={slide.video} fallbackArtwork={panelImages.video?.url || panelImages.announcement?.url || panelImages.welcome?.url} eager={isDisplayedSlide} />}
               {slideImage && (
                 <PanelImageBackdrop
                   image={slideImage}
@@ -945,7 +947,7 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
         })}
       </div>
 
-      <div className="absolute left-5 right-5 bottom-4 flex items-center justify-between gap-3">
+      <div data-artwork-theme={visibleSlides[displayIndex]?.kind === 'video' ? 'night' : undefined} className="absolute left-5 right-5 bottom-4 flex items-center justify-between gap-3">
         <ScrollEdge position="bottom" className="text-brass flex-1" />
         {count > 1 && !conversationOpen && (
           <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -998,4 +1000,5 @@ function QuickLink({ icon: Icon, label, badge = 0, onClick }: { icon: typeof Fla
     </button>
   );
 }
+
 
