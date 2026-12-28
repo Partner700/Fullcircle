@@ -115,11 +115,12 @@ interface CadetArenaProps {
   onBackToDailyGames?: () => void;
   witnessOnly?: boolean;
   initialRoomId?: string;
+  initialIntent?: 'witness' | 'challenge';
   instructorSchedule?: boolean;
   sentrySchedule?: SentryScheduleRoster;
 }
 
-export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId, witnessOnly = false, instructorSchedule = false, sentrySchedule }: CadetArenaProps) {
+export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId, initialIntent = 'witness', witnessOnly = false, instructorSchedule = false, sentrySchedule }: CadetArenaProps) {
   // The home-slide Witness button hands the selected room to this Arena instance.
   // Consume it once so a later Arena visit does not reopen an older match.
   const [welcomeRoomId] = useState<string | undefined>(() => {
@@ -151,6 +152,8 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
   const [arenaDifficulty, setArenaDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [isSpectating, setIsSpectating] = useState(false);
+  const [challengeDismissed, setChallengeDismissed] = useState(false);
+  useEffect(()=>setChallengeDismissed(false),[initialRoomId,initialIntent]);
   const [creating, setCreating] = useState(false);
   const [starting, setStarting] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -309,6 +312,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
   const openedShareRef = useRef<string | null>(null);
   useEffect(() => {
     if (!requestedRoomId || !profile || openedShareRef.current === requestedRoomId) return;
+    if (activeRoomIdRef.current && activeRoomIdRef.current !== requestedRoomId && !isSpectating) { setError('Finish your current match before opening another one.'); return; }
     openedShareRef.current = requestedRoomId;
     void (async () => {
       const room = await refreshRoom(requestedRoomId);
@@ -328,7 +332,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
         await watchRoom(requestedRoomId);
       }
     })();
-  }, [activateRoom, requestedRoomId, profile, refreshRoom, watchRoom]);
+  }, [activateRoom, requestedRoomId, profile, refreshRoom, watchRoom, isSpectating]);
 
 
   const load = useCallback(async () => {
@@ -958,8 +962,13 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
         {error && <p role="alert" className="text-xs text-coral">{error}</p>}
       </div>;
     }
+    const challengePanel = initialIntent==='challenge' && requestedRoomId===activeRoomId && isSpectating && !witnessOnly && !challengeDismissed && profile && activeRoom?.play_mode !== 'machine' ? <div className="card p-3">
+      <div className="mb-2 flex items-center justify-between"><h3 className="font-display text-sm font-bold text-ink">Challenge a player</h3><button type="button" className="btn-ghost text-xs" onClick={()=>setChallengeDismissed(true)}>Close</button></div>
+      <ArenaRoomChat roomId={activeRoomId} userId={profile.id} allowGameCalls challengeTargets={(activeRoom?.arena_participants||[]).filter((p:any)=>p.user_id!==profile.id&&!p.forfeited_at).map((p:any)=>({userId:p.user_id,name:p.profiles?.display_name||'Arena player',avatarUrl:p.profiles?.avatar_url||null}))} onGameCallCreated={async call=>{await handleGameCallCreated(call);setChallengeDismissed(true);}} onGameCallAction={handleGameCallAction}/>
+    </div> : null;
     if (parseArenaGameType(activeRoomName) === 'journey') {
       return <div className="space-y-4">
+        {challengePanel}
         <div className="flex justify-end"><button type="button" className="btn-secondary text-xs" onClick={() => void shareRoom(activeRoomId)}><Share2 size={14} /> Share match</button></div>
         <JourneyGamePlay witnessStrip={<>{!isSpectating && <ArenaChallengeGate roomId={activeRoomId} userId={profile!.id} onAccepted={handleAcceptedChallenge} />}<ArenaWitnessStrip witnesses={witnesses} guestCount={Number(activeRoom?.arena_guest_witness_count) || 0} /></>} key={activeRoomId} roomId={activeRoomId} roomName={activeRoomName}
           arenaImage={arenaImage}
@@ -974,6 +983,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
     if (parseArenaGameType(activeRoomName) === 'ludo') {
       return (
         <div className="space-y-4">
+        {challengePanel}
           <div className="flex justify-end"><button type="button" className="btn-secondary text-xs" onClick={() => void shareRoom(activeRoomId)}><Share2 size={14} /> Share match</button></div>
           <RoadHomeGame
             key={activeRoomId}
@@ -1010,6 +1020,7 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
     if (isSpectating) {
       return (
         <div className="space-y-4">
+        {challengePanel}
           <div className="flex justify-end"><button type="button" className="btn-secondary text-xs" onClick={() => void shareRoom(activeRoomId)}><Share2 size={14} /> Share match</button></div>
           <ArenaStandardSpectator
             room={activeRoom}

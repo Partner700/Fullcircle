@@ -124,9 +124,11 @@ interface ShellProps {
   rightHeader?: ReactNode;
   navBadges?: Record<string, number>;
   notificationHeader?: ReactNode;
+  bottomNavItems?: NavItem[];
+  fullChat?: boolean;
 }
 
-export function AppShell({ children, navItems, activeKey, navActiveKey = activeKey, onNavigate, headerTitle, headerSubtitle, rightHeader, navBadges = {}, notificationHeader }: ShellProps) {
+export function AppShell({ children, navItems, activeKey, navActiveKey = activeKey, onNavigate, headerTitle, headerSubtitle, rightHeader, navBadges = {}, notificationHeader, bottomNavItems, fullChat = false }: ShellProps) {
   const { profile, role, signOut } = useAuth();
   useTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -540,7 +542,10 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
           </aside>
         </div>
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-3 py-4 sm:px-4 md:p-6" style={{ '--app-header-height': `${headerHeight}px` } as CSSProperties}>{children}</main>
+        <main className={fullChat ? "flex-1 w-full min-h-0" : "flex-1 w-full max-w-6xl mx-auto px-3 py-4 sm:px-4 md:p-6"} style={{ '--app-header-height': `${headerHeight}px`, paddingBottom: bottomNavItems?.length && !fullChat ? 'calc(5rem + env(safe-area-inset-bottom, 0px))' : undefined } as CSSProperties}>{children}</main>
+        {bottomNavItems?.length && !fullChat && <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-navy-2/95 px-1 pt-1 backdrop-blur-lg md:left-60" style={{paddingBottom:'max(0.35rem, env(safe-area-inset-bottom, 0px))'}}>
+          {bottomNavItems.map(({key,label,icon: Icon}) => <button key={key} type="button" aria-current={navActiveKey===key?'page':undefined} onClick={()=>navigate(key)} className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg py-2 text-[10px] font-semibold ${navActiveKey===key?'text-brass bg-brass-soft':'text-stone hover:text-ink'}`}><span className="relative"><Icon size={21}/>{(navBadges[key]||0)>0&&<span className="absolute -right-2 -top-1 min-w-4 rounded-full bg-coral px-1 text-center text-[9px] text-white">{navBadges[key]>9?'9+':navBadges[key]}</span>}</span><span className="truncate max-w-full">{label}</span></button>)}
+        </nav>}
       </div>
     </div>
   );

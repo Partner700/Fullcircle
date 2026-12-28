@@ -1,3 +1,4 @@
+import { ArenaLiveActions } from './ArenaLiveActions';
 import { seasonalIconPath } from '../lib/christmasBranding';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Bell, CheckCheck, CheckCircle2, Loader2, MessageCircle, PhoneCall } from 'lucide-react';
@@ -16,7 +17,7 @@ import { safeStorageGet } from '../lib/safeStorage';
 
 const DEVICE_NOTIFICATIONS_KEY = 'full-circle-browser-notifications-enabled';
 
-type Props = { onNavigate?: (actionKey: string, metadata?: Record<string, unknown>) => void };
+type Props = { onNavigate?: (actionKey: string, metadata?: Record<string, unknown>) => void; onChatUnreadChange?: (count:number)=>void };
 
 function notificationTone(notification: UserNotification) {
   const status = String(notification.metadata?.status || '').toLowerCase();
@@ -61,6 +62,7 @@ async function showDeviceNotification(notification: UserNotification) {
     image: notificationSymbol(notification.notification_type),
     tag: isScriptureAlarm ? 'full-circle-scripture-alarm' : `full-circle-${notification.id}`,
     data: { url: scriptureTargetUrl(notification.action_key, notification.metadata) },
+      ...(notification.notification_type === 'arena_live' && typeof notification.metadata?.room_id === 'string' ? { actions: [{action:'witness',title:'Witness'}, {action:'challenge',title:'Challenge'}] } : {}),
   };
   try {
     const registration = await navigator.serviceWorker?.ready;
@@ -72,8 +74,9 @@ async function showDeviceNotification(notification: UserNotification) {
 }
 
 /** A role-neutral, resilient notification bell backed by public.user_notifications. */
-export function NotificationCenter({ onNavigate }: Props) {
-  const { profile } = useAuth();
+export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
+  const { profile,role } = useAuth();
+  const resident=role==='cadet'||role==='sentry';
   const { requireSubscription } = useSubscriptionAccess();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [open, setOpen] = useState(false);
@@ -126,7 +129,7 @@ export function NotificationCenter({ onNavigate }: Props) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 6500);
+    const timer = window.setTimeout(() => setToast(null), toast.notification_type==='arena_live'?20000:6500);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -161,6 +164,7 @@ export function NotificationCenter({ onNavigate }: Props) {
   }, [open]);
 
   const markRead = async (notification: UserNotification, navigate = false) => {
+    if(resident&&navigate&&notification.notification_type==='tent_message_request'){onNavigate?.('chats',{inbox_tab:'Requests'});setOpen(false);setToast(null);return;}
     if(navigate&&(isTentActionRequest(notification)||isTentMessageAccepted(notification))){
       window.dispatchEvent(new CustomEvent(OPEN_TENT_REQUEST_EVENT,{detail:notification}));
       setOpen(false);setToast(null);return;
@@ -183,7 +187,10 @@ export function NotificationCenter({ onNavigate }: Props) {
     }
     if (navigate && notification.action_key && onNavigate) {
       storeScriptureTarget(scriptureTargetFromMetadata(notification.metadata));
-      onNavigate(notification.action_key, notification.metadata);
+      const type=notification.notification_type;
+      if(resident&&(type==='direct_message'||type==='tent_message_request_result')) onNavigate('chats',{...notification.metadata});
+      else if(resident&&type.startsWith('scripture_insight_'))onNavigate('chats',{inbox_tab:'Replies'});
+      else onNavigate(notification.action_key, notification.metadata);
       setOpen(false);
     }
   };
@@ -195,9 +202,11 @@ export function NotificationCenter({ onNavigate }: Props) {
   };
 
   const unreadCount = notifications.filter((notification) => !notification.read_at).length;
+  useEffect(()=>{onChatUnreadChange?.(notifications.filter(n=>!n.read_at && (n.notification_type==='direct_message'|| n.notification_type==='message'||n.notification_type.startsWith('tent_message_request')||n.notification_type.startsWith('scripture_insight_'))).length);},[notifications,onChatUnreadChange]);
   return (
     <div className="relative z-[70]" ref={rootRef}>
-      {toast && (
+      {resident && toast?.notification_type==='arena_live' && <div role="status" className="fixed bottom-24 left-1/2 z-[160] w-[min(92vw,25rem)] -translate-x-1/2 rounded-2xl border border-border-bright bg-surface p-4 shadow-2xl"><div className="flex justify-between gap-2"><strong className="text-sm text-ink">{toast.title}</strong><button type="button" aria-label="Dismiss Arena alert" onClick={()=>setToast(null)}>×</button></div><p className="text-xs text-stone">{toast.body}</p><ArenaLiveActions metadata={toast.metadata} onRespond={()=>{void markRead(toast);setToast(null);}}/></div>}
+      {toast && (!resident || toast.notification_type!=='arena_live') && (
         <button type="button" onClick={() => void markRead(toast, true)} className="fixed bottom-5 left-1/2 z-[160] flex w-[min(92vw,25rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-border-bright bg-surface/95 px-3.5 py-3 text-left shadow-2xl backdrop-blur-md animate-slide-up">
           <DoveMark size={28} className="shrink-0" />
           <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-bold text-ink">{toast.title}</strong><span className="mt-0.5 block truncate text-[11px] text-stone">{toast.body}</span></span>
@@ -217,7 +226,7 @@ export function NotificationCenter({ onNavigate }: Props) {
             const canOpen = Boolean(callId || (notification.action_key && onNavigate));
             return <div key={notification.id} className={`flex gap-2.5 border-b border-border px-4 py-3 last:border-0 ${notification.read_at ? 'opacity-70' : ''}`}>
               {callId ? <PhoneCall size={16} className="mt-0.5 flex-shrink-0 text-sage" /> : tone === 'success' ? <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0 text-sage" /> : tone === 'warning' ? <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-coral" /> : notification.notification_type === 'message' ? <MessageCircle size={16} className="mt-0.5 flex-shrink-0 text-royal" /> : <Bell size={16} className="mt-0.5 flex-shrink-0 text-royal" />}
-              <div className="min-w-0 flex-1"><div className="flex items-start gap-2"><p className="text-xs font-semibold leading-snug text-ink">{notification.title}</p>{!notification.read_at && <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-coral" />}</div><p className="mt-0.5 text-xs leading-relaxed text-stone">{notification.body}</p>{canOpen ? <button type="button" onClick={() => void markRead(notification, true)} className="mt-2 inline-flex items-center gap-1 rounded-full border border-border-bright bg-surface-2 px-2.5 py-1 text-[10px] font-bold text-ink transition-colors hover:border-sage/40 hover:text-sage">{callId ? <PhoneCall size={11} /> : <CheckCheck size={11} />} {callId ? 'Open call' : notification.read_at ? 'Open' : 'Open and mark read'}</button> : !notification.read_at && <button type="button" onClick={() => void markRead(notification)} className="mt-2 inline-flex items-center gap-1 rounded-full border border-border-bright bg-surface-2 px-2.5 py-1 text-[10px] font-bold text-ink transition-colors hover:border-sage/40 hover:text-sage"><CheckCheck size={11} /> Mark as read</button>}</div>
+              <div className="min-w-0 flex-1"><div className="flex items-start gap-2"><p className="text-xs font-semibold leading-snug text-ink">{notification.title}</p>{!notification.read_at && <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-coral" />}</div><p className="mt-0.5 text-xs leading-relaxed text-stone">{notification.body}</p>{resident&&notification.notification_type==="arena_live"?<ArenaLiveActions metadata={notification.metadata} onRespond={()=>{void markRead(notification);setOpen(false);}}/>:canOpen ? <button type="button" onClick={() => void markRead(notification, true)} className="mt-2 inline-flex items-center gap-1 rounded-full border border-border-bright bg-surface-2 px-2.5 py-1 text-[10px] font-bold text-ink transition-colors hover:border-sage/40 hover:text-sage">{callId ? <PhoneCall size={11} /> : <CheckCheck size={11} />} {callId ? 'Open call' : notification.read_at ? 'Open' : 'Open and mark read'}</button> : !notification.read_at && <button type="button" onClick={() => void markRead(notification)} className="mt-2 inline-flex items-center gap-1 rounded-full border border-border-bright bg-surface-2 px-2.5 py-1 text-[10px] font-bold text-ink transition-colors hover:border-sage/40 hover:text-sage"><CheckCheck size={11} /> Mark as read</button>}</div>
             </div>;
           })}
         </div>

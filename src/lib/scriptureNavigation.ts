@@ -24,6 +24,7 @@ export function scriptureTargetFromMetadata(metadata: Record<string, unknown> | 
 export function scriptureTargetUrl(actionKey: string | null | undefined, metadata?: Record<string, unknown> | null) {
   const params = new URLSearchParams();
   if (actionKey) params.set('fc-tab', actionKey);
+  if (actionKey==='arena' && typeof metadata?.room_id==='string') { params.set('fc-room',metadata.room_id);params.set('fc-intent',metadata.arena_intent==='challenge'?'challenge':'witness'); }
   const target = scriptureTargetFromMetadata(metadata);
   if (target?.narrativeId) params.set('fc-narrative', target.narrativeId);
   if (target?.verseReference) params.set('fc-verse', target.verseReference);

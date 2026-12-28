@@ -1,3 +1,5 @@
+import { ChatsScreen } from '../../components/ChatsScreen';
+import { ArenaLiveActions } from '../../components/ArenaLiveActions';
 import { getPersonalTodayISODate } from '../../lib/personalDeadlineClock';
 import { isWelcomeFlyerAnnouncement } from '../../lib/welcomeFlyers';
 import { getAnnouncementVideos, ResidentVideoWidget } from '../../components/ResidentVideoWidget';
@@ -80,9 +82,9 @@ const SENTRY_LEADERSHIP_SCRIPTURES = [
   { text: 'Do not fear, for I am with you; do not be dismayed, for I am your God.', reference: 'Isaiah 41:10' },
 ];
 
-type Tab = 'overview' | 'tent' | 'attendance' | 'cadets' | 'challenges' | 'games' | 'game' | 'arena' | 'story' | 'reading' | 'bible' | 'streak' | 'quiz' | 'leaderboard' | 'awards' | 'store' | 'settings' | 'subscribe';
+type Tab = 'chats' | 'overview' | 'tent' | 'attendance' | 'cadets' | 'challenges' | 'games' | 'game' | 'arena' | 'story' | 'reading' | 'bible' | 'streak' | 'quiz' | 'leaderboard' | 'awards' | 'store' | 'settings' | 'subscribe';
 
-const SENTRY_TABS: Tab[] = ['overview', 'tent', 'attendance', 'cadets', 'challenges', 'reading', 'bible', 'games', 'game', 'streak', 'quiz', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
+const SENTRY_TABS: Tab[] = ['chats', 'overview', 'tent', 'attendance', 'cadets', 'challenges', 'reading', 'bible', 'games', 'game', 'streak', 'quiz', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
 const PREMIUM_TABS = new Set<Tab>(['arena', 'story', 'quiz', 'leaderboard', 'awards']);
 
 type StrictStreakData = {
@@ -94,6 +96,7 @@ type StrictStreakData = {
 
 const NAV_ITEMS = [
   { key: 'overview', label: 'Overview', icon: DashboardIcon },
+  { key: 'chats', label: 'Chats', icon: MessageCircle },
   { key: 'tent', label: 'My Tent', icon: TentIcon },
   { key: 'attendance', label: 'Mark Attendance', icon: CalendarIcon },
   { key: 'cadets', label: 'My Cadets', icon: CadetIcon },
@@ -110,10 +113,15 @@ const NAV_ITEMS = [
   { key: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
+const QUICK_NAV = [
+  {key:'overview',label:'Home',icon:DashboardIcon}, {key:'reading',label:'Reading',icon:CadetIcon}, {key:'games',label:'Games',icon:GamepadIcon}, {key:'chats',label:'Chats',icon:MessageCircle}, {key:'leaderboard',label:'Boards',icon:Trophy},
+];
+
 function getInitialSentryTab(userId: string): Tab {
   if (typeof window !== 'undefined') {
     const key = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('fc-tab');
     if (key === 'narrative') return 'reading';
+    if(key==='arena'&&new URLSearchParams(window.location.hash.replace(/^#/, '')).get('fc-room'))return 'arena';
   }
   return readContinuedTab(userId, 'sentry', SENTRY_TABS, 'overview', ['quiz']);
 }
@@ -140,6 +148,15 @@ function streakForMember(
 export function SentryApp() {
   const { profile, signOut } = useAuth();
   const [tab, setTab] = useState<Tab>(() => getInitialSentryTab(profile?.id || ''));
+  const [chatTarget, setChatTarget] = useState<Record<string, unknown> | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatUnread,setChatUnread]=useState(0);
+  const [arenaTarget, setArenaTarget] = useState<{roomId:string;intent:'witness'|'challenge'} | null>(() => {
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const roomId = hash.get('fc-room');
+    return roomId ? {roomId,intent:hash.get('fc-intent')==='challenge'?'challenge':'witness'} : null;
+  });
+
   const [startTriviaFromReading, setStartTriviaFromReading] = useState(false);
   useEffect(() => { if (tab !== 'game') setStartTriviaFromReading(false); }, [tab]);
   const [bibleTarget,setBibleTarget]=useState<{userId:string;location:BibleReadingLocation}|null>(null);
@@ -418,20 +435,30 @@ export function SentryApp() {
     return () => window.clearInterval(interval);
   }, []);
   const handleNavigate = useCallback((next: Tab) => {
+    if(next!=='arena')setArenaTarget(null);
+    if(next!=='chats')setChatTarget(null);
     if (tab === 'quiz' && next !== 'quiz') signalActiveQuizExitIntent();
     setTab(isExpired && PREMIUM_TABS.has(next) ? 'subscribe' : next);
   }, [isExpired, tab]);
-  const navigateFromAction = useCallback((key: string) => {
-    const destination: Record<string, Tab> = { dashboard: 'overview', narrative: 'reading', game: 'game', arena: 'arena', quiz: 'quiz', streak: 'streak', leaderboard: 'leaderboard', awards: 'awards', store: 'store', tent: 'tent', challenges: 'challenges', subscribe: 'subscribe' };
+  const navigateFromAction = useCallback((key: string, metadata?: Record<string, unknown>) => {
+    if(key==='chats') setChatTarget(metadata || null);
+    if(key==='arena' && typeof metadata?.room_id==='string') setArenaTarget({roomId:metadata.room_id,intent:metadata.arena_intent==='challenge'?'challenge':'witness'});
+    if(key!=='arena')setArenaTarget(null);
+    const destination: Record<string, Tab> = { chats:'chats', dashboard: 'overview', narrative: 'reading', game: 'game', arena: 'arena', quiz: 'quiz', streak: 'streak', leaderboard: 'leaderboard', awards: 'awards', store: 'store', tent: 'tent', challenges: 'challenges', subscribe: 'subscribe' };
     if (destination[key]) handleNavigate(destination[key]);
   }, [handleNavigate]);
   useEffect(() => {
     const navigate = (event: Event) => {
       const detail = (event as CustomEvent<AppNavigationDetail>).detail;
-      if (detail?.actionKey) navigateFromAction(detail.actionKey);
+      if (detail?.actionKey) navigateFromAction(detail.actionKey, detail.metadata);
+    };
+    const onHash = () => {
+      const hash=new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      if(hash.get('fc-tab')==='arena' && hash.get('fc-room')) navigateFromAction('arena',{room_id:hash.get('fc-room'),arena_intent:hash.get('fc-intent')});
     };
     window.addEventListener(APP_NAVIGATION_EVENT, navigate);
-    return () => window.removeEventListener(APP_NAVIGATION_EVENT, navigate);
+    window.addEventListener('hashchange', onHash);
+    return () => {window.removeEventListener(APP_NAVIGATION_EVENT, navigate);window.removeEventListener('hashchange',onHash);};
   }, [navigateFromAction]);
   useEffect(() => {
     if (isExpired && PREMIUM_TABS.has(tab)) {
@@ -547,6 +574,7 @@ export function SentryApp() {
   }).length;
   const tabLabels: Record<Tab, string> = {
     overview: 'Sentry Overview',
+    chats: 'Chats',
     tent: 'My Tent',
     attendance: 'Mark Attendance',
     cadets: 'My Cadets',
@@ -571,12 +599,15 @@ export function SentryApp() {
     <>
     <AppShell
       navItems={NAV_ITEMS}
+      bottomNavItems={QUICK_NAV}
+      fullChat={(tab==='tent' && Boolean(tent)) || (tab==='chats' && chatOpen)}
       activeKey={tab}
-      navActiveKey={dailyGamesNavigationKey(tab)}
+      navActiveKey={tab==='tent' ? 'chats' : tab==='bible' ? 'reading' : dailyGamesNavigationKey(tab)}
       onNavigate={(k) => handleNavigate(k as Tab)}
       headerTitle={tabLabels[tab]}
       headerSubtitle={tent ? undefined : 'No tent assigned yet'}
-      notificationHeader={<NotificationCenter onNavigate={navigateFromAction} />}
+      navBadges={{chats:chatUnread}}
+      notificationHeader={<NotificationCenter onNavigate={navigateFromAction} onChatUnreadChange={setChatUnread} />}
       rightHeader={
         <div className="flex items-center gap-1.5">
           {isExpired && (
@@ -666,7 +697,8 @@ export function SentryApp() {
           uploadingTentPhoto={uploadingTentPhoto}
         />
       )}
-      {tent && tab === 'tent' && <CadetTent canApply={false} onMembershipChanged={load} />}
+      {tab==='chats' && <ChatsScreen tent={tent} target={chatTarget} onTent={()=>handleNavigate('tent')} onConversationChange={setChatOpen}/> }
+      {tent && tab === 'tent' && <CadetTent onBack={()=>handleNavigate('chats')} canApply={false} onMembershipChanged={load} />}
       {tent && tab === 'attendance' && <SentryAttendance members={members} allRecords={allRecords} strictStreaks={strictStreaks} today={today} dayType={dayType} onMark={markAttendance} currentUserId={profile!.id} tentId={tent.id} />}
       {tent && tab === 'cadets' && <SentryCadets onChanged={load} cadetLimit={Math.max(tent.max_cadets ?? 10, 10)} members={members} allRecords={allRecords} strictStreaks={strictStreaks} currentUserId={profile!.id} tentId={tent.id} />}
       {tent && tab === 'challenges' && <SentryChallengeReview sentryId={profile!.id} onRefresh={load} />}
@@ -681,7 +713,7 @@ export function SentryApp() {
       )}
       {tab === 'game' && <CadetGame autoStart={startTriviaFromReading} onAutoStartConsumed={() => setStartTriviaFromReading(false)} onRewardEarned={load} onBackToDailyGames={() => handleNavigate('games')} />}
       {tab === 'arena' && (
-          <CadetArena onBalanceChanged={load} onBackToDailyGames={() => handleNavigate('games')}
+          <CadetArena initialRoomId={arenaTarget?.roomId} initialIntent={arenaTarget?.intent} onBalanceChanged={load} onBackToDailyGames={() => handleNavigate('games')}
             sentrySchedule={tent ? { tentId: tent.id, members } : undefined} />
       )}
       {tab === 'story' && <StoryModeUnderDevelopment onBackToDailyGames={() => handleNavigate('games')} />}

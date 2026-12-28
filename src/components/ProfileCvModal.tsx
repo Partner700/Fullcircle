@@ -1,3 +1,4 @@
+import { requestAppNavigation } from '../lib/appNavigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Award, BadgeCheck, Coins, Flame, Hash, Loader2, MessageCircle, Save, Swords, Target, X } from 'lucide-react';
@@ -106,7 +107,8 @@ export function ProfileCvHost() {
         }
       }
       if (requestRef.current !== request) return;
-      setConversation({ recipient: { id: data.user_id, display_name: data.display_name, avatar_url: data.avatar_url, email: null, whatsapp_number: null, created_at: data.member_since }, tentId: request?.tentId });
+      if (role === 'cadet' || role === 'sentry') requestAppNavigation('chats', { recipient_id: data.user_id, tent_id: request?.tentId });
+      else setConversation({ recipient: { id: data.user_id, display_name: data.display_name, avatar_url: data.avatar_url, email: null, whatsapp_number: null, created_at: data.member_since }, tentId: request?.tentId });
       setTargetId(null);
       setData(null);
     } catch { setMessageError('Unable to open messages. Please try again.'); }

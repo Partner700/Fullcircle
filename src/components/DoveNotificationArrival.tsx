@@ -30,7 +30,8 @@ function directMessageArrival(notification: UserNotification) {
 }
 
 export function DoveNotificationArrival({ onNavigate }: Props) {
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
+  const resident = role==='cadet' || role==='sentry';
   const [arrival, setArrival] = useState<UserNotification | null>(null);
   const [opening, setOpening] = useState(false);
   const [requestError, setRequestError] = useState('');
@@ -145,7 +146,7 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
       const {data,error}=await supabase.rpc('review_tent_group_action',{p_request_id:arrival.metadata?.request_id,p_approve:approve});
       if(error)throw error;
       const result=data as {status:string;kind:string;sender_id:string;tent_id:string};
-      if(result.status==='approved'&&result.kind==='message')await openTentConversation(result.sender_id,result.tent_id,arrival.created_at);
+      if(result.status==='approved'&&result.kind==='message'){if(resident)onNavigate('chats',{sender_id:result.sender_id,tent_id:result.tent_id});else await openTentConversation(result.sender_id,result.tent_id,arrival.created_at);}
       advanceArrival();
     } catch(e) {setRequestError((e as {message?:string}).message || 'Unable to review request.');}finally{reviewingRequestRef.current=null;setOpening(false);}
   };
@@ -157,7 +158,8 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
 
     try {
       if (isTentMessageAccepted(arrival)) {
-        await openTentConversation(messageSenderId(arrival),String(arrival.metadata?.tent_id || ''),arrival.created_at);
+        if(resident)onNavigate('chats', { ...arrival.metadata, sender_id: messageSenderId(arrival) });
+        else await openTentConversation(messageSenderId(arrival),String(arrival.metadata?.tent_id||''),arrival.created_at);
         advanceArrival();return;
       }
       if (isQuizArrival(arrival)) {
@@ -175,22 +177,12 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
       if (isMessageArrival(arrival) && directMessageArrival(arrival)) {
         const senderId = messageSenderId(arrival);
         if (senderId) {
-          const candidates = await fetchCampMentionCandidates().catch(() => []);
-          const sender = candidates.find((candidate) => candidate.user_id === senderId);
-          setConversation({
-            recipient: {
-              id: senderId,
-              display_name: sender?.display_name || 'Full Circle member',
-              email: null,
-              avatar_url: sender?.avatar_url || null,
-              whatsapp_number: null,
-              created_at: arrival.created_at,
-            },
-            tentId: (
+          const tentId = (
               String(arrival.metadata?.source_table || '').toLowerCase() === 'tent_messages'
               || (Boolean(arrival.metadata?.message_id) && Boolean(arrival.metadata?.tent_id))
-            ) ? String(arrival.metadata?.tent_id || '') || undefined : undefined,
-          });
+            ) ? String(arrival.metadata?.tent_id || '') || undefined : undefined;
+          if(resident) onNavigate('chats',{...arrival.metadata,sender_id:senderId,tent_id:tentId});
+          else {const candidates=await fetchCampMentionCandidates().catch(()=>[]);const sender=candidates.find(c=>c.user_id===senderId);setConversation({recipient:{id:senderId,display_name:sender?.display_name||'Full Circle member',avatar_url:sender?.avatar_url||null,email:null,whatsapp_number:null,created_at:arrival.created_at},tentId});}
           advanceArrival();
           return;
         }
@@ -198,7 +190,7 @@ export function DoveNotificationArrival({ onNavigate }: Props) {
 
       const tentId = String(arrival.metadata?.tent_id || '').trim();
       if (tentId) {
-        setGroupChat({ tentId, tentName: arrival.title || 'Tent chat' });
+        if(resident)onNavigate('tent', arrival.metadata);else setGroupChat({tentId,tentName:arrival.title||'Tent chat'});
         advanceArrival();
         return;
       }

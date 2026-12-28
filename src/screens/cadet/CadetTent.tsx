@@ -57,7 +57,7 @@ type TentJoinOption = {
 
 type TentInvitation = { invitation_id: string; tent_name: string; sentry_name: string; longest_streak: number; has_space: boolean; can_accept: boolean };
 
-export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChanged: () => Promise<void>; canApply: boolean }) {
+export function CadetTent({ onMembershipChanged, canApply, onBack }: { onMembershipChanged: () => Promise<void>; canApply: boolean; onBack?: () => void }) {
   const { profile } = useAuth();
   const [tent, setTent] = useState<(Tent & { tent_houses?: any }) | null>(null);
   const [members, setMembers] = useState<(TentMember & { profiles: Profile })[]>([]);
@@ -508,6 +508,6 @@ export function CadetTent({ onMembershipChanged, canApply }: { onMembershipChang
     trophyContent={trophyContent}
     memberDetails={memberDetails}
     onNameChange={(name)=>setTent(current=>current && current.id===tent.id ? {...current,display_name:name===current.name?null:name}:current)}
-    onClose={()=>undefined}
+    onClose={onBack || (()=>undefined)}
   />;
 }

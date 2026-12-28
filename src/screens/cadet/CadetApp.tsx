@@ -1,3 +1,5 @@
+import { ChatsScreen } from '../../components/ChatsScreen';
+import { ArenaLiveActions } from '../../components/ArenaLiveActions';
 import { seasonalIconPath } from '../../lib/christmasBranding';
 import type { ReadingOrigin } from '../../components/ScriptureBookmark';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -62,9 +64,9 @@ import {
   Flame, Bell, CheckCircle2, AlertTriangle, MessageCircle, CheckCheck, Contact, PhoneCall,
 } from 'lucide-react';
 
-type Tab = 'dashboard' | 'narrative' | 'bible' | 'streak' | 'games' | 'game' | 'arena' | 'story' | 'quiz' | 'tent' | 'leaderboard' | 'awards' | 'store' | 'settings' | 'subscribe';
+type Tab = 'chats' | 'dashboard' | 'narrative' | 'bible' | 'streak' | 'games' | 'game' | 'arena' | 'story' | 'quiz' | 'tent' | 'leaderboard' | 'awards' | 'store' | 'settings' | 'subscribe';
 
-const CADET_TABS: Tab[] = ['dashboard', 'narrative', 'bible', 'streak', 'games', 'game', 'quiz', 'tent', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
+const CADET_TABS: Tab[] = ['chats', 'dashboard', 'narrative', 'bible', 'streak', 'games', 'game', 'quiz', 'tent', 'leaderboard', 'awards', 'store', 'settings', 'subscribe'];
 const PREMIUM_TABS = new Set<Tab>(['arena', 'story', 'leaderboard', 'awards']);
 
 type CadetNotificationType = 'info' | 'warning' | 'success';
@@ -145,6 +147,7 @@ async function showDeviceNotification(notification: UserNotification) {
       image: notificationSymbolForType(notification.notification_type),
       tag: isScriptureAlarm ? 'full-circle-scripture-alarm' : `full-circle-${notification.id}`,
       data: { url: scriptureTargetUrl(notification.action_key, notification.metadata) },
+      ...(notification.notification_type === 'arena_live' && typeof notification.metadata?.room_id === 'string' ? { actions: [{action:'witness',title:'Witness'}, {action:'challenge',title:'Challenge'}] } : {}),
     };
     if (registration) {
       await registration.showNotification(notification.title || 'Full Circle', options);
@@ -166,6 +169,7 @@ const NAV_ITEMS = [
   { key: 'streak', label: 'My Streak', icon: Flame },
   { key: 'games', label: 'Daily Games', icon: Gamepad2 },
   { key: 'quiz', label: 'Weekly Quiz', icon: FileQuestion },
+  { key: 'chats', label: 'Chats', icon: MessageCircle },
   { key: 'tent', label: 'My Tent', icon: TentIcon },
   { key: 'leaderboard', label: 'Challenge Boards', icon: Trophy },
   { key: 'awards', label: 'Awards Hub', icon: Award },
@@ -174,12 +178,19 @@ const NAV_ITEMS = [
   { key: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
+const QUICK_NAV = [
+  {key:'dashboard',label:'Home',icon:Home}, {key:'narrative',label:'Reading',icon:BookOpen}, {key:'games',label:'Games',icon:Gamepad2}, {key:'chats',label:'Chats',icon:MessageCircle}, {key:'leaderboard',label:'Boards',icon:Trophy},
+];
+
 function getInitialCadetTab(userId: string): Tab {
+  const hash=new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  if(hash.get('fc-tab')==='arena'&&hash.get('fc-room'))return 'arena';
   return readContinuedTab(userId, 'cadet', CADET_TABS, 'dashboard', ['quiz']);
 }
 
 function actionKeyToTab(actionKey: string | null | undefined): Tab | undefined {
   if (!actionKey) return undefined;
+  if (actionKey === 'arena') return 'arena';
   return CADET_TABS.includes(actionKey as Tab)
     ? actionKey as Tab
     : undefined;
@@ -255,6 +266,14 @@ export function CadetApp() {
   const { profile, session } = useAuth();
   const toolbarUserId = session?.user.id || profile?.id || '';
   const [tab, setTab] = useState<Tab>(() => getInitialCadetTab(toolbarUserId));
+  const [chatTarget, setChatTarget] = useState<Record<string, unknown> | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [arenaTarget, setArenaTarget] = useState<{roomId:string;intent:'witness'|'challenge'} | null>(() => {
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const roomId = hash.get('fc-room');
+    return roomId ? {roomId,intent:hash.get('fc-intent')==='challenge'?'challenge':'witness'} : null;
+  });
+
   const [startTriviaFromReading, setStartTriviaFromReading] = useState(false);
   useEffect(() => { if (tab !== 'game') setStartTriviaFromReading(false); }, [tab]);
   const [bibleTarget,setBibleTarget]=useState<{userId:string;location:BibleReadingLocation}|null>(null);
@@ -323,7 +342,7 @@ export function CadetApp() {
 
   useEffect(() => {
     if (!toastNotification) return;
-    const timer = window.setTimeout(() => setToastNotification(null), 6500);
+    const timer = window.setTimeout(() => setToastNotification(null), toastNotification.notification_type==='arena_live'?20000:6500);
     return () => window.clearTimeout(timer);
   }, [toastNotification]);
 
@@ -462,7 +481,7 @@ export function CadetApp() {
     try {
       const persisted = await fetchUserNotifications(profile.id, 24);
       persisted.forEach((notification) => {
-        const actionTab = actionKeyToTab(notification.action_key);
+        const actionTab = ['direct_message','tent_message_request','tent_message_request_result','scripture_insight_reply','scripture_insight_mention'].includes(notification.notification_type) ? 'chats' : actionKeyToTab(notification.action_key);
         const ledgerId = notification.metadata?.ledger_id;
         if (ledgerId) persistedLedgerIds.add(String(ledgerId));
         const messageId = notification.metadata?.message_id;
@@ -967,6 +986,7 @@ export function CadetApp() {
     arena: 'Arena',
     story: 'Story Mode',
     quiz: 'Weekly Quiz',
+    chats: 'Chats',
     tent: 'My Tent',
     leaderboard: 'Challenge Boards',
     awards: 'Awards Hub',
@@ -975,7 +995,12 @@ export function CadetApp() {
     subscribe: 'Subscribe',
   };
 
-  const handleNavigate = useCallback((k: string) => {
+  const handleNavigate = useCallback((k: string, metadata?: Record<string, unknown>) => {
+    if (k==='chats') setChatTarget(metadata || null);
+    else setChatTarget(null);
+    if(k==='arena' && typeof metadata?.room_id==='string') setArenaTarget({roomId:metadata.room_id,intent:metadata.arena_intent==='challenge'?'challenge':'witness'});
+    if(k!=='arena') setArenaTarget(null);
+
     if (tab === 'quiz' && k !== 'quiz') signalActiveQuizExitIntent();
     if (k === 'profile') {
       openProfileCv(profile?.id);
@@ -1003,10 +1028,15 @@ export function CadetApp() {
   useEffect(() => {
     const navigate = (event: Event) => {
       const detail = (event as CustomEvent<AppNavigationDetail>).detail;
-      if (detail?.actionKey) handleNavigate(detail.actionKey);
+      if (detail?.actionKey) handleNavigate(detail.actionKey, detail.metadata);
+    };
+    const onHash = () => {
+      const hash=new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      if(hash.get('fc-tab')==='arena' && hash.get('fc-room')) handleNavigate('arena',{room_id:hash.get('fc-room'),arena_intent:hash.get('fc-intent')});
     };
     window.addEventListener(APP_NAVIGATION_EVENT, navigate);
-    return () => window.removeEventListener(APP_NAVIGATION_EVENT, navigate);
+    window.addEventListener('hashchange', onHash);
+    return () => {window.removeEventListener(APP_NAVIGATION_EVENT, navigate);window.removeEventListener('hashchange',onHash);};
   }, [handleNavigate]);
 
   const markLocalNotificationsRead = useCallback((ids: string[]) => {
@@ -1043,6 +1073,7 @@ export function CadetApp() {
       setShowNotifications(false);
       return;
     }
+    if (notification.sourceType==='tent_message_request') {handleNavigate('chats',{inbox_tab:'Requests'});setShowNotifications(false);return;}
     if (!notification.read) {
       await markLinkedNotificationRead(notification);
       markLocalNotificationsRead([notification.id]);
@@ -1057,7 +1088,7 @@ export function CadetApp() {
     }
     if (notification.actionTab) {
       storeScriptureTarget(scriptureTargetFromMetadata(notification.metadata));
-      handleNavigate(notification.actionTab);
+      handleNavigate(notification.actionTab, {...notification.metadata, ...(notification.sourceType?.startsWith('tent_message_request')?{inbox_tab:'Requests'}:notification.sourceType?.startsWith('scripture_insight_')?{inbox_tab:'Replies'}:{})});
       setShowNotifications(false);
     }
   };
@@ -1108,8 +1139,10 @@ export function CadetApp() {
     <>
     <AppShell
       navItems={NAV_ITEMS}
+      bottomNavItems={QUICK_NAV}
+      fullChat={(tab==='tent' && Boolean(tentInfo.tent)) || (tab==='chats' && chatOpen)}
       activeKey={tab}
-      navActiveKey={dailyGamesNavigationKey(tab)}
+      navActiveKey={tab==='tent' ? 'chats' : tab==='bible' ? 'narrative' : dailyGamesNavigationKey(tab)}
       onNavigate={handleNavigate}
       headerTitle={tabLabels[tab]}
       headerSubtitle={houseName ? `${tentName} · ${houseName}` : 'Cadet'}
@@ -1159,7 +1192,8 @@ export function CadetApp() {
                         <p className="text-xs text-stone leading-relaxed mt-0.5">{n.text}</p>
                         {(n.actionTab || n.sourceType === 'audio_call' || !n.read) && (
                           <div className="mt-2 flex flex-wrap gap-2">
-                            {(n.actionTab || n.sourceType === 'audio_call') && (
+                            {n.sourceType === 'arena_live' && <ArenaLiveActions metadata={n.metadata} onRespond={()=>{void handleMarkNotificationRead(n);setShowNotifications(false);}}/>}
+                            {(n.actionTab || n.sourceType === 'audio_call') && n.sourceType !== 'arena_live' && (
                               <button
                                 onClick={() => handleNotificationOpen(n)}
                                 className="inline-flex items-center rounded-full border border-royal/25 bg-royal-soft px-2.5 py-1 text-[10px] font-bold text-royal hover:border-royal/40 transition-colors"
@@ -1211,6 +1245,7 @@ export function CadetApp() {
       navBadges={{
         ...notificationBadges,
         games: (notificationBadges.game || 0) + (notificationBadges.arena || 0),
+        chats: (notificationBadges.chats || 0) + (notificationBadges.tent || 0),
       }}
     >
       {tab === 'dashboard' && <CadetDashboard denariiTotal={denariiTotal} currentStreak={streakCount} tentInfo={tentInfo} onNavigate={handleNavigate} onRefreshDenarii={refreshCadetState} refreshKey={cadetRefreshKey} notificationBadges={notificationBadges} />}
@@ -1225,10 +1260,11 @@ export function CadetApp() {
           />
         )}
         {tab === 'game' && <CadetGame autoStart={startTriviaFromReading} onAutoStartConsumed={() => setStartTriviaFromReading(false)} onRewardEarned={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />}
-        {tab === 'arena' && <CadetArena onBalanceChanged={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />}
+        {tab === 'arena' && <CadetArena initialRoomId={arenaTarget?.roomId} initialIntent={arenaTarget?.intent} onBalanceChanged={refreshCadetState} onBackToDailyGames={() => handleNavigate('games')} />}
         {tab === 'story' && <StoryModeUnderDevelopment onBackToDailyGames={() => handleNavigate('games')} />}
         {tab === 'quiz' && <CadetQuiz onQuizSubmitted={refreshCadetState} />}
-        {tab === 'tent' && (<CadetTent canApply={tentUnlocked} onMembershipChanged={async () => { await Promise.all([refreshCadetState(), loadSubStatus(), loadTentInfo()]); }} />)}
+        {tab === 'chats' && <ChatsScreen tent={tentInfo.tent} target={chatTarget} onTent={()=>handleNavigate('tent')} onConversationChange={setChatOpen}/> }
+        {tab === 'tent' && (<CadetTent onBack={()=>handleNavigate('chats')} canApply={tentUnlocked} onMembershipChanged={async () => { await Promise.all([refreshCadetState(), loadSubStatus(), loadTentInfo()]); }} />)}
         {tab === 'leaderboard' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetLeaderboard />)}
         {tab === 'awards' && (isExpired ? <SubscriptionGate onSubscribe={() => setTab('subscribe')} /> : <CadetAwards />)}
         {tab === 'store' && <CadetStore onBalanceChanged={refreshCadetState} refreshKey={walletRefreshKey} />}
@@ -1247,7 +1283,8 @@ export function CadetApp() {
     {tentInfo.tent ? <NewcomerGuide activeTab={tab} onNavigate={handleNavigate} /> : profile && (
       <ResidentWelcomeQuiz key={profile.id} onReading={() => handleNavigate('narrative')} onGames={() => handleNavigate('games')} />
     )}
-    {toastNotification && (
+    {toastNotification?.notification_type === 'arena_live' && <div role="status" className="fixed bottom-24 left-1/2 z-[160] w-[min(92vw,25rem)] -translate-x-1/2 rounded-2xl border border-border-bright bg-surface p-4 shadow-2xl"><div className="flex justify-between gap-2"><strong className="text-sm text-ink">{toastNotification.title}</strong><button type="button" aria-label="Dismiss Arena alert" className="text-stone" onClick={()=>setToastNotification(null)}>×</button></div><p className="text-xs text-stone">Choose how you want to respond.</p><ArenaLiveActions metadata={toastNotification.metadata} onRespond={()=>{void markNotificationRead(toastNotification.id);setToastNotification(null);}}/></div>}
+    {toastNotification && toastNotification.notification_type !== 'arena_live' && (
       <button type="button" onClick={() => { const linked = notifications.find((item) => item.persistedId === toastNotification.id); if (linked) void handleNotificationOpen(linked); else setShowNotifications(true); setToastNotification(null); }} className="fixed bottom-5 left-1/2 z-[160] flex w-[min(92vw,25rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-border-bright bg-surface/95 px-3.5 py-3 text-left shadow-2xl backdrop-blur-md animate-slide-up">
         <DoveMark size={28} className="shrink-0" />
         <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-bold text-ink">{toastNotification.title}</strong><span className="mt-0.5 block truncate text-[11px] text-stone">{toastNotification.body}</span></span>

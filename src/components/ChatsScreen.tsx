@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ChevronRight, MessageCircle, Tent as TentIcon, Loader2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
+import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
+import { fetchCampMentionCandidates, markNotificationRead } from '../lib/queries';
+import { type Profile, type UserNotification } from '../lib/types';
+import { storeScriptureTarget, scriptureTargetFromMetadata } from '../lib/scriptureNavigation';
+import { requestAppNavigation } from '../lib/appNavigation';
+import { UserAvatar } from './UserAvatar';
+import { TentMessenger } from './TentMessenger';
+
+type Row = { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null; tent_id?: string };
+type Peer = Pick<Profile, 'id' | 'display_name' | 'avatar_url'>;
+type Conversation = { peer: Peer; tentId?: string; latest?: Row; unread: number };
+type Insight = { id: string; narrative_id: string; verse_reference: string; body: string; is_question: boolean };
+type Reply = { notification: UserNotification; insight?: Insight; response?: string };
+const NOTIFICATION_TYPES = ['tent_message_request','tent_message_request_result','scripture_insight_reply','scripture_insight_mention'];
+const PAGE = 100;
+
+export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
+  tent?: { id: string; name: string; display_name?: string | null; profile_image_url?: string | null } | null;
+  target?: Record<string, unknown> | null;
+  onTent: () => void;
+  onConversationChange: (open: boolean) => void;
+}) {
+  const { profile } = useAuth();
+  const { hasAccess, requireSubscription } = useSubscriptionAccess();
+  const [tab, setTab] = useState<'Chats' | 'Requests' | 'Replies'>('Chats');
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [requests, setRequests] = useState<UserNotification[]>([]);
+  const [replies, setReplies] = useState<Reply[]>([]);
+  const [selected, setSelected] = useState<Conversation | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [resolved,setResolved]=useState<Record<string,string>>({});
+  const uid = profile?.id;
+  const load = useCallback(async () => {
+    if (!uid) return;
+    setError('');
+    try {
+      const notes = supabase.from('user_notifications').select('*').eq('recipient_id', uid).in('notification_type', NOTIFICATION_TYPES).order('created_at', { ascending: false }).limit(limit);
+      const [direct, pairs, notifications, candidates] = await Promise.all([
+        hasAccess ? supabase.from('direct_messages').select('id,sender_id,recipient_id,body,created_at,read_at').or('sender_id.eq.'+uid+',recipient_id.eq.'+uid).order('created_at', { ascending: false }).limit(limit) : Promise.resolve({data: [],error:null}),
+        hasAccess ? supabase.from('tent_messages').select('id,sender_id,recipient_id,body,created_at,read_at,tent_id').or('sender_id.eq.'+uid+',recipient_id.eq.'+uid).order('created_at', { ascending: false }).limit(limit) : Promise.resolve({data: [],error:null}),
+        notes, hasAccess ? fetchCampMentionCandidates() : Promise.resolve([]),
+      ]);
+      if (direct.error || pairs.error || notifications.error) throw direct.error || pairs.error || notifications.error;
+      const rows = [...(direct.data || []), ...(pairs.data || [])] as Row[];
+      rows.sort((a,b)=>b.created_at.localeCompare(a.created_at));
+      const people = new Map(candidates.map(p=>[p.user_id,p]));
+      const map = new Map<string,Conversation>();
+      rows.forEach(row=>{
+        const id = row.sender_id === uid ? row.recipient_id : row.sender_id;
+        const key = id+':'+(row.tent_id || '');
+        const unread = row.recipient_id === uid && !row.read_at ? 1 : 0;
+        const existing = map.get(key);
+        if(existing) {existing.unread += unread; return;}
+        const p = people.get(id);
+        map.set(key,{peer:{id,display_name:p?.display_name || 'Full Circle member',avatar_url:p?.avatar_url || null},tentId:row.tent_id,latest:row,unread});
+      });
+      setConversations([...map.values()]);
+      const items = (notifications.data || []) as UserNotification[];
+      setRequests(items.filter(n=>n.notification_type.startsWith('tent_message_request')));
+      const replyNotes = items.filter(n=>n.notification_type.startsWith('scripture_insight_'));
+      const ids = [...new Set(replyNotes.map(n=>String(n.metadata?.insight_id || '')).filter(Boolean))];
+      const commentIds = [...new Set(replyNotes.map(n=>String(n.metadata?.comment_id || '')).filter(Boolean))];
+      const [insights, comments] = hasAccess ? await Promise.all([
+        ids.length ? supabase.from('scripture_verse_insights').select('id,narrative_id,verse_reference,body,is_question').in('id',ids) : Promise.resolve({data:[]}),
+        commentIds.length ? supabase.from('scripture_insight_comments').select('id,body').in('id',commentIds) : Promise.resolve({data:[]}),
+      ]) : [{data:[]},{data:[]}];
+      const byInsight = new Map((insights.data || []).map(i=>[i.id,i as Insight]));
+      const byComment = new Map((comments.data || []).map(c=>[c.id,c.body as string]));
+      setReplies(replyNotes.map(n=>({notification:n,insight:byInsight.get(String(n.metadata?.insight_id)),response:byComment.get(String(n.metadata?.comment_id))})));
+      setMore((direct.data?.length || 0)>=limit || (pairs.data?.length || 0)>=limit || items.length>=limit);
+    } catch { setError('Unable to load chats. Please try again.'); }
+    finally { setLoading(false); }
+  },[uid,hasAccess,limit]);
+  useEffect(()=>{void load(); if(!uid) return;
+    const channel=supabase.channel('chats-inbox-'+uid)
+      .on('postgres_changes',{event:'*',schema:'public',table:'user_notifications',filter:'recipient_id=eq.'+uid},()=>void load())
+      .on('postgres_changes',{event:'*',schema:'public',table:'direct_messages',filter:'recipient_id=eq.'+uid},()=>void load())
+      .on('postgres_changes',{event:'*',schema:'public',table:'tent_messages',filter:'recipient_id=eq.'+uid},()=>void load()).subscribe();
+    return ()=>{void supabase.removeChannel(channel);};
+  },[uid,load]);
+  useEffect(()=>{
+    if(!target) return;
+    if(target.inbox_tab==='Requests') {setTab('Requests'); return;}
+    if(target.inbox_tab==='Replies') {setTab('Replies'); return;}
+    const id=typeof target.sender_id==='string'?target.sender_id:typeof target.recipient_id==='string'?target.recipient_id:null;
+    if(!id || id===uid || !hasAccess) return;
+    let cancelled=false;
+    void fetchCampMentionCandidates().then(list=>{
+      if(cancelled)return;
+      const p=list.find(x=>x.user_id===id);
+      if(!p){setError('This resident is not available in your current community.');return;}
+      setSelected({peer:{id,display_name:p.display_name,avatar_url:p.avatar_url || null},tentId:typeof target.tent_id==='string'?target.tent_id:undefined,unread:0});
+    }).catch(()=>setError('Unable to open this chat.'));
+    return ()=>{cancelled=true;};
+  },[target,uid,hasAccess]);
+  useEffect(()=>{onConversationChange(Boolean(selected));return ()=>onConversationChange(false);},[selected,onConversationChange]);
+  const open=(c:Conversation)=>{if(requireSubscription())setSelected(c);};
+  const review=async(n:UserNotification,approve:boolean)=>{
+    if(busy || !requireSubscription())return;
+    setBusy(n.id);setError('');
+    try{
+      const {data,error}=await supabase.rpc('review_tent_group_action',{p_request_id:n.metadata?.request_id,p_approve:approve});
+      if(error)throw error;
+      await markNotificationRead(n.id);
+      setResolved(old=>({...old,[n.id]:String(data?.status||'Reviewed')}));
+      if(data?.status==='approved' && data?.sender_id) requestAppNavigation('chats',{sender_id:data.sender_id,tent_id:data.tent_id});
+      await load();
+    }catch(e){const message=(e as {message?:string})?.message||'';if(message.includes('already been resolved'))setResolved(old=>({...old,[n.id]:'Already reviewed'}));else setError('Unable to review this request. Please try again.');}finally{setBusy(null);}
+  };
+  if(selected && uid) return <TentMessenger embedded recipient={selected.peer} senderId={uid} tentId={selected.tentId} onClose={()=>{setSelected(null);void load();}} onMessagesRead={()=>undefined}/>;
+  return <section className="space-y-3">
+    <div className="grid grid-cols-3 rounded-xl border border-border bg-surface p-1 gap-1">
+      {(['Chats','Requests','Replies'] as const).map(t=><button key={t} type="button" onClick={()=>setTab(t)} className={'rounded-lg px-1 py-2 text-xs font-bold '+(tab===t?'bg-brass-soft text-brass':'text-stone')}>{t}{t==='Requests'&&requests.some(n=>!n.read_at)&&<span className="ml-1 text-coral">•</span>}{t==='Replies'&&replies.some(r=>!r.notification.read_at)&&<span className="ml-1 text-coral">•</span>}</button>)}
+    </div>
+    {error&&<p role="alert" className="text-xs text-coral">{error} <button className="underline" onClick={()=>void load()}>Retry</button></p>}
+    {tab==='Chats'&&<div className="card divide-y divide-border">
+      <button type="button" onClick={onTent} className="flex w-full items-center gap-3 p-3 text-left">
+        <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-brass-soft text-brass">{tent?.profile_image_url?<img className="h-full w-full object-cover" src={tent.profile_image_url} alt=""/>:<TentIcon size={23}/>}</span>
+        <span className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{tent?.display_name||tent?.name||'My Tent'}</strong><span className="text-xs text-stone">{tent?'Tent group chat':'Find your tent'}</span></span><ChevronRight size={16} className="text-stone"/>
+      </button>
+      {conversations.map(c=><button key={c.peer.id+':'+(c.tentId||'')} type="button" onClick={()=>open(c)} className="flex w-full items-center gap-3 p-3 text-left">
+        <UserAvatar userId={c.peer.id} name={c.peer.display_name} avatarUrl={c.peer.avatar_url} className="h-11 w-11 shrink-0"/>
+        <span className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{c.peer.display_name}{c.tentId?' · Tent':''}</strong><span className="block truncate text-xs text-stone">{c.latest?.body}</span></span>{c.unread>0&&<span className="rounded-full bg-brass px-2 py-1 text-xs font-bold text-white">{c.unread}</span>}
+      </button>)}
+      {!hasAccess&&<button className="w-full p-3 text-left text-sm text-brass" onClick={()=>requireSubscription()}>Subscribe to open private chats.</button>}
+      {hasAccess&&!loading&&!conversations.length&&<p className="p-4 text-xs text-stone">New conversations will appear here.</p>}
+    </div>}
+    {tab==='Requests'&&<div className="space-y-2">{requests.map(n=><div key={n.id} className="card p-3"><strong className="text-sm text-ink">{n.title}</strong><p className="mt-1 text-xs text-stone">{n.body}</p>{n.notification_type==='tent_message_request'&&resolved[n.id]?<p className="mt-2 text-xs text-stone capitalize">{resolved[n.id]}</p>:n.notification_type==='tent_message_request'?<div className="mt-3 grid grid-cols-2 gap-2"><button className="btn-secondary text-xs" disabled={!!busy} onClick={()=>void review(n,false)}>Decline</button><button className="btn-primary text-xs" disabled={!!busy} onClick={()=>void review(n,true)}>Accept</button></div>:n.metadata?.approved===true?<button className="btn-secondary mt-2 text-xs" onClick={()=>requestAppNavigation('chats',n.metadata)}>Open chat</button>:null}</div>)}{!requests.length&&!loading&&<p className="card p-4 text-sm text-stone">No message requests.</p>}</div>}
+    {tab==='Replies'&&<div className="space-y-2">{replies.map(({notification:n,insight,response})=><button key={n.id} type="button" className="card block w-full p-3 text-left" onClick={()=>{if(!requireSubscription())return;void markNotificationRead(n.id).then(()=>load());storeScriptureTarget(scriptureTargetFromMetadata({...n.metadata,narrative_id:insight?.narrative_id||n.metadata?.narrative_id,verse_reference:insight?.verse_reference||n.metadata?.verse_reference}));requestAppNavigation('narrative',n.metadata);}}>
+      <div className="flex items-center gap-2"><MessageCircle size={16} className="text-brass"/><strong className="text-sm text-ink">{insight?.is_question?'Reply to your question':'Scripture reply'}</strong>{!n.read_at&&<span className="h-2 w-2 rounded-full bg-coral"/>}</div><blockquote className="my-2 border-l-2 border-brass pl-2 text-xs text-stone"><strong>{insight?.verse_reference||String(n.metadata?.verse_reference||'Original scripture discussion')}</strong>{insight?.body&&<p className="line-clamp-3">{insight.body}</p>}</blockquote><p className="text-xs text-ink">{response||n.body}</p><span className="mt-2 block text-xs text-brass">Open discussion</span>
+    </button>)}{!replies.length&&!loading&&<p className="card p-4 text-sm text-stone">Replies to your insights and questions will appear here.</p>}</div>}
+    {loading&&<Loader2 className="mx-auto animate-spin text-brass" size={20}/>}
+    {more&&<button type="button" className="btn-secondary w-full text-xs" onClick={()=>setLimit(n=>n+PAGE)}>Load earlier</button>}
+  </section>;
+}

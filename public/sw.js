@@ -764,6 +764,9 @@ self.addEventListener('push', (event) => {
     const notificationType = String(data.type || data.notification_type || '').toLowerCase();
     const isScriptureAlarm = notificationType === 'scripture_alarm';
     const isAudioCall = notificationType === 'audio_call';
+    const arenaRoom = notificationType==='arena_live' && typeof data.metadata?.room_id==='string' ? data.metadata.room_id : null;
+    const arenaUrl = arenaRoom ? new URL(safeAppNavigationUrl(data.url)) : null;
+    if(arenaUrl){arenaUrl.hash=new URLSearchParams({'fc-tab':'arena','fc-room':arenaRoom,'fc-intent':'witness'}).toString();}
     const isUrgent = isScriptureAlarm || isAudioCall;
     if (isUrgent && data.metadata && data.metadata.expires_at
       && Date.parse(data.metadata.expires_at) <= Date.now()) return;
@@ -776,10 +779,10 @@ self.addEventListener('push', (event) => {
         ? [900, 150, 900, 150, 1200]
         : isScriptureAlarm ? [1200, 120, 1200, 120, 1600] : [200, 100, 200],
       data: {
-        url: safeAppNavigationUrl(data.url),
+        url: arenaUrl ? arenaUrl.href : safeAppNavigationUrl(data.url),
         dateOfArrival: Date.now(),
       },
-      actions: data.actions || [],
+      actions: arenaRoom ? [{action:"witness",title:"Witness"},{action:"challenge",title:"Challenge"}] : data.actions || [],
       tag: data.tag || 'default',
       renotify: isUrgent || data.renotify || false,
       requireInteraction: isUrgent || data.requireInteraction || false,
@@ -804,6 +807,7 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     const targetUrl = new URL(safeAppNavigationUrl(urlToOpen));
+    if(event.action==="witness"||event.action==="challenge"){const params=new URLSearchParams(targetUrl.hash.slice(1));if(params.get("fc-tab")==="arena"&&params.get("fc-room")){params.set("fc-intent",event.action);targetUrl.hash=params.toString();}}
 
     for (const client of windowClients) {
       if (new URL(client.url).pathname !== targetUrl.pathname) continue;

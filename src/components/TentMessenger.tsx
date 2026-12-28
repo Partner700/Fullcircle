@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { fetchMessagePage, fetchConversationHiddenClaims, markMessagesRead, sendTentMessage, editTentMessage, sendDirectMessage, editDirectMessage, sendTentGroupMessage, editTentGroupMessage, fetchPanelImageSetting, markOpenMessageNotificationsRead } from '../lib/queries';
 import type { PanelImageSetting, Profile } from '../lib/types';
-import { AtSign, X, Send, Loader2, PhoneCall, Users, Pencil, Check, ChevronUp, RefreshCw, Trophy, MessageCircle } from 'lucide-react';
+import { AtSign, X, Send, Loader2, PhoneCall, Users, Pencil, Check, ChevronUp, RefreshCw, Trophy, MessageCircle, ArrowLeft } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useMessaging } from '../context/MessagingContext';
 import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
@@ -44,17 +44,19 @@ function useChatScroll(messages: ChatMessage[], loadingOlder: boolean) {
 }
 
 interface TentMessengerProps {
-  recipient: Profile;
+  recipient: Pick<Profile, 'id' | 'display_name' | 'avatar_url'>;
+  embedded?: boolean;
   senderId: string;
   tentId?: string;
   onClose: () => void;
   onMessagesRead?: () => void;
 }
 
-export function TentMessenger({ recipient, senderId, tentId, onClose, onMessagesRead }: TentMessengerProps) {
+export function TentMessenger({ recipient, senderId, tentId, onClose, onMessagesRead, embedded = false }: TentMessengerProps) {
   const { hasAccess, requireSubscription } = useSubscriptionAccess();
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingBody, setEditingBody] = useState('');
   const [messageArtwork, setMessageArtwork] = useState<PanelImageSetting | null>(null);
@@ -151,13 +153,13 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
   const handleSend = async () => {
     if (!requireSubscription()) return;
     if (!input.trim() || sending) return;
-    setSending(true);
+    setSending(true);setSendError('');
     try {
       if (tentId) await sendTentMessage(tentId, senderId, recipient.id, input.trim());
       else await sendDirectMessage(senderId, recipient.id, input.trim());
       setInput('');
       await load();
-    } catch (e) { console.error('Send error:', e); }
+    } catch (e) { console.error('Send error:', e);setSendError('Unable to send this message. Please try again.'); }
     setSending(false);
   };
 
@@ -178,10 +180,9 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
 
   if (!hasAccess) return null;
 
-  const modal = (
-    <div className="fixed inset-0 z-[2147483000] flex items-end sm:items-center justify-center bg-black/50 animate-fade-in" onClick={onClose}>
+  const panel = (
       <div data-artwork-theme={(messageArtwork)?.url ? 'night' : undefined}
-        className="relative isolate z-[2147483001] flex max-h-[80vh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-bg/[0.45] shadow-xl animate-slide-up sm:max-w-md sm:rounded-2xl"
+        className={cn("relative isolate flex w-full flex-col overflow-hidden bg-bg", embedded ? "h-[calc(100dvh_-_var(--app-header-height,0px))]" : "z-[2147483001] max-h-[80vh] rounded-t-2xl border border-border shadow-xl animate-slide-up sm:max-w-md sm:rounded-2xl")}
         onClick={(e) => e.stopPropagation()}
       >
         <PanelImageBackdrop
@@ -204,12 +205,12 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
             </div>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-2 transition-colors">
-            <X size={18} className="text-stone" />
+            {embedded ? <ArrowLeft size={18} className="text-stone"/> : <X size={18} className="text-stone" />}
           </button>
         </div>
 
         {/* Messages */}
-        <div ref={scroll.ref} onScroll={scroll.onScroll} className="relative z-10 min-h-[200px] flex-1 space-y-2 overflow-y-auto p-4">
+        <div ref={scroll.ref} onScroll={scroll.onScroll} className="relative z-10 min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
           {hasOlder && <button type="button" disabled={loadingOlder} className="btn-ghost mx-auto flex text-xs" onClick={() => { scroll.preserve(); void loadOlder(); }}><ChevronUp size={14} />{loadingOlder ? 'Loading...' : 'Earlier messages'}</button>}
           {error && <button type="button" className="flex items-center gap-2 text-xs text-coral" onClick={() => void load()}><RefreshCw size={14} />{error}</button>}
           {loading ? (
@@ -241,7 +242,8 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
         </div>
 
         {/* Input */}
-        <div className="relative z-10 flex items-center gap-2 border-t border-border bg-surface/[0.42] p-3 backdrop-blur-sm">
+        {sendError && <p role="alert" className="relative z-10 px-4 py-1 text-xs text-coral">{sendError}</p>}
+        <div className="relative z-10 flex items-center gap-2 border-t border-border bg-surface/[0.42] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm">
           <input
             type="text"
             value={input}
@@ -255,8 +257,9 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
           </button>
         </div>
       </div>
-    </div>
   );
+  if (embedded) return panel;
+  const modal = <div className="fixed inset-0 z-[2147483000] flex items-end sm:items-center justify-center bg-black/50 animate-fade-in" onClick={onClose}>{panel}</div>;
 
   return typeof document === 'undefined' ? modal : createPortal(modal, document.body);
 }
@@ -378,7 +381,7 @@ export function TentGroupMessenger({
 
   const chatPanel = (
       <div data-tent-interface="chat-first" data-artwork-theme={(messageArtwork)?.url ? 'night' : undefined}
-        className={cn('relative isolate flex w-full flex-col overflow-hidden border border-border bg-bg', embedded ? 'h-[max(20rem,calc(100dvh_-_var(--app-header-height,6rem)_-_2rem))] rounded-xl shadow-sm' : 'z-[2147483001] h-[100dvh] max-h-[100dvh] shadow-xl animate-slide-up sm:h-[82vh] sm:max-w-lg sm:rounded-2xl')}
+        className={cn('relative isolate flex w-full flex-col overflow-hidden border border-border bg-bg', embedded ? 'h-[calc(100dvh_-_var(--app-header-height,0px))] border-0 rounded-none' : 'z-[2147483001] h-[100dvh] max-h-[100dvh] shadow-xl animate-slide-up sm:h-[82vh] sm:max-w-lg sm:rounded-2xl')}
         onClick={(event) => { if (!embedded) event.stopPropagation(); }}
       >
         <PanelImageBackdrop
@@ -389,6 +392,7 @@ export function TentGroupMessenger({
           textGradient={false}
         />
         <header className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 py-3 backdrop-blur-sm">
+          {embedded && <button type="button" onClick={onClose} className="icon-btn h-9 w-9 shrink-0" aria-label="Back to chats"><ArrowLeft size={19}/></button>}
           <button type="button" onClick={() => setPanel('chat')} className="flex min-w-0 flex-1 items-center gap-2.5 text-left" aria-label="Return to tent chat">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brass/25 bg-brass-soft text-brass">
               {tentAvatarUrl ? <img src={tentAvatarUrl} alt="" className="h-full w-full object-cover"/> : <MessageCircle size={18} />}
