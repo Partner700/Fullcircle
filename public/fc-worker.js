@@ -28,9 +28,9 @@ const SECONDARY_MIRROR_DELAY_MS = 1_200;
 const NETWORK_ATTEMPT_TIMEOUT_MS = 18_000;
 // Immutable CDN backup must be staged and verified for every release.
 const IMMUTABLE_RELEASE_VERSION = 340;
-const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@af33104d73b50e097be171b8a602db692a54d258/dist/';
+const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@2fff39ab505f285245890dcf6dae5c222c653aab/dist/';
 // The CDN snapshots have identical assets, manifest and index blob hashes.
-const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@af33104d73b50e097be171b8a602db692a54d258/dist/release-shell.txt';
+const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@2fff39ab505f285245890dcf6dae5c222c653aab/dist/release-shell.txt';
 const MOBILE_DATA_FALLBACK_BASES = [
   'https://tnsorganization.github.io/Full-Circle/',
   IMMUTABLE_RELEASE_BASE,
