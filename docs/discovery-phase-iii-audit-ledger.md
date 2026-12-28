@@ -3067,3 +3067,18 @@ Pre-edit live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit
 | 2 Samuel 19:35 | Revised; readability pass | NIV https://www.biblegateway.com/passage/?search=2+Samuel+16-19&version=NIV ; practical significance editorial; historical corroboration where applicable pending. |
 
 Pending 15:2 and other unreconciled earlier entries; resume from live source-note markers. No new discoveries or unrelated writes.
+
+
+### 29 December 2026 — 2 Samuel 20–23 readability continuation
+
+Five production revisions saved; separate aggregate query confirms five dated markers, 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Editorial assessment only; child-reader and rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 2 Samuel 20:18 | Revised; readability pass | ESV 20:14–22 https://www.esv.org/verses/2%2BSamuel%2B20%3A14%E2%80%9321%3A22/ ; historical corroboration pending. |
+| 2 Samuel 21:2 | Revised; readability pass | Joshua 9:15–20 https://www.biblegateway.com/passage/?search=Joshua+9%3A15-20&version=KJV%3BNIV%3BCSB%3BNKJV ; 2 Samuel 21 https://bible.usccb.org/bible/2samuel/21?19= ; lesson is interpretation. |
+| 2 Samuel 22:3 | Revised; readability pass | NASB lexicon https://biblehub.com/lexicon/2_samuel/22-3.htm ; independent scholarly corroboration pending. |
+| 2 Samuel 23:2 | Revised; readability pass | NET 23:1–4 https://classic.net.bible.org/passage.php?mode=text&passage=2sa+23%3A1-39 |
+| 2 Samuel 23:39 | Revised; readability pass | 23:39 and 11:3–27 https://www.biblegateway.com/passage/?search=2+Samuel+23%3A39%2C2+Samuel+11%3A3%2CMatthew+1%3A6%2C1+Kings+15%3A5%2C2+Samuel+12%3A9%2C1+Chronicles+11%3A41%2C2+Samuel+11%3A6-27&version=KJV%3BNASB%3BNIV |
+
+Pending 20:1, 21:10, 22:1, 24:1, 24:24 and earlier reconciliation. No new discoveries or unrelated writes.
