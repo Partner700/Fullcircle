@@ -4,14 +4,14 @@ import type { ScheduledAnnouncement } from '../lib/types';
 import { publicAsset } from '../lib/publicAsset';
 import { parseAnnouncementVideo, type AnnouncementVideo } from '../lib/videoAnnouncement';
 
-// Keep the actual preview crisp; only the decorative background is blurred.
-export function VideoArtworkBackdrop({ video, fallbackArtwork, eager = false }: {
-  video: AnnouncementVideo;
+// Keep the foreground image crisp; only the decorative background is blurred.
+export function BlurredArtworkBackdrop({ artwork, fallbackArtwork, eager = false }: {
+  artwork?: string | null;
   fallbackArtwork?: string | null;
   eager?: boolean;
 }) {
   const [failedSources, setFailedSources] = useState<string[]>([]);
-  const source = [video.thumbnailUrl, fallbackArtwork, publicAsset('fullcircle-startup-artwork.jpeg')]
+  const source = [artwork, fallbackArtwork, publicAsset('fullcircle-startup-artwork.jpeg')]
     .find((url): url is string => !!url && !failedSources.includes(url));
 
   return <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-[#101827]">
@@ -22,6 +22,14 @@ export function VideoArtworkBackdrop({ video, fallbackArtwork, eager = false }: 
       onError={() => setFailedSources(current => [...current, source])} />}
     <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg, rgba(10,19,35,.35) 0%, rgba(10,19,35,.58) 60%, rgba(10,19,35,.78) 100%)' }} />
   </div>;
+}
+
+export function VideoArtworkBackdrop({ video, fallbackArtwork, eager = false }: {
+  video: AnnouncementVideo;
+  fallbackArtwork?: string | null;
+  eager?: boolean;
+}) {
+  return <BlurredArtworkBackdrop artwork={video.thumbnailUrl} fallbackArtwork={fallbackArtwork} eager={eager} />;
 }
 
 export function AnnouncementVideoPlayer({ video, compact = false, playing: controlledPlaying, onPlayingChange }: {
@@ -75,5 +83,6 @@ export function ResidentVideoWidget({ announcements, fallbackArtwork }: { announ
     </div>)}
   </section>;
 }
+
 
 

@@ -1,4 +1,4 @@
-import { AnnouncementVideoPlayer, getAnnouncementVideos, ResidentVideoWidget, VideoArtworkBackdrop } from '../../components/ResidentVideoWidget';
+import { AnnouncementVideoPlayer, BlurredArtworkBackdrop, getAnnouncementVideos, ResidentVideoWidget, VideoArtworkBackdrop } from '../../components/ResidentVideoWidget';
 import type { AnnouncementVideo } from '../../lib/videoAnnouncement';
 import { GamePoints } from '../../components/GamePoints';
 import { useState, useEffect, useCallback, useRef, type ReactNode, type TouchEvent } from 'react';
@@ -47,7 +47,7 @@ const fetchVerseCommentsForWelcome = (_quoteUserId: string, quoteRecordDate: str
 
 export type DashboardHeroSlide =
   | { id: string; kind: 'welcome' }
-  | { id: string; kind: 'custom'; content: ReactNode; image?: PanelImageSetting | null; veilClassName?: string }
+  | { id: string; kind: 'custom'; content: ReactNode; image?: PanelImageSetting | null; veilClassName?: string; blurredArtwork?: string }
   | { id: string; kind: 'fcx'; experience: FcxExperience }
   | { id: string; kind: 'quiz_podium'; rankings: WeeklyQuizRanking[]; division: 'Cadets' | 'Sentries' }
   | { id: string; kind: 'honors'; awards: AwardWithRecipient[] }
@@ -55,6 +55,9 @@ export type DashboardHeroSlide =
   | { id: string; kind: 'video'; video: AnnouncementVideo }
   | { id: string; kind: 'announcement'; announcement: ScheduledAnnouncement }
   | { id: string; kind: 'quote'; quote: DailyQuoteFeedItem; featured?: boolean };
+
+const slideHasBlurredArtwork = (slide?: DashboardHeroSlide) =>
+  slide?.kind === 'video' || (slide?.kind === 'custom' && !!slide.blurredArtwork);
 
 const STARTUP_WELCOME_ARTWORK: PanelImageSetting = {
   url: publicAsset('fullcircle-startup-artwork.jpeg'),
@@ -516,6 +519,7 @@ export function christmasFlyerSlides(now = Date.now()): DashboardHeroSlide[] {
   return [{
     id: 'christmas-2026-flyer',
     kind: 'custom',
+    blurredArtwork: src,
     content: (
       <div className="flex w-full justify-center">
         <a href={src} target="_blank" rel="noopener noreferrer" aria-label="Open full-size Christmas flyer">
@@ -673,7 +677,7 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
             : 'Announcement';
           const isReminder = slide.kind === 'announcement'
             && REMINDER_ANNOUNCEMENT_TYPES.has(slide.announcement.announcement_type);
-          const slideImage = slide.kind === 'video' ? undefined : slide.kind === 'welcome'
+          const slideImage = slideHasBlurredArtwork(slide) ? undefined : slide.kind === 'welcome'
             ? panelImages.welcome || STARTUP_WELCOME_ARTWORK
             : slide.kind === 'custom'
               ? slide.image
@@ -686,7 +690,7 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
               : panelImages[slide.kind];
 
           return (
-            <div data-artwork-theme={slide.kind === 'announcement' && slide.announcement.announcement_type === 'midday_reminder' ? 'day' : (slide.kind === 'video' || (slide.kind !== 'quote' && slideImage?.url)) ? 'night' : undefined}
+            <div data-artwork-theme={slide.kind === 'announcement' && slide.announcement.announcement_type === 'midday_reminder' ? 'day' : (slideHasBlurredArtwork(slide) || (slide.kind !== 'quote' && slideImage?.url)) ? 'night' : undefined}
               key={slideKey}
               data-guide-slide-active={displayIndex === slideIndex ? 'true' : 'false'}
               data-guide-slide-kind={slide.kind === 'quote' && slide.quote.user_id !== currentUserId ? 'other_quote' : slide.kind}
@@ -694,6 +698,7 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
               style={{ maxHeight: panelMaxHeight, height: conversationOpen ? panelMaxHeight : undefined }}
             >
               {slide.kind === 'video' && <VideoArtworkBackdrop video={slide.video} fallbackArtwork={panelImages.video?.url || panelImages.announcement?.url || panelImages.welcome?.url} eager={isDisplayedSlide} />}
+              {slide.kind === 'custom' && slide.blurredArtwork && <BlurredArtworkBackdrop artwork={slide.blurredArtwork} eager={isDisplayedSlide} />}
               {slideImage && (
                 <PanelImageBackdrop
                   image={slideImage}
@@ -947,7 +952,7 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
         })}
       </div>
 
-      <div data-artwork-theme={visibleSlides[displayIndex]?.kind === 'video' ? 'night' : undefined} className="absolute left-5 right-5 bottom-4 flex items-center justify-between gap-3">
+      <div data-artwork-theme={slideHasBlurredArtwork(visibleSlides[displayIndex]) ? 'night' : undefined} className="absolute left-5 right-5 bottom-4 flex items-center justify-between gap-3">
         <ScrollEdge position="bottom" className="text-brass flex-1" />
         {count > 1 && !conversationOpen && (
           <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -1000,5 +1005,6 @@ function QuickLink({ icon: Icon, label, badge = 0, onClick }: { icon: typeof Fla
     </button>
   );
 }
+
 
 

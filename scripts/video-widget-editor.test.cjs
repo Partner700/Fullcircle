@@ -42,6 +42,12 @@ for (const path of ['src/screens/cadet/CadetDashboard.tsx', 'src/screens/sentry/
   const reading = source.indexOf(path.includes('/cadet/') ? 'title="Today\'s Reading"' : '<p className="eyebrow">Today\'s Reading</p>');
   assert.ok(reading >= 0 && widget > reading, 'Today\'s Reading must precede the video panel');
 }
+assert.match(player, /function BlurredArtworkBackdrop/);
+assert.match(player, /<BlurredArtworkBackdrop artwork=\{video.thumbnailUrl\}/);
+assert.match(dashboard, /id: 'christmas-2026-flyer',\s*kind: 'custom',\s*blurredArtwork: src,/);
+assert.match(dashboard, /<BlurredArtworkBackdrop artwork=\{slide.blurredArtwork\}/);
+assert.match(dashboard, /<img src=\{src\} alt="Christmas/);
 console.log('Video widget editor, scheduling, embed and dashboard regression checks passed.');
+
 
 
