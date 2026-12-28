@@ -16,11 +16,21 @@ assert.match(manager,/createAnnouncement\(payload\)/);
 assert.match(manager,/updateAnnouncement\(editingId, payload\)/);
 assert.match(manager,/expires_at: end/);
 assert.match(manager,/<AnnouncementVideoPlayer/);
-assert.match(player,/playing \? <iframe src=\{video.embedUrl\}/);
+assert.match(player,/playing \? <iframe src=\{video.embedUrl \+ '\?autoplay=1'\}/);
 assert.match(player,/href=\{video.canonicalUrl\}/);
 assert.match(queries,/baseQuery\(\)\.eq\('announcement_type', 'video'\)\.limit\(100\)/);
 assert.match(queries,/\.eq\('announcement_type','video'\)\.lte\('publish_at',now\)/);
 assert.match(instructor,/announcement.announcement_type !== 'video'/);
 assert.match(fs.readFileSync('src/screens/cadet/CadetDashboard.tsx','utf8'),/<ResidentVideoWidget announcements=\{announcements\}/);
 assert.match(fs.readFileSync('src/screens/sentry/SentryApp.tsx','utf8'),/<ResidentVideoWidget announcements=\{announcements\}/);
+assert.match(player, /<img src=\{video.thumbnailUrl\}/);
+assert.match(player, /function getAnnouncementVideos/);
+for (const path of ['src/screens/cadet/CadetDashboard.tsx', 'src/screens/sentry/SentryApp.tsx']) {
+  assert.match(fs.readFileSync(path,'utf8'), /getAnnouncementVideos\(announcements\)\.map/);
+}
+const dashboard = fs.readFileSync('src/screens/cadet/CadetDashboard.tsx','utf8');
+assert.match(dashboard, /slide.kind === 'video' &&/);
+assert.match(dashboard, /playing=\{isDisplayedSlide && dialogSlideKey === slideKey\}/);
+assert.match(dashboard, /onPlayingChange=\{\(playing\) => handleDialogChange\(slideKey, playing\)\}/);
 console.log('Video widget editor, scheduling, embed and dashboard regression checks passed.');
+

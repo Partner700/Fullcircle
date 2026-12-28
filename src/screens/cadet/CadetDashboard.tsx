@@ -1,4 +1,5 @@
-import { ResidentVideoWidget } from '../../components/ResidentVideoWidget';
+import { AnnouncementVideoPlayer, getAnnouncementVideos, ResidentVideoWidget } from '../../components/ResidentVideoWidget';
+import type { AnnouncementVideo } from '../../lib/videoAnnouncement';
 import { GamePoints } from '../../components/GamePoints';
 import { useState, useEffect, useCallback, useRef, type ReactNode, type TouchEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -51,6 +52,7 @@ export type DashboardHeroSlide =
   | { id: string; kind: 'quiz_podium'; rankings: WeeklyQuizRanking[]; division: 'Cadets' | 'Sentries' }
   | { id: string; kind: 'honors'; awards: AwardWithRecipient[] }
   | { id: string; kind: 'verse'; narrative: DailyNarrative }
+  | { id: string; kind: 'video'; video: AnnouncementVideo }
   | { id: string; kind: 'announcement'; announcement: ScheduledAnnouncement }
   | { id: string; kind: 'quote'; quote: DailyQuoteFeedItem; featured?: boolean };
 
@@ -232,6 +234,7 @@ export function CadetDashboard({ denariiTotal, currentStreak, tentInfo, onNaviga
   }));
   const standardHeroSlides: DashboardHeroSlide[] = [
     { id: 'welcome', kind: 'welcome' },
+    ...getAnnouncementVideos(announcements).map(({id,video}) => ({id: `video-${id}-${video.embedUrl}`, kind: 'video' as const, video})),
     ...christmasFlyerSlides(),
     ...(championshipSlide?[{id:'intertent-current',kind:'custom' as const,content:championshipSlide,image:interTentWelcomeArtwork(panelImages.arena,panelImages.intertent_welcome),veilClassName:'intertent-welcome-veil'}]:[]),
     ...(quizPodium.length ? [{ id: `quiz-podium-cadets-${quizPodium[0].quiz_session_id}`, kind: 'quiz_podium' as const, rankings: quizPodium.slice(0, 3), division: 'Cadets' as const }] : []),
@@ -571,6 +574,14 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
       onDialogOpenChange(false);
     }
   }, [count, dialogSlideKey, onDialogOpenChange, slides]);
+  useEffect(() => {
+    const displayed = visibleSlides[displayIndex];
+    const displayedKey = displayed && `${displayed.id}-${displayIndex < count ? 'original' : 'loop'}`;
+    if (dialogSlideKey?.startsWith('video-') && dialogSlideKey !== displayedKey) {
+      setDialogSlideKey(null);
+      onDialogOpenChange(false);
+    }
+  }, [count, dialogSlideKey, displayIndex, onDialogOpenChange, visibleSlides]);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const counterIndex = count > 0 ? ((displayIndex % count) + count) % count : 0;
   const panelMaxHeight = conversationOpen
@@ -693,8 +704,16 @@ export function DashboardHeroSlideshow({ slides, profileName, dayType, todayDate
                 />
               )}
               <div className={cn('relative flex items-start justify-between gap-3', conversationOpen && 'h-full')}>
-                <div className={cn('min-w-0', conversationOpen && 'h-full', (slide.kind === 'custom' || slide.kind === 'honors' || slide.kind === 'quiz_podium' || slide.kind === 'quote' || slide.kind === 'announcement') && 'w-full')}>
+                <div className={cn('min-w-0', conversationOpen && 'h-full', (slide.kind === 'custom' || slide.kind === 'video' || slide.kind === 'honors' || slide.kind === 'quiz_podium' || slide.kind === 'quote' || slide.kind === 'announcement') && 'w-full')}>
                   {slide.kind === 'custom' && slide.content}
+                  {slide.kind === 'video' && (
+                    <div className="space-y-2">
+                      <p className="eyebrow flex items-center gap-1.5"><Megaphone size={14} /> Instructor video</p>
+                      <AnnouncementVideoPlayer video={slide.video} compact
+                        playing={isDisplayedSlide && dialogSlideKey === slideKey}
+                        onPlayingChange={(playing) => handleDialogChange(slideKey, playing)} />
+                    </div>
+                  )}
 
                   {slide.kind === 'welcome' && (
                     <>
@@ -979,3 +998,4 @@ function QuickLink({ icon: Icon, label, badge = 0, onClick }: { icon: typeof Fla
     </button>
   );
 }
+

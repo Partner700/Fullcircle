@@ -19,3 +19,9 @@ assert.equal(getTikTokShortShareUrl('https://vm.tiktok.com.evil.example/Zabc12/'
 assert.equal(getTikTokShortShareUrl('https://vm.tiktok.com@evil.example/Zabc12/'),null);
 assert.equal(getTikTokShortShareUrl('https://vm.tiktok.com:1234/Zabc12/'),null);
 assert.equal(parseAnnouncementVideo('https://www.tiktok.com.evil.example/@test/video/1234567890123456789'),null);
+
+
+for (const url of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ','https://youtu.be/dQw4w9WgXcQ','https://www.youtube.com/shorts/dQw4w9WgXcQ','https://www.youtube.com/live/dQw4w9WgXcQ']) {
+  assert.equal(parseAnnouncementVideo(url)?.thumbnailUrl, 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+}
+assert.equal(parseAnnouncementVideo('https://www.tiktok.com/@test/video/1234567890123456789')?.thumbnailUrl,undefined);

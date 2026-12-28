@@ -1,5 +1,5 @@
 import { getPersonalTodayISODate } from '../../lib/personalDeadlineClock';
-import { ResidentVideoWidget } from '../../components/ResidentVideoWidget';
+import { getAnnouncementVideos, ResidentVideoWidget } from '../../components/ResidentVideoWidget';
 import type { ReadingOrigin } from '../../components/ScriptureBookmark';
 import { TentPositionBadges, TentPositionControls } from '../../components/TentPositions';
 import { useTentPositions } from '../../lib/tentPositions';
@@ -926,6 +926,7 @@ function SentryOverview({ tent, members, allRecords, strictStreaks, atRiskCount,
       image: panelImages.sentry_overview || null,
       veilClassName: 'welcome-first-slide-veil',
     },
+    ...getAnnouncementVideos(announcements).map(({id,video}) => ({id: `video-${id}-${video.embedUrl}`, kind: 'video' as const, video})),
     ...christmasFlyerSlides(),
     ...(championshipSlide?[{id:'intertent-current',kind:'custom' as const,content:championshipSlide,image:interTentWelcomeArtwork(panelImages.arena,panelImages.intertent_welcome),veilClassName:'intertent-welcome-veil'}]:[]),
     ...(cadetQuizPodium.length ? [{ id: `quiz-podium-cadets-${cadetQuizPodium[0].quiz_session_id}`, kind: 'quiz_podium' as const, rankings: cadetQuizPodium.slice(0, 3), division: 'Cadets' as const }] : []),
@@ -1563,3 +1564,4 @@ function SentryChallengeReview({ sentryId, onRefresh }: { sentryId: string; onRe
     </div>
   );
 }
+

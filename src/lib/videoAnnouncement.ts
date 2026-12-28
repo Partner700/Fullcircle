@@ -1,4 +1,4 @@
-export type AnnouncementVideo = { platform: 'YouTube' | 'TikTok'; embedUrl: string; canonicalUrl: string };
+export type AnnouncementVideo = { platform: 'YouTube' | 'TikTok'; embedUrl: string; canonicalUrl: string; thumbnailUrl?: string };
 
 // Only trusted HTTPS hosts and well-formed video IDs may become iframe sources.
 export function parseAnnouncementVideo(value: string): AnnouncementVideo | null {
@@ -16,6 +16,7 @@ export function parseAnnouncementVideo(value: string): AnnouncementVideo | null 
   if (/^[A-Za-z0-9_-]{11}$/.test(id)) return {
     platform: 'YouTube', embedUrl: 'https://www.youtube-nocookie.com/embed/' + id,
     canonicalUrl: 'https://www.youtube.com/watch?v=' + id,
+    thumbnailUrl: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg',
   };
   if (['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(host)) {
     const match = url.pathname.match(/^\/@[A-Za-z0-9_.-]+\/video\/(\d{10,24})\/?$/) || url.pathname.match(/^\/player\/v1\/(\d{10,24})\/?$/);
@@ -38,3 +39,4 @@ export function getTikTokShortShareUrl(value: string): string | null {
   } catch { /* not a valid URL */ }
   return null;
 }
+
