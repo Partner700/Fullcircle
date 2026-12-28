@@ -53,7 +53,8 @@ for (const app of [cadetApp, sentryApp]) {
   assert.match(app, /<DailyGamesHub[\s\S]*onOpenTrivia=\{\(\) => handleNavigate\('game'\)\}[\s\S]*onOpenArena=\{\(\) => handleNavigate\('arena'\)\}/);
   assert.match(app, /<StoryModeUnderDevelopment onBackToDailyGames=\{\(\) => handleNavigate\('games'\)\}/);
   assert.doesNotMatch(app, /<StoryModeShell/);
-  assert.match(app, /navActiveKey=\{dailyGamesNavigationKey\(tab\)\}/);
+  assert.match(app, /navActiveKey=\{[^\n]*dailyGamesNavigationKey\(tab\)\}/);
+  assert.match(app, /const QUICK_NAV[\s\S]*label:'Chats'/);
 }
 
 const cadetPremiumTabs = cadetApp.match(/const PREMIUM_TABS = new Set<Tab>\(\[([^\]]+)\]\)/)?.[1];
@@ -88,8 +89,10 @@ assert.match(activityProfilesHook, /fetchGameActivityPlayers\(date\)/);
 assert.match(activityProfilesHook, /REFRESH_INTERVAL_MS = 60_000/);
 assert.match(activityProfilesHook, /startVisiblePolling\(refresh, REFRESH_INTERVAL_MS\)/);
 assert.match(activityProfilesHook, /polling.stop\(\)/);
-assert.match(cadetApp, /CADET_TABS[^\n]*'game', 'arena', 'story'/);
-assert.match(sentryApp, /SENTRY_TABS[^\n]*'game', 'arena', 'story'/);
+assert.match(cadetApp, /CADET_TABS[^\n]*'games', 'game'/);
+assert.doesNotMatch(cadetApp, /CADET_TABS: Tab\[\][^\n]*'(?:arena|story)'/);
+assert.match(sentryApp, /SENTRY_TABS[^\n]*'games', 'game'/);
+assert.doesNotMatch(sentryApp, /SENTRY_TABS: Tab\[\][^\n]*'(?:arena|story)'/);
 assert.match(appShell, /activeKey: string;\s+navActiveKey\?: string;/);
 assert.match(appShell, /tabUrl\(activeKey\)/, 'Child hashes must remain the real history entries.');
 
