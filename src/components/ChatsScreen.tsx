@@ -3,12 +3,13 @@ import { ChevronRight, MessageCircle, Tent as TentIcon, Loader2 } from 'lucide-r
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
-import { fetchCampMentionCandidates, markNotificationRead } from '../lib/queries';
-import { type Profile, type UserNotification } from '../lib/types';
+import { fetchCampMentionCandidates, fetchPanelImageSettings, markNotificationRead } from '../lib/queries';
+import { type Profile, type UserNotification, type PanelImageSetting } from '../lib/types';
 import { storeScriptureTarget, scriptureTargetFromMetadata } from '../lib/scriptureNavigation';
 import { requestAppNavigation } from '../lib/appNavigation';
 import { UserAvatar } from './UserAvatar';
 import { TentMessenger } from './TentMessenger';
+import { PanelImageBackdrop } from './PanelImageBackdrop';
 
 type Row = { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null; tent_id?: string };
 type Peer = Pick<Profile, 'id' | 'display_name' | 'avatar_url'>;
@@ -17,6 +18,15 @@ type Insight = { id: string; narrative_id: string; verse_reference: string; body
 type Reply = { notification: UserNotification; insight?: Insight; response?: string };
 const NOTIFICATION_TYPES = ['tent_message_request','tent_message_request_result','scripture_insight_reply','scripture_insight_mention'];
 const PAGE = 100;
+
+function InboxPanelArtwork({ image, reading = false }: { image?: PanelImageSetting; reading?: boolean }) {
+  return <PanelImageBackdrop
+    image={image}
+    opacityOverride={reading ? 58 : Math.max(58, image?.adjustments?.opacity ?? 0)}
+    veilClassName={reading ? '' : 'message-space-veil'}
+    textGradient={reading}
+  />;
+}
 
 export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
   tent?: { id: string; name: string; display_name?: string | null; profile_image_url?: string | null } | null;
@@ -38,6 +48,17 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
   const [busy, setBusy] = useState<string | null>(null);
   const [resolved,setResolved]=useState<Record<string,string>>({});
   const uid = profile?.id;
+  const [artwork, setArtwork] = useState<Record<string, PanelImageSetting>>({});
+  useEffect(() => {
+    let cancelled = false;
+    setArtwork({});
+    if (uid) void fetchPanelImageSettings(['messages', 'reading']).then(images => {
+      if (!cancelled) setArtwork(images);
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [uid]);
+  const messageArtwork = artwork.messages;
+  const readingArtwork = artwork.reading;
   const load = useCallback(async () => {
     if (!uid) return;
     setError('');
@@ -121,7 +142,9 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
       {(['Chats','Requests','Replies'] as const).map(t=><button key={t} type="button" onClick={()=>setTab(t)} className={'rounded-lg px-1 py-2 text-xs font-bold '+(tab===t?'bg-brass-soft text-brass':'text-stone')}>{t}{t==='Requests'&&requests.some(n=>!n.read_at)&&<span className="ml-1 text-coral">•</span>}{t==='Replies'&&replies.some(r=>!r.notification.read_at)&&<span className="ml-1 text-coral">•</span>}</button>)}
     </div>
     {error&&<p role="alert" className="text-xs text-coral">{error} <button className="underline" onClick={()=>void load()}>Retry</button></p>}
-    {tab==='Chats'&&<div className="card divide-y divide-border">
+    {tab==='Chats'&&<div data-artwork-theme={messageArtwork?.url ? 'night' : undefined} className="card relative isolate overflow-hidden">
+      <InboxPanelArtwork image={messageArtwork}/>
+      <div className="relative z-10 divide-y divide-border">
       <button type="button" onClick={onTent} className="flex w-full items-center gap-3 p-3 text-left">
         <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-brass-soft text-brass">{tent?.profile_image_url?<img className="h-full w-full object-cover" src={tent.profile_image_url} alt=""/>:<TentIcon size={23}/>}</span>
         <span className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{tent?.display_name||tent?.name||'My Tent'}</strong><span className="text-xs text-stone">{tent?'Tent group chat':'Find your tent'}</span></span><ChevronRight size={16} className="text-stone"/>
@@ -132,11 +155,13 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
       </button>)}
       {!hasAccess&&<button className="w-full p-3 text-left text-sm text-brass" onClick={()=>requireSubscription()}>Subscribe to open private chats.</button>}
       {hasAccess&&!loading&&!conversations.length&&<p className="p-4 text-xs text-stone">New conversations will appear here.</p>}
+      </div>
     </div>}
-    {tab==='Requests'&&<div className="space-y-2">{requests.map(n=><div key={n.id} className="card p-3"><strong className="text-sm text-ink">{n.title}</strong><p className="mt-1 text-xs text-stone">{n.body}</p>{n.notification_type==='tent_message_request'&&resolved[n.id]?<p className="mt-2 text-xs text-stone capitalize">{resolved[n.id]}</p>:n.notification_type==='tent_message_request'?<div className="mt-3 grid grid-cols-2 gap-2"><button className="btn-secondary text-xs" disabled={!!busy} onClick={()=>void review(n,false)}>Decline</button><button className="btn-primary text-xs" disabled={!!busy} onClick={()=>void review(n,true)}>Accept</button></div>:n.metadata?.approved===true?<button className="btn-secondary mt-2 text-xs" onClick={()=>requestAppNavigation('chats',n.metadata)}>Open chat</button>:null}</div>)}{!requests.length&&!loading&&<p className="card p-4 text-sm text-stone">No message requests.</p>}</div>}
-    {tab==='Replies'&&<div className="space-y-2">{replies.map(({notification:n,insight,response})=><button key={n.id} type="button" className="card block w-full p-3 text-left" onClick={()=>{if(!requireSubscription())return;void markNotificationRead(n.id).then(()=>load());storeScriptureTarget(scriptureTargetFromMetadata({...n.metadata,narrative_id:insight?.narrative_id||n.metadata?.narrative_id,verse_reference:insight?.verse_reference||n.metadata?.verse_reference}));requestAppNavigation('narrative',n.metadata);}}>
-      <div className="flex items-center gap-2"><MessageCircle size={16} className="text-brass"/><strong className="text-sm text-ink">{insight?.is_question?'Reply to your question':'Scripture reply'}</strong>{!n.read_at&&<span className="h-2 w-2 rounded-full bg-coral"/>}</div><blockquote className="my-2 border-l-2 border-brass pl-2 text-xs text-stone"><strong>{insight?.verse_reference||String(n.metadata?.verse_reference||'Original scripture discussion')}</strong>{insight?.body&&<p className="line-clamp-3">{insight.body}</p>}</blockquote><p className="text-xs text-ink">{response||n.body}</p><span className="mt-2 block text-xs text-brass">Open discussion</span>
-    </button>)}{!replies.length&&!loading&&<p className="card p-4 text-sm text-stone">Replies to your insights and questions will appear here.</p>}</div>}
+    {tab==='Requests'&&<div className="space-y-2">{requests.map(n=><div key={n.id} data-artwork-theme={messageArtwork?.url ? 'night' : undefined} className="card relative isolate overflow-hidden p-3"><InboxPanelArtwork image={messageArtwork}/><div className="relative z-10"><strong className="text-sm text-ink">{n.title}</strong><p className="mt-1 text-xs text-stone">{n.body}</p>{n.notification_type==='tent_message_request'&&resolved[n.id]?<p className="mt-2 text-xs text-stone capitalize">{resolved[n.id]}</p>:n.notification_type==='tent_message_request'?<div className="mt-3 grid grid-cols-2 gap-2"><button className="btn-secondary text-xs" disabled={!!busy} onClick={()=>void review(n,false)}>Decline</button><button className="btn-primary text-xs" disabled={!!busy} onClick={()=>void review(n,true)}>Accept</button></div>:n.metadata?.approved===true?<button className="btn-secondary mt-2 text-xs" onClick={()=>requestAppNavigation('chats',n.metadata)}>Open chat</button>:null}</div></div>)}{!requests.length&&!loading&&<div data-artwork-theme={messageArtwork?.url ? 'night' : undefined} className="card relative isolate overflow-hidden p-4"><InboxPanelArtwork image={messageArtwork}/><p className="relative z-10 text-sm text-stone">No message requests.</p></div>}</div>}
+    {tab==='Replies'&&<div className="space-y-2">{replies.map(({notification:n,insight,response})=><button key={n.id} type="button" data-artwork-theme={readingArtwork?.url ? 'night' : undefined} className="card relative isolate block w-full overflow-hidden p-3 text-left" onClick={()=>{if(!requireSubscription())return;void markNotificationRead(n.id).then(()=>load());storeScriptureTarget(scriptureTargetFromMetadata({...n.metadata,narrative_id:insight?.narrative_id||n.metadata?.narrative_id,verse_reference:insight?.verse_reference||n.metadata?.verse_reference}));requestAppNavigation('narrative',n.metadata);}}>
+      <InboxPanelArtwork image={readingArtwork} reading/>
+      <div className="relative z-10"><div className="flex items-center gap-2"><MessageCircle size={16} className="text-brass"/><strong className="text-sm text-ink">{insight?.is_question?'Reply to your question':'Scripture reply'}</strong>{!n.read_at&&<span className="h-2 w-2 rounded-full bg-coral"/>}</div><blockquote className="my-2 border-l-2 border-brass pl-2 text-xs text-stone"><strong>{insight?.verse_reference||String(n.metadata?.verse_reference||'Original scripture discussion')}</strong>{insight?.body&&<p className="line-clamp-3">{insight.body}</p>}</blockquote><p className="text-xs text-ink">{response||n.body}</p><span className="mt-2 block text-xs text-brass">Open discussion</span></div>
+    </button>)}{!replies.length&&!loading&&<div data-artwork-theme={readingArtwork?.url ? 'night' : undefined} className="card relative isolate overflow-hidden p-4"><InboxPanelArtwork image={readingArtwork} reading/><p className="relative z-10 text-sm text-stone">Replies to your insights and questions will appear here.</p></div>}</div>}
     {loading&&<Loader2 className="mx-auto animate-spin text-brass" size={20}/>}
     {more&&<button type="button" className="btn-secondary w-full text-xs" onClick={()=>setLimit(n=>n+PAGE)}>Load earlier</button>}
   </section>;

@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const source = fs.readFileSync('src/components/ChatsScreen.tsx', 'utf8');
+assert.match(source, /fetchPanelImageSettings\(\['messages', 'reading'\]\)/);
+const chat = source.slice(source.indexOf("{tab==='Chats'&&"), source.indexOf("{tab==='Requests'&&"));
+const requests = source.slice(source.indexOf("{tab==='Requests'&&"), source.indexOf("{tab==='Replies'&&"));
+const replies = source.slice(source.indexOf("{tab==='Replies'&&"));
+assert.match(chat, /<InboxPanelArtwork image=\{messageArtwork\}/);
+assert.equal((requests.match(/<InboxPanelArtwork image=\{messageArtwork\}/g)||[]).length, 2);
+assert.equal((replies.match(/<InboxPanelArtwork image=\{readingArtwork\} reading\//g)||[]).length, 2);
+assert.doesNotMatch(replies, /<InboxPanelArtwork image=\{messageArtwork\}/);
+assert.match(source, /veilClassName=\{reading \? '' : 'message-space-veil'\}/);
+console.log('Chat, request, and Scripture reply artwork mappings passed.');
