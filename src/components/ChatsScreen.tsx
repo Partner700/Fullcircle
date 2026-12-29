@@ -1,3 +1,4 @@
+import { CHAT_READ_EVENT, type ChatReadDetail } from '../lib/messageOpenState';
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, MessageCircle, Tent as TentIcon, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -100,6 +101,21 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
     } catch { setError('Unable to load chats. Please try again.'); }
     finally { setLoading(false); }
   },[uid,hasAccess,limit]);
+  useEffect(() => {
+    const read = (event: Event) => {
+      const detail = (event as CustomEvent<ChatReadDetail>).detail;
+      if (!uid || (detail.userId && detail.userId !== uid)) return;
+      const context = detail.context;
+      if (context && context.kind !== 'tent_group') setConversations(items => items.map(c => c.peer.id === context.senderId && (c.tentId || '') === (context.kind === 'tent_direct' ? context.tentId : '') ? {...c, unread: 0} : c));
+      if (detail.notificationId) {
+        setRequests(items => items.map(n => n.id === detail.notificationId ? {...n, read_at: detail.readAt} : n));
+        setReplies(items => items.map(r => r.notification.id === detail.notificationId ? {...r, notification: {...r.notification, read_at: detail.readAt}} : r));
+      }
+      void load();
+    };
+    window.addEventListener(CHAT_READ_EVENT, read);
+    return () => window.removeEventListener(CHAT_READ_EVENT, read);
+  }, [uid, load]);
   useEffect(()=>{void load(); if(!uid) return;
     const channel=supabase.channel('chats-inbox-'+uid)
       .on('postgres_changes',{event:'*',schema:'public',table:'user_notifications',filter:'recipient_id=eq.'+uid},()=>void load())
@@ -136,7 +152,7 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
       await load();
     }catch(e){const message=(e as {message?:string})?.message||'';if(message.includes('already been resolved'))setResolved(old=>({...old,[n.id]:'Already reviewed'}));else setError('Unable to review this request. Please try again.');}finally{setBusy(null);}
   };
-  if(selected && uid) return <TentMessenger embedded recipient={selected.peer} senderId={uid} tentId={selected.tentId} onClose={()=>{setSelected(null);void load();}} onMessagesRead={()=>undefined}/>;
+  if(selected && uid) return <TentMessenger embedded recipient={selected.peer} senderId={uid} tentId={selected.tentId} onClose={()=>{setSelected(null);void load();}} onMessagesRead={()=>void load()}/>;
   return <section className="space-y-3">
     <div className="grid grid-cols-3 rounded-xl border border-border bg-surface p-1 gap-1">
       {(['Chats','Requests','Replies'] as const).map(t=><button key={t} type="button" onClick={()=>setTab(t)} className={'rounded-lg px-1 py-2 text-xs font-bold '+(tab===t?'bg-brass-soft text-brass':'text-stone')}>{t}{t==='Requests'&&requests.some(n=>!n.read_at)&&<span className="ml-1 text-coral">•</span>}{t==='Replies'&&replies.some(r=>!r.notification.read_at)&&<span className="ml-1 text-coral">•</span>}</button>)}

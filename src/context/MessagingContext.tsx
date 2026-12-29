@@ -1,3 +1,4 @@
+import { CHAT_READ_EVENT, type ChatReadDetail } from '../lib/messageOpenState';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
@@ -48,6 +49,19 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshDirectUnread();
   }, [refreshDirectUnread]);
+  useEffect(() => {
+    const read = (event: Event) => {
+      const detail = (event as CustomEvent<ChatReadDetail>).detail;
+      if (!profile?.id || detail.userId !== profile.id || detail.context?.kind !== 'direct') return;
+      const senderId = detail.context.senderId;
+      setUnreadBySender(current => { const next = {...current}; delete next[senderId]; return next; });
+      const flight = refreshRequestRef.current;
+      if (flight) void flight.then(() => refreshDirectUnread());
+      else void refreshDirectUnread();
+    };
+    window.addEventListener(CHAT_READ_EVENT, read);
+    return () => window.removeEventListener(CHAT_READ_EVENT, read);
+  }, [profile?.id, refreshDirectUnread]);
 
   useEffect(() => {
     if (!profile?.id) return;

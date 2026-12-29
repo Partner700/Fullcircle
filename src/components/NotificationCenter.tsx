@@ -1,3 +1,4 @@
+import { CHAT_READ_EVENT, OPEN_MESSAGE_CONTEXT_EVENT, getOpenMessageContext, getMessageNotificationContext, messageNotificationMatchesContext, isInboxNotification, dismissDeviceNotification, type ChatReadDetail } from '../lib/messageOpenState';
 import { ArenaLiveActions } from './ArenaLiveActions';
 import { seasonalIconPath } from '../lib/christmasBranding';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -79,6 +80,13 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
   const resident=role==='cadet'||role==='sentry';
   const { requireSubscription } = useSubscriptionAccess();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
+  const [openMessageContext, setOpenMessageContextState] = useState(getOpenMessageContext);
+  const confirmedReads = useRef(new Map<string, string>());
+  useEffect(() => {
+    const sync = () => setOpenMessageContextState(getOpenMessageContext());
+    window.addEventListener(OPEN_MESSAGE_CONTEXT_EVENT, sync);
+    return () => window.removeEventListener(OPEN_MESSAGE_CONTEXT_EVENT, sync);
+  }, []);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<UserNotification | null>(null);
@@ -102,7 +110,7 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
         flight.pending = false;
         const rows = await fetchUserNotifications(userId, 30);
         if (activeUser.current !== userId) return;
-        setNotifications(rows);
+        setNotifications(rows.map(n => confirmedReads.current.has(n.id) ? {...n, read_at: n.read_at || confirmedReads.current.get(n.id)!} : n));
       } while (flight.pending && loadFlight.current === flight);
     } catch { /* keep the last successful list */ }
     finally {
@@ -111,7 +119,21 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
     }
   }, [userId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { confirmedReads.current.clear(); void load(); }, [load]);
+  useEffect(() => {
+    const read = (event: Event) => {
+      const detail = (event as CustomEvent<ChatReadDetail>).detail;
+      if (!userId || (detail.userId && detail.userId !== userId)) return;
+      const matches = (n: UserNotification) => n.id === detail.notificationId || (!!detail.context && messageNotificationMatchesContext(n, detail.context) && n.created_at <= detail.readAt);
+      if (detail.notificationId) confirmedReads.current.set(detail.notificationId, detail.readAt);
+      notifications.filter(matches).forEach(n => { confirmedReads.current.set(n.id, detail.readAt); dismissDeviceNotification(n.id); });
+      setNotifications(items => items.map(n => matches(n) ? {...n, read_at: detail.readAt} : n));
+      setToast(current => current && matches(current) ? null : current);
+      void load();
+    };
+    window.addEventListener(CHAT_READ_EVENT, read);
+    return () => window.removeEventListener(CHAT_READ_EVENT, read);
+  }, [userId, notifications, load]);
 
   useEffect(() => {
     if (!userId) return;
@@ -142,7 +164,9 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
         if (activeUser.current !== userId) return;
         if (payload.eventType === 'INSERT') {
           const notification = payload.new as UserNotification;
-          if (!audioCallId(notification)) {
+          if (messageNotificationMatchesContext(notification)) {
+            void markNotificationRead(notification.id).catch(() => undefined);
+          } else if (!audioCallId(notification)) {
             if (!isDoveArrival(notification)) setToast(notification);
             void showDeviceNotification(notification);
             void playNotificationSound(notification.notification_type, String(notification.metadata?.status || ''));
@@ -188,7 +212,10 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
     if (navigate && notification.action_key && onNavigate) {
       storeScriptureTarget(scriptureTargetFromMetadata(notification.metadata));
       const type=notification.notification_type;
-      if(resident&&(type==='direct_message'||type==='tent_message_request_result')) onNavigate('chats',{...notification.metadata});
+      const context = getMessageNotificationContext(notification);
+      if (resident && context && context.kind !== 'tent_group') onNavigate('chats', { sender_id: context.senderId, ...(context.kind === 'tent_direct' ? {tent_id: context.tentId} : {}) });
+      else if (resident && context?.kind === 'tent_group') onNavigate('tent', notification.metadata);
+      else if(resident&&(type==='direct_message'||type==='tent_message_request_result')) onNavigate('chats',{...notification.metadata});
       else if(resident&&type.startsWith('scripture_insight_'))onNavigate('chats',{inbox_tab:'Replies'});
       else onNavigate(notification.action_key, notification.metadata);
       setOpen(false);
@@ -201,8 +228,10 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
     await markAllNotificationsRead(profile.id).catch(() => void load());
   };
 
-  const unreadCount = notifications.filter((notification) => !notification.read_at).length;
-  useEffect(()=>{onChatUnreadChange?.(notifications.filter(n=>!n.read_at && (n.notification_type==='direct_message'|| n.notification_type==='message'||n.notification_type.startsWith('tent_message_request')||n.notification_type.startsWith('scripture_insight_'))).length);},[notifications,onChatUnreadChange]);
+  const visibleNotifications = notifications.filter(n => !(isInboxNotification(n) && (n.read_at || messageNotificationMatchesContext(n, openMessageContext))));
+  const unreadCount = visibleNotifications.filter((notification) => !notification.read_at).length;
+  const unreadChats = visibleNotifications.filter(n => !n.read_at && isInboxNotification(n)).length;
+  useEffect(() => { onChatUnreadChange?.(unreadChats); }, [unreadChats, onChatUnreadChange]);
   return (
     <div className="relative z-[70]" ref={rootRef}>
       {resident && toast?.notification_type==='arena_live' && <div role="status" className="fixed bottom-24 left-1/2 z-[160] w-[min(92vw,25rem)] -translate-x-1/2 rounded-2xl border border-border-bright bg-surface p-4 shadow-2xl"><div className="flex justify-between gap-2"><strong className="text-sm text-ink">{toast.title}</strong><button type="button" aria-label="Dismiss Arena alert" onClick={()=>setToast(null)}>×</button></div><p className="text-xs text-stone">{toast.body}</p><ArenaLiveActions metadata={toast.metadata} onRespond={()=>{void markRead(toast);setToast(null);}}/></div>}
@@ -220,7 +249,7 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
       {open && <><button type="button" aria-label="Close notifications" onClick={() => setOpen(false)} className="fixed inset-0 z-[80] cursor-default bg-ink/45" /><div className="fixed right-3 top-[4.5rem] z-[100] w-[calc(100vw-1.5rem)] max-w-sm overflow-hidden rounded-xl border border-border bg-surface shadow-2xl animate-fade-in md:absolute md:right-0 md:top-full md:mt-2 md:w-[22rem]">
         <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-2 px-4 py-2.5"><div><span className="text-xs font-semibold text-ink">Notifications</span><p className="mt-0.5 text-[10px] text-stone">{unreadCount ? `${unreadCount} unread` : 'All read'}</p></div><button type="button" onClick={() => void markAllRead()} disabled={!unreadCount} className="inline-flex items-center gap-1.5 rounded-full border border-border-bright bg-surface px-2.5 py-1 text-[10px] font-bold text-ink transition-colors hover:border-sage/40 hover:text-sage disabled:cursor-not-allowed disabled:opacity-45"><CheckCheck size={12} /> Mark all as read</button></div>
         <div className="max-h-96 overflow-y-auto">
-          {loading ? <div className="flex justify-center px-4 py-6"><Loader2 size={18} className="animate-spin text-peri" /></div> : notifications.length === 0 ? <div className="px-4 py-6 text-center text-xs text-stone">You're all caught up</div> : notifications.map((notification) => {
+          {loading ? <div className="flex justify-center px-4 py-6"><Loader2 size={18} className="animate-spin text-peri" /></div> : visibleNotifications.length === 0 ? <div className="px-4 py-6 text-center text-xs text-stone">You're all caught up</div> : visibleNotifications.map((notification) => {
             const tone = notificationTone(notification);
             const callId = audioCallId(notification);
             const canOpen = Boolean(callId || (notification.action_key && onNavigate));

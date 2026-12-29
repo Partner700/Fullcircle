@@ -1902,29 +1902,49 @@ export async function fetchUnreadFoundersGiftNotification(userId: string) {
   return data as UserNotification | null;
 }
 
+import { publishChatRead, messageNotificationMatchesContext, type OpenMessageContext } from './messageOpenState';
+
 export async function markNotificationRead(notificationId: string) {
   const { error } = await supabase
     .from('user_notifications')
     .update({ read_at: new Date().toISOString() })
     .eq('id', notificationId);
   if (error) throw error;
+  publishChatRead({ notificationId });
 }
 
 export async function markOpenMessageNotificationsRead({
   sourceTable,
   senderId,
   tentId,
+  userId,
 }: {
+  userId?: string;
   sourceTable: 'direct_messages' | 'tent_messages' | 'tent_group_messages';
   senderId?: string | null;
   tentId?: string | null;
 }) {
+  // The legacy tent-direct RPC also matches requests from the same sender. Only retire actual chat alerts.
+  if (sourceTable === 'tent_messages' && userId && senderId && tentId) {
+    const context: OpenMessageContext = { kind: 'tent_direct', senderId, tentId };
+    const { data, error } = await supabase.from('user_notifications').select('id,notification_type,metadata,actor_id').eq('recipient_id', userId).eq('metadata->>tent_id', tentId).is('read_at', null);
+    if (error) throw error;
+    const ids = (data || []).filter(n => messageNotificationMatchesContext(n, context)).map(n => n.id);
+    if (ids.length) {
+      const { error: updateError } = await supabase.from('user_notifications').update({ read_at: new Date().toISOString() }).eq('recipient_id', userId).in('id', ids).is('read_at', null);
+      if (updateError) throw updateError;
+    }
+    publishChatRead({ userId, context });
+    return;
+  }
   const { error } = await supabase.rpc('mark_open_message_notifications_read', {
     p_source_table: sourceTable,
     p_sender_id: senderId || null,
     p_tent_id: tentId || null,
   });
   if (error) throw error;
+  const context: OpenMessageContext | undefined = sourceTable === 'tent_group_messages' && tentId ? { kind: 'tent_group', tentId } : sourceTable === 'tent_messages' && senderId && tentId ? { kind: 'tent_direct', senderId, tentId } : sourceTable === 'direct_messages' && senderId ? { kind: 'direct', senderId } : undefined;
+  if (context) publishChatRead({ userId, context });
 }
 
 export async function markAllNotificationsRead(userId: string) {
@@ -3154,6 +3174,13 @@ export async function markMessagesRead(table: 'direct_messages' | 'tent_messages
   const { error } = await supabase.from(table)
     .update({ read_at: new Date().toISOString() }).eq('recipient_id', userId)
     .in('id', messageIds).is('read_at', null);
+  if (error) throw error;
+}
+
+export async function markConversationMessagesRead(userId: string, senderId: string, tentId?: string) {
+  let query = supabase.from(tentId ? 'tent_messages' : 'direct_messages').update({ read_at: new Date().toISOString() }).eq('recipient_id', userId).eq('sender_id', senderId).is('read_at', null);
+  if (tentId) query = query.eq('tent_id', tentId);
+  const { error } = await query;
   if (error) throw error;
 }
 

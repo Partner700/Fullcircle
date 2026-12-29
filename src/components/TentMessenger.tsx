@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useLayoutEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
-import { fetchMessagePage, fetchConversationHiddenClaims, markMessagesRead, sendTentMessage, editTentMessage, sendDirectMessage, editDirectMessage, sendTentGroupMessage, editTentGroupMessage, fetchPanelImageSetting, markOpenMessageNotificationsRead } from '../lib/queries';
+import { fetchMessagePage, fetchConversationHiddenClaims, markMessagesRead, markConversationMessagesRead, sendTentMessage, editTentMessage, sendDirectMessage, editDirectMessage, sendTentGroupMessage, editTentGroupMessage, fetchPanelImageSetting, markOpenMessageNotificationsRead } from '../lib/queries';
 import type { PanelImageSetting, Profile } from '../lib/types';
 import { AtSign, X, Send, Loader2, PhoneCall, Users, Pencil, Check, ChevronUp, RefreshCw, Trophy, MessageCircle, ArrowLeft } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -75,6 +75,7 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
     const unread = page.messages.filter(m => 'recipient_id' in m && m.recipient_id === senderId && !m.read_at);
     if (unread.length) {
       void markMessagesRead(tentId ? 'tent_messages' : 'direct_messages', senderId, unread.map(m => m.id))
+        .then(() => markOpenMessageNotificationsRead({ sourceTable: tentId ? 'tent_messages' : 'direct_messages', senderId: recipient.id, tentId, userId: senderId }))
         .then(() => onReadRef.current?.()).catch(() => undefined);
     }
     const claimIds = page.messages.flatMap(m => (
@@ -119,17 +120,16 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
   }, []);
 
   useEffect(() => {
+    if (!hasAccess) return;
     const context = tentId
       ? { kind: 'tent_direct' as const, senderId: recipient.id, tentId }
       : { kind: 'direct' as const, senderId: recipient.id };
     setOpenMessageContext(context);
-    void markOpenMessageNotificationsRead({
-      sourceTable: tentId ? 'tent_messages' : 'direct_messages',
-      senderId: recipient.id,
-      tentId,
-    }).catch(() => undefined);
+    void markConversationMessagesRead(senderId, recipient.id, tentId)
+      .then(() => markOpenMessageNotificationsRead({ sourceTable: tentId ? 'tent_messages' : 'direct_messages', senderId: recipient.id, tentId, userId: senderId }))
+      .then(() => onReadRef.current?.()).catch(() => undefined);
     return () => setOpenMessageContext(null);
-  }, [recipient.id, tentId]);
+  }, [recipient.id, tentId, senderId, hasAccess]);
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -331,9 +331,10 @@ export function TentGroupMessenger({
     void markOpenMessageNotificationsRead({
       sourceTable: 'tent_group_messages',
       tentId,
+      userId: senderId,
     }).catch(() => undefined);
     return () => setOpenMessageContext(null);
-  }, [tentId, hasAccess, panel]);
+  }, [tentId, hasAccess, panel, senderId]);
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -341,11 +342,14 @@ export function TentGroupMessenger({
       .channel(`tent_group_messages_${tentId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tent_group_messages', filter: `tent_id=eq.${tentId}` }, payload => {
         if (payload.eventType === 'UPDATE') update(String(payload.new.id), payload.new as Partial<ChatMessage>);
-        else if (document.visibilityState === 'visible') void load();
+        else if (document.visibilityState === 'visible') {
+          void load();
+          if (panel === 'chat') void markOpenMessageNotificationsRead({ sourceTable: 'tent_group_messages', tentId, userId: senderId }).catch(() => undefined);
+        }
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [hasAccess, load, tentId, update]);
+  }, [hasAccess, load, tentId, update, panel, senderId]);
 
   const handleSend = async () => {
     if (!requireSubscription()) return;

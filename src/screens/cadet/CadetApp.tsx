@@ -1,3 +1,4 @@
+import { CHAT_READ_EVENT, OPEN_MESSAGE_CONTEXT_EVENT, getOpenMessageContext, getMessageNotificationContext, messageNotificationMatchesContext, isInboxNotification, dismissDeviceNotification, type ChatReadDetail } from '../../lib/messageOpenState';
 import { ChatsScreen } from '../../components/ChatsScreen';
 import { ArenaLiveActions } from '../../components/ArenaLiveActions';
 import { seasonalIconPath } from '../../lib/christmasBranding';
@@ -83,7 +84,9 @@ type CadetNotification = {
   createdAt?: string;
   metadata?: Record<string, unknown>;
   sourceType?: string;
+  actorId?: string | null;
 };
+const inboxNotification = (n: CadetNotification) => ({notification_type: n.sourceType || '', metadata: n.metadata, actor_id: n.actorId});
 
 const DEVICE_NOTIFICATIONS_KEY = 'full-circle-browser-notifications-enabled';
 const TOPBAR_STATS_CACHE_PREFIX = 'full-circle-topbar-stats';
@@ -294,6 +297,12 @@ export function CadetApp() {
   const [showNotifications, setShowNotifications] = useState(false);
   const notificationsRef = useRef<HTMLDivElement>(null);
   const [notifications, setNotifications] = useState<CadetNotification[]>([]);
+  const [openMessageContext, setOpenMessageContextState] = useState(getOpenMessageContext);
+  useEffect(() => {
+    const sync = () => setOpenMessageContextState(getOpenMessageContext());
+    window.addEventListener(OPEN_MESSAGE_CONTEXT_EVENT, sync);
+    return () => window.removeEventListener(OPEN_MESSAGE_CONTEXT_EVENT, sync);
+  }, []);
   const [toastNotification, setToastNotification] = useState<UserNotification | null>(null);
   const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(new Set());
   const [openedDestinationNotificationIds, setOpenedDestinationNotificationIds] = useState<Set<string>>(new Set());
@@ -481,7 +490,8 @@ export function CadetApp() {
     try {
       const persisted = await fetchUserNotifications(profile.id, 24);
       persisted.forEach((notification) => {
-        const actionTab = ['direct_message','tent_message_request','tent_message_request_result','scripture_insight_reply','scripture_insight_mention'].includes(notification.notification_type) ? 'chats' : actionKeyToTab(notification.action_key);
+        const context = getMessageNotificationContext(notification);
+        const actionTab = context ? (context.kind === 'tent_group' ? 'tent' : 'chats') : ['direct_message','tent_message_request','tent_message_request_result','scripture_insight_reply','scripture_insight_mention'].includes(notification.notification_type) ? 'chats' : actionKeyToTab(notification.action_key);
         const ledgerId = notification.metadata?.ledger_id;
         if (ledgerId) persistedLedgerIds.add(String(ledgerId));
         const messageId = notification.metadata?.message_id;
@@ -500,6 +510,7 @@ export function CadetApp() {
           createdAt: notification.created_at,
           metadata: notification.metadata,
           sourceType: notification.notification_type,
+          actorId: notification.actor_id,
         });
       });
     } catch {}
@@ -589,10 +600,12 @@ export function CadetApp() {
             title: 'Unread tent message',
             text: `${message.sender?.display_name || 'Someone in your tent'}: ${message.body}`,
             type: 'info',
-            actionTab: 'tent',
-            actionLabel: 'Open Tent',
+            actionTab: 'chats',
+            actionLabel: 'Open chat',
             createdAt: message.created_at,
             sourceType: 'message',
+            actorId: message.sender_id,
+            metadata: { source_table: 'tent_messages', message_id: message.id, sender_id: message.sender_id, tent_id: message.tent_id },
           });
         });
     } catch {}
@@ -770,6 +783,7 @@ export function CadetApp() {
       });
     }
 
+    loadStoredReadNotificationIds(profile.id).forEach(id => activeReadIds.add(id));
     const deduped = Array.from(new Map(notifs.map((notification) => [notification.id, notification])).values())
       .map((notification) =>
         activeReadIds.has(notification.id)
@@ -918,7 +932,9 @@ export function CadetApp() {
         (payload) => {
         if (payload.eventType === 'INSERT') {
           const notification = payload.new as UserNotification;
-          if (notification.notification_type !== 'audio_call') {
+          if (messageNotificationMatchesContext(notification)) {
+            void markNotificationRead(notification.id).catch(() => undefined);
+          } else if (notification.notification_type !== 'audio_call') {
             if (!isDoveArrival(notification)) setToastNotification(notification);
             void showDeviceNotification(notification);
             void playNotificationSound(notification.notification_type, String(notification.metadata?.status || ''));
@@ -1013,7 +1029,7 @@ export function CadetApp() {
     }
     const nextTab = requestedTab;
     const destinationIds = notifications
-      .filter((notification) => !notification.read && notification.actionTab === nextTab)
+      .filter((notification) => !notification.read && notification.actionTab === nextTab && !isInboxNotification(inboxNotification(notification)))
       .map((notification) => notification.id);
     if (destinationIds.length > 0) {
       setOpenedDestinationNotificationIds((prev) => {
@@ -1057,6 +1073,23 @@ export function CadetApp() {
     );
   }, [profile]);
 
+  useEffect(() => {
+    const read = (event: Event) => {
+      const detail = (event as CustomEvent<ChatReadDetail>).detail;
+      if (!profile || (detail.userId && detail.userId !== profile.id)) return;
+      const matches = (n: CadetNotification) => (!!detail.notificationId && n.persistedId === detail.notificationId) || (!!detail.context && messageNotificationMatchesContext(inboxNotification(n), detail.context) && (!n.createdAt || n.createdAt <= detail.readAt));
+      const linked = notifications.filter(matches);
+      linked.forEach(n => { if (n.persistedId) dismissDeviceNotification(n.persistedId); });
+      const ids = linked.map(n => n.id);
+      if (detail.notificationId) ids.push(`persisted-${detail.notificationId}`);
+      markLocalNotificationsRead(ids);
+      setToastNotification(current => current && (current.id === detail.notificationId || (!!detail.context && messageNotificationMatchesContext(current, detail.context))) ? null : current);
+      void loadNotifications();
+    };
+    window.addEventListener(CHAT_READ_EVENT, read);
+    return () => window.removeEventListener(CHAT_READ_EVENT, read);
+  }, [profile, notifications, markLocalNotificationsRead, loadNotifications]);
+
   const markLinkedNotificationRead = async (notification: CadetNotification) => {
     if (notification.persistedId && !notification.read) {
       await markNotificationRead(notification.persistedId).catch(() => null);
@@ -1086,6 +1119,12 @@ export function CadetApp() {
       setShowNotifications(false);
       return;
     }
+    const context = getMessageNotificationContext(inboxNotification(notification));
+    if (context && context.kind !== 'tent_group') {
+      handleNavigate('chats', { sender_id: context.senderId, ...(context.kind === 'tent_direct' ? { tent_id: context.tentId } : {}) });
+      setShowNotifications(false);
+      return;
+    }
     if (notification.actionTab) {
       storeScriptureTarget(scriptureTargetFromMetadata(notification.metadata));
       handleNavigate(notification.actionTab, {...notification.metadata, ...(notification.sourceType?.startsWith('tent_message_request')?{inbox_tab:'Requests'}:notification.sourceType?.startsWith('scripture_insight_')?{inbox_tab:'Replies'}:{})});
@@ -1112,16 +1151,17 @@ export function CadetApp() {
     markLocalNotificationsRead(unreadIds);
   };
 
-  const unreadNotificationCount = notifications.filter((notification) => !notification.read).length;
+  const visibleNotifications = useMemo(() => notifications.filter(n => !(isInboxNotification(inboxNotification(n)) && (n.read || messageNotificationMatchesContext(inboxNotification(n), openMessageContext)))), [notifications, openMessageContext]);
+  const unreadNotificationCount = visibleNotifications.filter((notification) => !notification.read).length;
   const notificationBadges = useMemo(() => {
     const counts: Partial<Record<Tab, number>> = {};
-    notifications.forEach((notification) => {
-      if (!notification.read && notification.actionTab && !openedDestinationNotificationIds.has(notification.id)) {
+    visibleNotifications.forEach((notification) => {
+      if (!notification.read && notification.actionTab && (isInboxNotification(inboxNotification(notification)) || !openedDestinationNotificationIds.has(notification.id))) {
         counts[notification.actionTab] = (counts[notification.actionTab] || 0) + 1;
       }
     });
     return counts as Record<string, number>;
-  }, [notifications, openedDestinationNotificationIds]);
+  }, [visibleNotifications, openedDestinationNotificationIds]);
 
   useEffect(() => {
     if (!showNotifications) return;
@@ -1176,9 +1216,9 @@ export function CadetApp() {
                   </button>
                 </div>
                 <div className="max-h-96 overflow-y-auto">
-                  {notifications.length === 0 ? (
+                  {visibleNotifications.length === 0 ? (
                     <div className="px-4 py-6 text-center text-xs text-stone">You're all caught up</div>
-                  ) : notifications.map(n => (
+                  ) : visibleNotifications.map(n => (
                     <div key={n.id} className={`flex gap-2.5 px-4 py-3 border-b border-border last:border-0 ${n.read ? 'opacity-70' : ''}`}>
                       {n.sourceType === 'audio_call' && <PhoneCall size={16} className="text-sage flex-shrink-0 mt-0.5" />}
                       {n.sourceType !== 'audio_call' && n.type === 'success' && <CheckCircle2 size={16} className="text-sage flex-shrink-0 mt-0.5" />}
