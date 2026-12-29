@@ -189,6 +189,15 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
 
   const markRead = async (notification: UserNotification, navigate = false) => {
     if(resident&&navigate&&notification.notification_type==='tent_message_request'){onNavigate?.('chats',{inbox_tab:'Requests'});setOpen(false);setToast(null);return;}
+    if (resident && navigate && notification.notification_type.startsWith('scripture_insight_')) {
+      if (requireSubscription()) {
+        const metadata = {...notification.metadata, notification_id: notification.id};
+        const target = scriptureTargetFromMetadata(metadata);
+        if (target?.insightId || target?.commentId) { storeScriptureTarget(target); onNavigate?.('narrative', metadata); }
+        else onNavigate?.('chats', {inbox_tab:'Replies'});
+      }
+      setOpen(false); setToast(null); return;
+    }
     if(navigate&&(isTentActionRequest(notification)||isTentMessageAccepted(notification))){
       window.dispatchEvent(new CustomEvent(OPEN_TENT_REQUEST_EVENT,{detail:notification}));
       setOpen(false);setToast(null);return;

@@ -25,7 +25,7 @@ import { MessageAvatar } from '../../components/TentMessenger';
 import { AvatarDove } from '../../components/Dove';
 import { UserAvatar } from '../../components/UserAvatar';
 import { RelativeTime } from '../../components/RelativeTime';
-import { addVerseInsightComment, editVerseInsight, editVerseInsightComment, deleteVerseInsightComment, fetchCampMentionCandidates, fetchNarrative, fetchReadingArchivePage, type ReadingArchiveItem, fetchChallengeSubmission, fetchPanelImageSetting, fetchVerseInsights, recordExternalShare, recordSundayReadingOpen, saveVerseInsight, toggleVerseInsightReaction, uploadChallengeEvidence, upsertChallengeSubmission } from '../../lib/queries';
+import { addVerseInsightComment, editVerseInsight, editVerseInsightComment, deleteVerseInsightComment, fetchCampMentionCandidates, fetchNarrative, fetchReadingArchivePage, type ReadingArchiveItem, fetchChallengeSubmission, fetchPanelImageSetting, fetchVerseInsights, markNotificationRead, recordExternalShare, recordSundayReadingOpen, saveVerseInsight, toggleVerseInsightReaction, uploadChallengeEvidence, upsertChallengeSubmission } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 import { getDayType, cn } from '../../lib/utils';
 import { getPersonalTodayISODate as getTodayISODate, getPersonalClock as getAppClock } from '../../lib/personalDeadlineClock';
@@ -417,6 +417,8 @@ export function CadetNarrative({
   historyOwner.current = profile?.id;
   const [archiveDate, setArchiveDate] = useState<string | null>(initialDate || null);
   const [navigationTarget, setNavigationTarget] = useState<ScriptureNavigationTarget | null>(() => readScriptureTarget());
+  const [focusedDiscussion, setFocusedDiscussion] = useState<{ insightId: string; commentId?: string } | null>(null);
+  const [navigationError, setNavigationError] = useState('');
   const verseRefs = useRef<Record<string, HTMLElement | null>>({});
   const readingRootRef = useRef<HTMLDivElement>(null);
   const readingRequestRef = useRef(0);
@@ -850,45 +852,105 @@ export function CadetNarrative({
   }, [conversationNarrativeIds, narrative?.id, profile?.id, reloadVerseInsights, visibleInsightIds, hasPremiumAccess, bibleVerseReferences]);
 
   useEffect(() => {
-    const receiveTarget = (event: Event) => setNavigationTarget((event as CustomEvent<ScriptureNavigationTarget>).detail);
+    const receiveTarget = (event: Event) => { setNavigationError(''); setFocusedDiscussion(null); setNavigationTarget((event as CustomEvent<ScriptureNavigationTarget>).detail); };
     window.addEventListener('full-circle-open-scripture', receiveTarget);
     return () => window.removeEventListener('full-circle-open-scripture', receiveTarget);
   }, []);
 
+  // Recover older notifications that only carry a reply or insight ID.
   useEffect(() => {
-    if (!navigationTarget?.narrativeId || navigationTarget.narrativeId === narrative?.id) return;
+    if (!navigationTarget || (navigationTarget.narrativeId && navigationTarget.insightId)) return;
+    if (!navigationTarget.insightId && !navigationTarget.commentId) return;
     let cancelled = false;
-    void supabase
-      .from('daily_narratives')
-      .select('narrative_date')
-      .eq('id', navigationTarget.narrativeId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelled && data?.narrative_date) setArchiveDate(data.narrative_date);
-      });
+    const resolve = async () => {
+      let insightId = navigationTarget.insightId;
+      if (!insightId && navigationTarget.commentId) {
+        const { data, error } = await supabase.from('scripture_insight_comments').select('insight_id').eq('id', navigationTarget.commentId).maybeSingle();
+        if (error) throw error;
+        insightId = data?.insight_id;
+      }
+      if (!insightId) throw new Error('Original reply unavailable');
+      const { data, error } = await supabase.from('scripture_verse_insights').select('id,narrative_id,verse_reference').eq('id', insightId).maybeSingle();
+      if (error || !data) throw error || new Error('Original insight unavailable');
+      if (!cancelled) setNavigationTarget(current => current === navigationTarget ? {...current, insightId: data.id, narrativeId: data.narrative_id || current.narrativeId, verseReference: data.verse_reference} : current);
+    };
+    // A Bible-only insight has no reading date; don't refetch it forever.
+    if (!navigationTarget.insightId || !navigationTarget.verseReference || navigationTarget.notificationId) {
+      void resolve().catch(() => { if (!cancelled) setNavigationError('The original discussion could not be located. It may have been removed or may be unavailable in your current community.'); });
+    }
     return () => { cancelled = true; };
-  }, [navigationTarget?.narrativeId, narrative?.id]);
+  }, [navigationTarget?.insightId, navigationTarget?.commentId, navigationTarget?.narrativeId]);
 
   useEffect(() => {
-    if (!navigationTarget || !narrative?.id || readerVerses.length === 0) return;
+    if (!navigationTarget) return;
+    if (navigationTarget.narrativeDate && /^\d{4}-\d{2}-\d{2}$/.test(navigationTarget.narrativeDate) && !navigationTarget.narrativeId) {
+      setArchiveDate(navigationTarget.narrativeDate);
+      return;
+    }
+    if (!navigationTarget.narrativeId || (navigationTarget.narrativeId === narrative?.id && narrative?.narrative_date === activeDate)) return;
+    let cancelled = false;
+    void supabase.from('daily_narratives').select('narrative_date').eq('id', navigationTarget.narrativeId).maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (data?.narrative_date) setArchiveDate(data.narrative_date);
+        else if (error || !data) setNavigationError('The original reading could not be located.');
+      });
+    return () => { cancelled = true; };
+  }, [navigationTarget?.narrativeId, navigationTarget?.narrativeDate, narrative?.id, narrative?.narrative_date, activeDate]);
+
+  useEffect(() => {
+    if (!navigationTarget || loading || !narrative?.id || narrative.narrative_date !== activeDate || readerVerses.length === 0) return;
     if (navigationTarget.narrativeId && navigationTarget.narrativeId !== narrative.id) return;
-    const targetedInsight = navigationTarget.insightId
-      ? verseInsights.find((item: any) => item.id === navigationTarget.insightId)
-      : null;
-    const reference = navigationTarget.verseReference || targetedInsight?.verse_reference;
+    if (navigationTarget.narrativeDate && !navigationTarget.narrativeId && navigationTarget.narrativeDate !== activeDate) return;
+    if (navigationTarget.commentId && !navigationTarget.insightId) return;
+    const targetedInsight = navigationTarget.insightId ? verseInsights.find((item: any) => item.id === navigationTarget.insightId) : null;
+    // Wait for the original insight and its comments to load, not merely the verse.
+    if (navigationTarget.insightId && !targetedInsight) return;
+    const reference = targetedInsight?.verse_reference || navigationTarget.verseReference;
     if (!reference) return;
-    const index = readerVerses.findIndex((verse) => verse.reference.toLowerCase() === reference.toLowerCase());
+    const canonical = canonicalBibleVerseReference(reference);
+    const index = readerVerses.findIndex(verse => (verse.reference.toLowerCase() === reference.toLowerCase() || (canonical && canonicalBibleVerseReference(verse.reference) === canonical)) &&
+      (!targetedInsight?.narrative_id || (verse.sourceNarrativeId || narrative.id) === targetedInsight.narrative_id));
     if (index < 0) return;
-    cancelReadingRestore.current?.();
+    const verseReference = readerVerses[index].reference;
     const targetSourceNarrativeId = readerVerses[index].sourceNarrativeId || narrative.id;
+    cancelReadingRestore.current?.();
     setOpenVerse(index);
-    setOpenUserInsights(reference);
-    setClosedSundayInsights((current) => current.filter((key) => key !== `${targetSourceNarrativeId}:${reference}`));
-    openHiddenVerseChallenge(targetSourceNarrativeId, reference);
-    window.setTimeout(() => verseRefs.current[reference]?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+    setOpenUserInsights(verseReference);
+    setClosedSundayInsights(current => current.filter(key => key !== `${targetSourceNarrativeId}:${verseReference}`));
+    if (targetedInsight) {
+      setOpenInsightReplies(targetedInsight.id);
+      setFocusedDiscussion({ insightId: targetedInsight.id, commentId: navigationTarget.commentId });
+      // Leave the target pending until the actual discussion exists in the DOM.
+      return;
+    }
+    openHiddenVerseChallenge(targetSourceNarrativeId, verseReference);
+    window.setTimeout(() => verseRefs.current[verseReference]?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
     clearScriptureTarget();
     setNavigationTarget(null);
-  }, [cancelReadingRestore, navigationTarget, narrative?.id, openHiddenVerseChallenge, readerVerses, verseInsights]);
+  }, [activeDate, loading, cancelReadingRestore, navigationTarget, narrative?.id, narrative?.narrative_date, openHiddenVerseChallenge, readerVerses, verseInsights]);
+
+  useEffect(() => {
+    if (!navigationTarget?.insightId || !focusedDiscussion || focusedDiscussion.insightId !== navigationTarget.insightId || openInsightReplies !== focusedDiscussion.insightId || loading) return;
+    const frame = window.requestAnimationFrame(() => {
+      const insight = document.getElementById(`reading-insight-${focusedDiscussion.insightId}`);
+      if (!insight) return;
+      const reply = focusedDiscussion.commentId ? document.getElementById(`reading-comment-${focusedDiscussion.commentId}`) : null;
+      cancelReadingRestore.current?.();
+      (reply || insight).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (navigationTarget.notificationId) void markNotificationRead(navigationTarget.notificationId).catch(() => undefined);
+      clearScriptureTarget();
+      setNavigationTarget(null);
+      setNavigationError('');
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusedDiscussion, navigationTarget, openInsightReplies, openUserInsights, closedSundayInsights, loading, cancelReadingRestore, verseInsights]);
+
+  useEffect(() => {
+    if (!navigationTarget?.insightId || loading || !narrative?.id || (navigationTarget.narrativeId && navigationTarget.narrativeId !== narrative.id)) return;
+    const timer = window.setTimeout(() => setNavigationError('The original discussion could not be opened. It may have been removed or may be unavailable in your current community.'), 12000);
+    return () => window.clearTimeout(timer);
+  }, [navigationTarget, loading, narrative?.id]);
 
   const meditationWordCount = meditation.trim() ? meditation.trim().split(/\s+/).length : 0;
   const quoteWordCount = dailyQuote.trim() ? dailyQuote.trim().split(/\s+/).length : 0;
@@ -1165,6 +1227,7 @@ export function CadetNarrative({
       onKeyDownCapture={recordSundayEngagement}
     >
       <ScriptureBookmark count={0} />
+      {navigationError && <p role="alert" className="card p-3 text-xs text-coral">{navigationError} <button type="button" className="underline" onClick={() => { clearScriptureTarget(); setNavigationTarget(null); setNavigationError(''); }}>Dismiss</button></p>}
       {isHistoricalReading && (
         <div className="card flex items-center justify-between gap-3 border-brass/30 bg-brass-soft px-4 py-3">
           <div className="min-w-0">
@@ -1409,7 +1472,7 @@ export function CadetNarrative({
                             const repliesOpen = openInsightReplies === item.id;
                             const commentsVisible = isSundayRest || repliesOpen;
                             return (
-                              <div key={item.id} className="rounded-xl border border-border bg-surface-2 p-3">
+                              <div key={item.id} id={`reading-insight-${item.id}`} className={cn('rounded-xl border bg-surface-2 p-3 scroll-mt-28', focusedDiscussion?.insightId === item.id ? 'border-brass ring-2 ring-brass/40' : 'border-border')}>
                                 <div className="flex items-start gap-2.5">
                                   <MessageAvatar
                                     profile={messageProfile(item.user_id, authorName, item.profiles?.avatar_url)}
@@ -1502,7 +1565,7 @@ export function CadetNarrative({
                                 {commentsVisible && (comments.length > 0 || repliesOpen) && (
                                   <div className="mt-3 space-y-2 border-l-2 border-peri/25 pl-3">
                                     {comments.map((comment: any) => (
-                                      <div key={comment.id} className="rounded-lg bg-surface/75 p-2">
+                                      <div key={comment.id} id={`reading-comment-${comment.id}`} className={cn('rounded-lg bg-surface/75 p-2 scroll-mt-28', focusedDiscussion?.commentId === comment.id && 'ring-2 ring-brass/45')}>
                                         <div className="flex items-start gap-2.5">
                                           <MessageAvatar
                                             profile={messageProfile(comment.user_id, comment.profile?.display_name || 'Reader', comment.profile?.avatar_url)}

@@ -1107,6 +1107,15 @@ export function CadetApp() {
       return;
     }
     if (notification.sourceType==='tent_message_request') {handleNavigate('chats',{inbox_tab:'Requests'});setShowNotifications(false);return;}
+    if (notification.sourceType?.startsWith('scripture_insight_')) {
+      if (isExpired) { setTab('subscribe'); setShowNotifications(false); return; }
+      const metadata = {...notification.metadata, notification_id: notification.persistedId};
+      const target = scriptureTargetFromMetadata(metadata);
+      if (target?.insightId || target?.commentId) { storeScriptureTarget(target); handleNavigate('narrative', metadata); }
+      else handleNavigate('chats', {inbox_tab:'Replies'});
+      setShowNotifications(false);
+      return;
+    }
     if (!notification.read) {
       await markLinkedNotificationRead(notification);
       markLocalNotificationsRead([notification.id]);
