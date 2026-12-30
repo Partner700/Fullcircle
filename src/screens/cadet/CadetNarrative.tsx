@@ -1,3 +1,4 @@
+import { useAppBackLayer } from '../../hooks/useAppBackLayer';
 import { useVerseLongPress } from '../../lib/useVerseLongPress';
 import { useReactedScriptureKeys } from '../../lib/useReactedScriptureKeys';
 import { BIBLE_LIKES_CHANGED,fetchBibleLikes,likeKey,setBibleVerseLike,type BibleLike } from '../../lib/bibleLikes';
@@ -416,6 +417,11 @@ export function CadetNarrative({
   const historyOwner = useRef(profile?.id);
   historyOwner.current = profile?.id;
   const [archiveDate, setArchiveDate] = useState<string | null>(initialDate || null);
+  const archiveFromHistory = useRef(false);
+  useAppBackLayer(Boolean(showHistory || archiveDate), () => {
+    if (showHistory) setShowHistory(false);
+    else { setArchiveDate(null); setShowHistory(archiveFromHistory.current); archiveFromHistory.current = false; }
+  });
   const [navigationTarget, setNavigationTarget] = useState<ScriptureNavigationTarget | null>(() => readScriptureTarget());
   const [focusedDiscussion, setFocusedDiscussion] = useState<{ insightId: string; commentId?: string } | null>(null);
   const [navigationError, setNavigationError] = useState('');
@@ -884,7 +890,7 @@ export function CadetNarrative({
   useEffect(() => {
     if (!navigationTarget) return;
     if (navigationTarget.narrativeDate && /^\d{4}-\d{2}-\d{2}$/.test(navigationTarget.narrativeDate) && !navigationTarget.narrativeId) {
-      setArchiveDate(navigationTarget.narrativeDate);
+      archiveFromHistory.current = false; setArchiveDate(navigationTarget.narrativeDate);
       return;
     }
     if (!navigationTarget.narrativeId || (navigationTarget.narrativeId === narrative?.id && narrative?.narrative_date === activeDate)) return;
@@ -1189,7 +1195,7 @@ export function CadetNarrative({
           onLoadMore={() => void loadHistory()}
           image={readingImage}
           onToggle={() => { const next = !showHistory; setShowHistory(next); if (next && !readingHistory.length) void loadHistory(); }}
-          onOpenReading={(date) => { setArchiveDate(date); setShowHistory(false); }}
+          onOpenReading={(date) => { archiveFromHistory.current = true; setArchiveDate(date); setShowHistory(false); }}
         />
         {dailyGameLink}
       {bibleLink}
@@ -1783,7 +1789,7 @@ export function CadetNarrative({
         onLoadMore={() => void loadHistory()}
         image={readingImage}
         onToggle={() => { const next = !showHistory; setShowHistory(next); if (next && !readingHistory.length) void loadHistory(); }}
-        onOpenReading={(date) => { setArchiveDate(date); setShowHistory(false); }}
+        onOpenReading={(date) => { archiveFromHistory.current = true; setArchiveDate(date); setShowHistory(false); }}
       />
 
       {/* ── Challenge — format-aware + reject/resubmit flow ── */}

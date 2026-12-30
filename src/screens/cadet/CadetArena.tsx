@@ -1,3 +1,4 @@
+import { useAppBackLayer } from '../../hooks/useAppBackLayer';
 import { MarketCartCheckout } from '../../components/FcxFapshiCheckout';
 import { ScriptureRelicPopup } from '../../components/ScriptureRelicPopup';
 import { ContextRelicShop } from '../../components/ContextRelicShop';
@@ -923,6 +924,12 @@ export function CadetArena({ onBalanceChanged, onBackToDailyGames, initialRoomId
 
   const entryCheckout=entryRoom ? <MarketCartCheckout key={entryRoom} autoOpen aboveOverlay className="btn-primary" lines={[{key:entryRoom,name:'Tournament entry (once per tournament)',unitPrice:200,quantity:1}]} tournamentRoomId={entryRoom} onOpenChange={open=>{if(!open)setEntryRoom(null);}} onConfirmed={()=>{const room=entryRoom;setEntryRoom(null);if(entryAction.current==='watch')void watchRoom(room);else void joinRoom(room);}}>Pay 200 XAF</MarketCartCheckout> : null;
   const preludeRoom=rooms.find(room=>room.id===activeRoomId && parseArenaGameType(room.room_name || '')==='prelude');
+  useAppBackLayer(Boolean(preludeOpen || preludeRoom || puzzleOpen || showCreate || (activeRoomId && (phase === 'waiting' || phase === 'finished' || isSpectating))), () => {
+    if (preludeOpen || preludeRoom) { setPreludeOpen(false); if (preludeRoom) clearActiveRoom(false); void onBalanceChanged?.(); }
+    else if (puzzleOpen) { setPuzzleOpen(false); void onBalanceChanged?.(); }
+    else if (showCreate) setShowCreate(false);
+    else clearActiveRoom(!isSpectating);
+  });
   if(preludeOpen || preludeRoom) return <PreludeTrivia arenaImage={arenaImage} initialRoomId={preludeRoom?.id} onBack={()=>{setPreludeOpen(false);if(preludeRoom)clearActiveRoom(false);void onBalanceChanged?.();}} onBalanceChanged={()=>void onBalanceChanged?.()}/>;
   if (puzzleOpen) return <PuzzleTrivia arenaImage={arenaImage} onBack={() => {setPuzzleOpen(false);void onBalanceChanged?.();}} />;
 

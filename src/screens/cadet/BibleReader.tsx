@@ -1,3 +1,4 @@
+import { useAppBackLayer } from '../../hooks/useAppBackLayer';
 import { useVerseLongPress } from '../../lib/useVerseLongPress';
 import { useReactedScriptureKeys } from '../../lib/useReactedScriptureKeys';
 import { LikedScriptures } from '../../components/LikedScriptures';
@@ -116,6 +117,10 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
     if(previous){setTrail(current=>current.slice(0,-1));jumpTo(previous);}
     else if(readingOrigin) onReturnToReading?.();
   };
+  useAppBackLayer(!embeddedVerse && (likedView || trail.length > 0 || Boolean(readingOrigin && onReturnToReading)), () => {
+    if (likedView) setLikedView(false);
+    else goBack();
+  });
   useReadingPosition(reader,profile?.id,`bible-${book.slug}-${chapter}`,Boolean(text)&&!embeddedVerse&&!likedView,Boolean(pendingTarget),true);
   useEffect(()=>{if(!embeddedVerse)saveBibleReadingLocation(profile?.id,{bookIndex,chapter});},[profile?.id,bookIndex,chapter,embeddedVerse]);
   useLayoutEffect(()=>{

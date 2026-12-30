@@ -1,3 +1,4 @@
+import { useAppBackLayer } from '../hooks/useAppBackLayer';
 import { CHAT_READ_EVENT, OPEN_MESSAGE_CONTEXT_EVENT, getOpenMessageContext, getMessageNotificationContext, messageNotificationMatchesContext, isInboxNotification, dismissDeviceNotification, type ChatReadDetail } from '../lib/messageOpenState';
 import { ArenaLiveActions } from './ArenaLiveActions';
 import { seasonalIconPath } from '../lib/christmasBranding';
@@ -88,6 +89,7 @@ export function NotificationCenter({ onNavigate,onChatUnreadChange }: Props) {
     return () => window.removeEventListener(OPEN_MESSAGE_CONTEXT_EVENT, sync);
   }, []);
   const [open, setOpen] = useState(false);
+  useAppBackLayer(open, () => setOpen(false), 50);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<UserNotification | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
