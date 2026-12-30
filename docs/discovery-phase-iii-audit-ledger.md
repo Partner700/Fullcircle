@@ -3082,3 +3082,20 @@ Five production revisions saved; separate aggregate query confirms five dated ma
 | 2 Samuel 23:39 | Revised; readability pass | 23:39 and 11:3–27 https://www.biblegateway.com/passage/?search=2+Samuel+23%3A39%2C2+Samuel+11%3A3%2CMatthew+1%3A6%2C1+Kings+15%3A5%2C2+Samuel+12%3A9%2C1+Chronicles+11%3A41%2C2+Samuel+11%3A6-27&version=KJV%3BNASB%3BNIV |
 
 Pending 20:1, 21:10, 22:1, 24:1, 24:24 and earlier reconciliation. No new discoveries or unrelated writes.
+
+
+### 30 December 2026 — 1 Kings readability and reconciliation
+
+Live pre-edit coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Two revisions saved and separately read back; five earlier revisions reconciled against live facts and dated notes. Editorial assessment only; child-reader testing, independent corroboration where applicable, and production rendering pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Kings 1:33 | Revised; readability pass | https://www.biblegateway.com/passage/?search=1+Kings+1%3A33-35&version=AMP%3BNIV ; public symbolism supported by AMP note. |
+| 1 Kings 1:39 | Revised; readability pass | https://www.biblegateway.com/passage/?search=1+Kings+1%3A38-40&version=ESV%3BKJV ; historical corroboration pending. |
+| 2 Samuel 20:1 | Prior revision reconciled | https://www.bible.com/bible/111/2SA.20.NIV ; https://bible.usccb.org/bible/1kings/12 ; prior source checks, not freshly repeated. |
+| 2 Samuel 21:10 | Prior revision reconciled | https://bible.usccb.org/bible/2samuel/21 ; prior source check. |
+| 2 Samuel 22:1 | Prior revision reconciled | https://www.esv.org/Psalm%2B18%3B2%2BSamuel%2B22/ ; prior source check. |
+| 2 Samuel 24:1 | Prior revision reconciled | https://bible.usccb.org/bible/2samuel/24 ; https://bible.usccb.org/bible/1chronicles/21 ; permission explicitly interpretation. |
+| 2 Samuel 24:24 | Prior revision reconciled | https://bible.usccb.org/bible/2samuel/24 ; https://bible.usccb.org/bible/1chronicles/21 ; price reconciliation tentative. |
+
+Resume 1 Kings 2; earlier reconciliation remains pending. No inserts or unrelated writes.
