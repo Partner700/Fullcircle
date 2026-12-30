@@ -3099,3 +3099,16 @@ Live pre-edit coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit
 | 2 Samuel 24:24 | Prior revision reconciled | https://bible.usccb.org/bible/2samuel/24 ; https://bible.usccb.org/bible/1chronicles/21 ; price reconciliation tentative. |
 
 Resume 1 Kings 2; earlier reconciliation remains pending. No inserts or unrelated writes.
+
+
+### 30 December 2026 — 1 Kings 2–3 readability continuation
+
+Live pre-edit coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Three revisions saved and separately queried. Editorial readability assessment only; child-reader and production rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Kings 2:19 | Revised; readability pass | https://mechon-mamre.org/e/et/et09a02.htm verses 19–22; broader royal customs require independent corroboration. |
+| 1 Kings 2:35 | Revised; readability pass | https://ebible.org/engnet/1KI02.htm ; https://mechon-mamre.org/e/et/et1244.htm verses 15–16. |
+| 1 Kings 3:9 | Revised; readability pass | https://mechon-mamre.org/p/pt/pt09a03.htm verses 9–12; independent lexical corroboration pending. |
+
+Resume 1 Kings 3:26 and earlier unresolved reconciliation. No inserts or unrelated writes.
