@@ -1,3 +1,4 @@
+import { useAppBackLayer } from '../hooks/useAppBackLayer';
 import { useState, useEffect, useCallback, useRef, useLayoutEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
@@ -61,6 +62,7 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
   const [editingBody, setEditingBody] = useState('');
   const [messageArtwork, setMessageArtwork] = useState<PanelImageSetting | null>(null);
   const revealedClaims = useRef(new Set<string>());
+  useAppBackLayer(true, onClose, 30);
   const conversationKey = `${senderId}:${recipient.id}:${tentId || ''}`;
   const liveConversation = useRef(conversationKey);
   useEffect(() => {
@@ -297,6 +299,8 @@ export function TentGroupMessenger({
 }) {
   const { hasAccess, requireSubscription } = useSubscriptionAccess();
   const [panel, setPanel] = useState<'chat' | 'members' | 'trophies'>(initialInfo ? 'members' : 'chat');
+  const backToGroup = () => panel === 'chat' ? onClose() : setPanel('chat');
+  useAppBackLayer(panel !== 'chat' || !embedded, backToGroup, 20);
   const [groupName, setGroupName] = useState(tentName);
   const [input, setInput] = useState('');
   const [sendError, setSendError] = useState('');
@@ -402,7 +406,7 @@ export function TentGroupMessenger({
           textGradient={false}
         />
         <header className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 py-3 backdrop-blur-sm">
-          {embedded && <button type="button" onClick={onClose} className="icon-btn h-9 w-9 shrink-0" aria-label="Back to chats"><ArrowLeft size={19}/></button>}
+          {embedded && <button type="button" onClick={backToGroup} className="icon-btn h-9 w-9 shrink-0" aria-label={panel === 'chat' ? 'Back to chats' : 'Back to tent chat'}><ArrowLeft size={19}/></button>}
           <button type="button" onClick={() => setPanel('chat')} className="flex min-w-0 flex-1 items-center gap-2.5 text-left" aria-label="Return to tent chat">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brass/25 bg-brass-soft text-brass">
               {tentAvatarUrl ? <img src={tentAvatarUrl} alt="" className="h-full w-full object-cover"/> : <MessageCircle size={18} />}

@@ -435,6 +435,7 @@ export function SentryApp() {
     return () => window.clearInterval(interval);
   }, []);
   const handleNavigate = useCallback((next: Tab) => {
+    if (next !== 'bible') { setReadingOrigin(null); setBibleTarget(null); }
     if(next!=='arena')setArenaTarget(null);
     if(next!=='chats')setChatTarget(null);
     if (tab === 'quiz' && next !== 'quiz') signalActiveQuizExitIntent();

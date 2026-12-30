@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
 import { fetchCampMentionCandidates, fetchPanelImageSettings, markNotificationRead, type CampMentionCandidate } from '../lib/queries';
 import { searchChatPeople } from '../lib/chatPeopleSearch';
+import { useAppBackLayer } from '../hooks/useAppBackLayer';
 import { type Profile, type UserNotification, type PanelImageSetting } from '../lib/types';
 import { storeScriptureTarget, scriptureTargetFromMetadata } from '../lib/scriptureNavigation';
 import { requestAppNavigation } from '../lib/appNavigation';
@@ -147,7 +148,12 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
     return ()=>{cancelled=true;};
   },[target,uid,hasAccess]);
   useEffect(()=>{onConversationChange(Boolean(selected));return ()=>onConversationChange(false);},[selected,onConversationChange]);
-  const open=(c:Conversation)=>{if(requireSubscription()){setSearchQuery('');setSelected(c);}};
+  // Keep the originating search and inbox tab so Back restores the same list.
+  useAppBackLayer(!selected && (Boolean(searchQuery.trim()) || tab !== 'Chats'), () => {
+    if (tab !== 'Chats') setTab('Chats');
+    else setSearchQuery('');
+  });
+  const open=(c:Conversation)=>{if(requireSubscription()){setSelected(c);}};
   const openPerson=(person:CampMentionCandidate)=>{
     if(!uid || !hasAccess || person.user_id===uid || directory?.viewerId!==uid) return;
     const existing=conversations.find(c=>c.peer.id===person.user_id && (c.latest?.sender_id===uid || c.latest?.recipient_id===uid));

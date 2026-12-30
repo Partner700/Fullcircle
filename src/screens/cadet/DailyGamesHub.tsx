@@ -1,3 +1,4 @@
+import { useAppBackLayer } from '../../hooks/useAppBackLayer';
 import { GamePoints } from '../../components/GamePoints';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -55,6 +56,7 @@ export function DailyGamesHub({ onOpenTrivia, onOpenArena, onProgress }: DailyGa
   const [state, setState] = useState<HubState>(EMPTY_STATE);
   const [loading, setLoading] = useState(true);
   const [puzzleOpen, setPuzzleOpen] = useState(false);
+  useAppBackLayer(puzzleOpen, () => { setPuzzleOpen(false); onProgress?.(); });
   const today = getTodayISODate();
   const saturday = getDayType(today) === 'saturday';
   const sunday = getDayType(today) === 'sunday';

@@ -1,3 +1,4 @@
+import { APP_OVERLAY_BACK_EVENT } from '../lib/appBackNavigation';
 import { requestAppNavigation } from '../lib/appNavigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -69,6 +70,13 @@ export function ProfileCvHost() {
     setError('');
     setNumberError('');
   }, []);
+
+  useEffect(() => {
+    if (!targetId && !conversation) return;
+    const back = (event: Event) => { event.preventDefault(); close(); };
+    window.addEventListener(APP_OVERLAY_BACK_EVENT, back);
+    return () => window.removeEventListener(APP_OVERLAY_BACK_EVENT, back);
+  }, [targetId, conversation, close]);
 
   useEffect(() => {
     const open = () => {

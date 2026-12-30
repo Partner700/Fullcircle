@@ -1,3 +1,4 @@
+import { useAppBackLayer } from '../../hooks/useAppBackLayer';
 import { nextUnclearedTriviaLevel } from '../../lib/dailyGames';
 import { useBillingTier } from '../../lib/billingTier';
 import { ScriptureRelicPopup } from '../../components/ScriptureRelicPopup';
@@ -137,6 +138,10 @@ export function CadetGame({ onRewardEarned, onBackToDailyGames, initialDate, aut
   }, [gameDate, initialDate, isSunday, isWeeklyNarrativeDay, profile, today]);
 
   useEffect(() => { load(); }, [load]);
+  useAppBackLayer(activeLevel !== null || Boolean(gameOver), () => {
+    if (activeLevel !== null) setActiveLevel(null);
+    else { setGameOver(null); void load(); onRewardEarned(); }
+  });
 
   useEffect(() => {
     if (activeLevel === null) void setScenarioSound('sound_game_lobby');

@@ -19,6 +19,8 @@ import {
   readContinuedScroll,
 } from '../lib/appContinuity';
 import { signalActiveQuizExitIntent } from '../lib/quizIntegrity';
+import { APP_OVERLAY_BACK_EVENT, createAppBackLayers, sectionBackDestination, syncAppBackHistory } from '../lib/appBackNavigation';
+import { AppBackLayersContext } from '../hooks/useAppBackLayer';
 
 type Theme = 'night' | 'day';
 const CONTINUITY_EXCLUDED_TABS = ['quiz'] as const;
@@ -126,9 +128,10 @@ interface ShellProps {
   notificationHeader?: ReactNode;
   bottomNavItems?: NavItem[];
   fullChat?: boolean;
+  onBackOverlay?: () => boolean;
 }
 
-export function AppShell({ children, navItems, activeKey, navActiveKey = activeKey, onNavigate, headerTitle, headerSubtitle, rightHeader, navBadges = {}, notificationHeader, bottomNavItems, fullChat = false }: ShellProps) {
+export function AppShell({ children, navItems, activeKey, navActiveKey = activeKey, onNavigate, headerTitle, headerSubtitle, rightHeader, navBadges = {}, notificationHeader, bottomNavItems, fullChat = false, onBackOverlay }: ShellProps) {
   const { profile, role, signOut } = useAuth();
   useTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -137,11 +140,12 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
   const headerRef = useRef<HTMLElement>(null);
   const activeKeyRef = useRef(activeKey);
   const onNavigateRef = useRef(onNavigate);
-  const historyReadyRef = useRef(false);
-  const handlingPopStateRef = useRef(false);
-
-  useEffect(() => { activeKeyRef.current = activeKey; }, [activeKey]);
-  useEffect(() => { onNavigateRef.current = onNavigate; }, [onNavigate]);
+  const homeKey = navItems[0]?.key || 'dashboard';
+  const [backLayers] = useState(createAppBackLayers);
+  const routeRef = useRef({ activeKey, navActiveKey, homeKey, mobileNavOpen, onBackOverlay });
+  routeRef.current = { activeKey, navActiveKey, homeKey, mobileNavOpen, onBackOverlay };
+  activeKeyRef.current = activeKey;
+  onNavigateRef.current = onNavigate;
 
   const signalQuizExitFor = useCallback((destination?: string) => {
     if (activeKeyRef.current === 'quiz' && destination !== 'quiz') signalActiveQuizExitIntent();
@@ -235,43 +239,31 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
     };
   }, []);
 
-  // Treat app screens as real history entries so Android/iOS back gestures feel native.
-  useEffect(() => {
-    if (!historyReadyRef.current) {
-      window.history.replaceState({ ...window.history.state, fullCircleTab: activeKey }, '', tabUrl(activeKey));
-      historyReadyRef.current = true;
-      return;
-    }
-    if (handlingPopStateRef.current) {
-      handlingPopStateRef.current = false;
-      return;
-    }
-    if (window.history.state?.fullCircleTab !== activeKey) {
-      window.history.pushState({ ...window.history.state, fullCircleTab: activeKey }, '', tabUrl(activeKey));
-    }
-  }, [activeKey]);
+  // The browser/native Back gesture delegates to the visible app hierarchy.
+  // Switching sections replaces the history slot; it never stacks old sections.
+  useLayoutEffect(() => {
+    syncAppBackHistory(window.history, activeKey, homeKey, tabUrl);
+  }, [activeKey, homeKey]);
 
   useEffect(() => {
-    const handlePopState = (event: PopStateEvent) => {
-      const previousTab = event.state?.fullCircleTab;
-      if (mobileNavOpen) {
+    const handlePopState = () => {
+      const route = routeRef.current;
+      syncAppBackHistory(window.history, route.activeKey, route.homeKey, tabUrl, true);
+      if (!window.dispatchEvent(new Event(APP_OVERLAY_BACK_EVENT, { cancelable: true }))) return;
+      if (route.mobileNavOpen) {
         setMobileNavOpen(false);
-        if (typeof previousTab === 'string' && previousTab !== activeKeyRef.current) {
-          signalQuizExitFor(previousTab);
-          handlingPopStateRef.current = true;
-          onNavigateRef.current(previousTab);
-        }
         return;
       }
-      if (typeof previousTab === 'string' && previousTab !== activeKeyRef.current) {
-        signalQuizExitFor(previousTab);
-        handlingPopStateRef.current = true;
-        onNavigateRef.current(previousTab);
-      }
+      if (route.onBackOverlay?.()) return;
+      if (backLayers.back()) return;
+      const destination = sectionBackDestination(route.activeKey, route.navActiveKey, route.homeKey);
+      if (destination === null) return;
+      signalQuizExitFor(destination);
+      onNavigateRef.current(destination);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [mobileNavOpen, signalQuizExitFor]);
+  }, [backLayers, signalQuizExitFor]);
 
   const navigate = (key: string) => {
     signalQuizExitFor(key);
@@ -351,6 +343,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
   }, []);
 
   return (
+    <AppBackLayersContext.Provider value={backLayers}>
     <div className="relative min-h-screen flex overflow-x-clip bg-navy">
       {weeklyBackground && (
         <PanelImageBackdrop
@@ -548,6 +541,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
         </nav>}
       </div>
     </div>
+    </AppBackLayersContext.Provider>
   );
 }
 

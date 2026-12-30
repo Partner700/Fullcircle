@@ -1012,6 +1012,7 @@ export function CadetApp() {
   };
 
   const handleNavigate = useCallback((k: string, metadata?: Record<string, unknown>) => {
+    if (k !== 'bible' && k !== 'profile') { setReadingOrigin(null); setBibleTarget(null); }
     if (k==='chats') setChatTarget(metadata || null);
     else setChatTarget(null);
     if(k==='arena' && typeof metadata?.room_id==='string') setArenaTarget({roomId:metadata.room_id,intent:metadata.arena_intent==='challenge'?'challenge':'witness'});
@@ -1195,6 +1196,7 @@ export function CadetApp() {
       onNavigate={handleNavigate}
       headerTitle={tabLabels[tab]}
       headerSubtitle={houseName ? `${tentName} · ${houseName}` : 'Cadet'}
+      onBackOverlay={() => { if (!showNotifications) return false; setShowNotifications(false); return true; }}
       notificationHeader={
         <div className="relative z-[70]" ref={notificationsRef}>
             <button type="button" aria-label={unreadNotificationCount ? `${unreadNotificationCount} unread notifications` : 'Notifications'} aria-expanded={showNotifications} onClick={() => setShowNotifications(s => !s)} className="relative z-[90] flex h-9 w-9 items-center justify-center overflow-visible rounded-full border border-border bg-surface-2 transition-colors hover:border-border-bright">
