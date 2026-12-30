@@ -159,7 +159,13 @@ export function TentMessenger({ recipient, senderId, tentId, onClose, onMessages
       else await sendDirectMessage(senderId, recipient.id, input.trim());
       setInput('');
       await load();
-    } catch (e) { console.error('Send error:', e);setSendError('Unable to send this message. Please try again.'); }
+    } catch (e) {
+      console.error('Send error:', e);
+      const message = (e as { message?: string })?.message || '';
+      if (message.includes("Choose the member's city")) setSendError('Switch to this resident’s region if your subscription allows it, then try again.');
+      else if (message.includes('Confirm your home city')) setSendError('Confirm your home region in settings before messaging.');
+      else setSendError('Unable to send this message. Please try again.');
+    }
     setSending(false);
   };
 
