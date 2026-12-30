@@ -19,7 +19,7 @@ import {
   readContinuedScroll,
 } from '../lib/appContinuity';
 import { signalActiveQuizExitIntent } from '../lib/quizIntegrity';
-import { APP_OVERLAY_BACK_EVENT, createAppBackLayers, sectionBackDestination, syncAppBackHistory, isAppBackEdge, appBackSwipeDirection } from '../lib/appBackNavigation';
+import { APP_OVERLAY_BACK_EVENT, createAppBackLayers, sectionBackDestination, syncAppBackHistory, isAppBackEdge, appBackSwipeDirection, isAppBackAnchor } from '../lib/appBackNavigation';
 import { AppBackLayersContext } from '../hooks/useAppBackLayer';
 
 type Theme = 'night' | 'day';
@@ -29,9 +29,9 @@ const CONTINUITY_EXCLUDED_TABS = ['quiz'] as const;
 let activatedHomeGuard = false;
 const SCROLL_CONTINUITY_EXCLUDED_TABS: readonly string[] = ['quiz', 'narrative', 'reading', 'bible'];
 
-function tabUrl(tab: string) {
+function tabUrl(tab: string, anchor = false) {
   const url = new URL(window.location.href);
-  url.hash = `fc-tab=${encodeURIComponent(tab)}`;
+  url.hash = `fc-tab=${encodeURIComponent(tab)}${anchor ? '&fc-back-anchor=1' : ''}`;
   return url.toString();
 }
 
@@ -118,6 +118,47 @@ interface NavItem {
   title?: string;
 }
 
+function AccountFooter({ open, onToggle, onClose, onProfile, onSwitch, onSignOut }: {
+  open: boolean; onToggle: () => void; onClose: () => void;
+  onProfile: () => void; onSwitch: () => void; onSignOut: () => void;
+}) {
+  const { profile } = useAuth();
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dismiss = useRef(onClose);
+  dismiss.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) dismiss.current();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.stopPropagation(); dismiss.current(); trigger.current?.focus(); }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape, true);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape, true); };
+  }, [open]);
+  return <div ref={root} data-account-footer className="relative z-10 shrink-0 border-t border-border bg-navy-2 p-3">
+    <div className="flex min-w-0 items-center gap-2">
+      <button type="button" onClick={onProfile} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-navy-3" aria-label="Open my Full Circle profile">
+        <span className="inline-flex shrink-0"><UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-9 w-9" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold text-peri">{profile?.display_name}</span>
+          <span className="block truncate text-xs text-peri-dim">{profile?.email}</span>
+        </span>
+      </button>
+      <button type="button" ref={trigger} onClick={onToggle} aria-label="Account options" title="Account options" aria-expanded={open} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-navy-3 text-peri-dim transition-colors hover:text-peri">
+        <LogOut size={19} />
+      </button>
+    </div>
+    {open && <div role="group" aria-label="Account actions" className="absolute bottom-full left-3 right-3 mb-2 rounded-xl border border-border-bright bg-navy-2 p-1.5 shadow-2xl">
+      <button type="button" onClick={onSwitch} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-bold text-peri hover:bg-navy-3"><UsersRound size={18} /> Switch account</button>
+      <button type="button" onClick={onSignOut} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-bold text-coral hover:bg-coral-soft"><LogOut size={18} /> Sign Out</button>
+    </div>}
+  </div>;
+}
+
 interface ShellProps {
   children: ReactNode;
   navItems: NavItem[];
@@ -139,14 +180,15 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
   const { profile, role, signOut, beginAccountSwitch } = useAuth();
   useTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [accountMenu, setAccountMenu] = useState<'mobile' | 'desktop' | null>(null);
   const [weeklyBackground, setWeeklyBackground] = useState<PanelImageSetting | null>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
   const headerRef = useRef<HTMLElement>(null);
   const activeKeyRef = useRef(activeKey);
   const onNavigateRef = useRef(onNavigate);
   const [backLayers] = useState(createAppBackLayers);
-  const routeRef = useRef({ activeKey, navActiveKey, homeKey, mobileNavOpen, onBackOverlay });
-  routeRef.current = { activeKey, navActiveKey, homeKey, mobileNavOpen, onBackOverlay };
+  const routeRef = useRef({ activeKey, navActiveKey, homeKey, mobileNavOpen, accountMenu, onBackOverlay });
+  routeRef.current = { activeKey, navActiveKey, homeKey, mobileNavOpen, accountMenu, onBackOverlay };
   activeKeyRef.current = activeKey;
   onNavigateRef.current = onNavigate;
 
@@ -156,9 +198,13 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
 
   const handleSignOut = useCallback(() => {
     signalQuizExitFor();
+    setAccountMenu(null);
+    setMobileNavOpen(false);
     void signOut();
   }, [signOut, signalQuizExitFor]);
-  const handleSwitchAccount = () => { setMobileNavOpen(false); beginAccountSwitch(); };
+  const handleSwitchAccount = () => { setAccountMenu(null); setMobileNavOpen(false); beginAccountSwitch(); };
+  const handleOpenProfile = () => { setAccountMenu(null); setMobileNavOpen(false); openProfileCv(profile?.id); };
+  useEffect(() => { if (!mobileNavOpen && accountMenu === 'mobile') setAccountMenu(null); }, [mobileNavOpen, accountMenu]);
 
   useEffect(() => {
     if (!profile?.id || !role) return;
@@ -243,63 +289,97 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
     };
   }, []);
 
-  // The browser/native Back gesture delegates to the visible app hierarchy.
-  // Switching sections replaces the history slot; it never stacks old sections.
+  // Record real section entries, including a distinct same-document dashboard
+  // anchor. A new app document must never rely on a previous document's history.
   useLayoutEffect(() => {
-    syncAppBackHistory(window.history, activeKey, homeKey, tabUrl);
-  }, [activeKey, homeKey]);
+    syncAppBackHistory(window.history, activeKey, homeKey, tabUrl, false, sectionBackDestination(activeKey, navActiveKey, homeKey) || homeKey);
+  }, [activeKey, navActiveKey, homeKey]);
 
   useEffect(() => {
     let lastBack: { source: 'native' | 'edge'; time: number } | null = null;
+    const rearm = (screen: string, nav: string, home: string) => {
+      syncAppBackHistory(window.history, screen, home, tabUrl, true, sectionBackDestination(screen, nav, home) || home);
+    };
     const performBack = (source: 'native' | 'edge') => {
       const route = routeRef.current;
-      if (source === 'native') syncAppBackHistory(window.history, route.activeKey, route.homeKey, tabUrl, true);
       const now = Date.now();
-      if (lastBack && lastBack.source !== source && now - lastBack.time < 400) return;
-      lastBack = { source, time: now };
-      if (!window.dispatchEvent(new Event(APP_OVERLAY_BACK_EVENT, { cancelable: true }))) return;
-      if (route.mobileNavOpen) {
-        setMobileNavOpen(false);
+      if (lastBack && lastBack.source !== source && now - lastBack.time < 650) {
+        if (source === 'native') rearm(route.activeKey, route.navActiveKey, route.homeKey);
         return;
       }
-      if (route.onBackOverlay?.()) return;
-      if (backLayers.back()) return;
-      const destination = sectionBackDestination(route.activeKey, route.navActiveKey, route.homeKey);
-      if (destination === null) return; // The dashboard is Home, not an exit.
+      lastBack = { source, time: now };
+      let destination: string | null = null;
+      if (!window.dispatchEvent(new Event(APP_OVERLAY_BACK_EVENT, { cancelable: true }))) { /* Global overlay closed. */ }
+      else if (route.accountMenu) setAccountMenu(null);
+      else if (route.mobileNavOpen) setMobileNavOpen(false);
+      else if (route.onBackOverlay?.()) { /* Notification panel closed. */ }
+      else if (backLayers.back()) { /* Close the innermost screen first. */ }
+      else destination = sectionBackDestination(route.activeKey, route.navActiveKey, route.homeKey);
+      if (source === 'native') {
+        // Rebuild the native parent immediately for the destination; the
+        // subsequent React render will not append another entry.
+        rearm(destination || route.activeKey, destination || route.navActiveKey, route.homeKey);
+      }
+      if (destination === null) return; // Home is the dashboard, never an exit.
       signalQuizExitFor(destination);
       onNavigateRef.current(destination);
     };
     const handlePopState = () => performBack('native');
+    const handleAnchorHash = () => {
+      // Some mobile hosts surface fragment navigation without popstate.
+      // After a normal popstate, rearm removes this marker before hashchange.
+      if (isAppBackAnchor(window.location.hash)) performBack('native');
+    };
     const activateHomeGuard = (event: Event) => {
       if (activatedHomeGuard || !event.isTrusted) return;
       const route = routeRef.current;
       try {
-        syncAppBackHistory(window.history, route.activeKey, route.homeKey, tabUrl, true);
+        rearm(route.activeKey, route.navActiveKey, route.homeKey);
         activatedHomeGuard = true;
       } catch { /* The direct edge gesture still follows the app route. */ }
     };
-    let edgeStart: { id: number; x: number; y: number; width: number } | null = null;
+    let edgeStart: { id: number; x: number; y: number; width: number; handled: boolean } | null = null;
     const touchStart = (event: TouchEvent) => {
       edgeStart = null;
       if (event.touches.length !== 1 || window.getSelection()?.toString()) return;
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
       const touch = event.touches[0];
-      if (isAppBackEdge(touch.clientX, window.innerWidth)) edgeStart = { id: touch.identifier, x: touch.clientX, y: touch.clientY, width: window.innerWidth };
+      if (isAppBackEdge(touch.clientX, window.innerWidth)) edgeStart = { id: touch.identifier, x: touch.clientX, y: touch.clientY, width: window.innerWidth, handled: false };
     };
     const touchMove = (event: TouchEvent) => {
       if (!edgeStart || event.touches.length !== 1) { edgeStart = null; return; }
       const touch = event.touches[0];
-      if (touch.identifier === edgeStart.id && appBackSwipeDirection(edgeStart.x, edgeStart.y, touch.clientX, touch.clientY, edgeStart.width, 12) && event.cancelable) event.preventDefault();
+      if (touch.identifier !== edgeStart.id) return;
+      if (edgeStart.handled || appBackSwipeDirection(edgeStart.x, edgeStart.y, touch.clientX, touch.clientY, edgeStart.width, 12)) {
+        if (event.cancelable) event.preventDefault();
+        // Resolve an inward edge swipe as soon as it is decisive; some phones
+        // cancel the remaining touch sequence instead of delivering touchend.
+        if (!edgeStart.handled && appBackSwipeDirection(edgeStart.x, edgeStart.y, touch.clientX, touch.clientY, edgeStart.width)) {
+          edgeStart.handled = true;
+          performBack('edge');
+        }
+      }
     };
     const touchEnd = (event: TouchEvent) => {
       const start = edgeStart;
       edgeStart = null;
       if (!start || event.touches.length || window.getSelection()?.toString()) return;
+      if (start.handled) { if (lastBack?.source === 'edge') lastBack.time = Date.now(); return; }
       const touch = Array.from(event.changedTouches).find(item => item.identifier === start.id);
       if (touch && appBackSwipeDirection(start.x, start.y, touch.clientX, touch.clientY, start.width)) performBack('edge');
     };
-    const touchCancel = () => { edgeStart = null; };
+    const touchCancel = () => {
+      if (edgeStart?.handled && lastBack?.source === 'edge') lastBack.time = Date.now();
+      edgeStart = null;
+    };
+    // Prevent browser horizontal overscroll from becoming an unintended page
+    // navigation; leave ordinary scrolling and interior Bible gestures intact.
+    const htmlOverscroll = document.documentElement.style.overscrollBehaviorX;
+    const bodyOverscroll = document.body.style.overscrollBehaviorX;
+    document.documentElement.style.overscrollBehaviorX = 'none';
+    document.body.style.overscrollBehaviorX = 'none';
     window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handleAnchorHash);
     document.addEventListener('pointerup', activateHomeGuard, true);
     document.addEventListener('touchend', activateHomeGuard, true);
     document.addEventListener('touchstart', touchStart, { passive: true, capture: true });
@@ -307,7 +387,10 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
     document.addEventListener('touchend', touchEnd, { passive: true, capture: true });
     document.addEventListener('touchcancel', touchCancel, { passive: true, capture: true });
     return () => {
+      document.documentElement.style.overscrollBehaviorX = htmlOverscroll;
+      document.body.style.overscrollBehaviorX = bodyOverscroll;
       window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleAnchorHash);
       document.removeEventListener('pointerup', activateHomeGuard, true);
       document.removeEventListener('touchend', activateHomeGuard, true);
       document.removeEventListener('touchstart', touchStart, true);
@@ -320,6 +403,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
   const navigate = (key: string) => {
     signalQuizExitFor(key);
     onNavigate(key);
+    setAccountMenu(null);
     setMobileNavOpen(false);
   };
 
@@ -419,7 +503,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
           </div>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav className="min-h-0 flex-1 p-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
             <button
               key={item.key}
@@ -446,22 +530,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
           ))}
         </nav>
 
-        <div className="shrink-0 p-3 border-t border-border">
-          <button type="button" onClick={() => openProfileCv(profile?.id)} className="mb-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-navy-3" aria-label="Open my Full Circle profile">
-            <span className="relative inline-flex shrink-0">
-              <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
-
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-peri truncate">{profile?.display_name}</p>
-              <p className="text-xs text-peri-dim truncate">{profile?.email}</p>
-            </div>
-          </button>
-          <div className="grid grid-cols-2 gap-1">
-            <button type="button" onClick={handleSwitchAccount} className="btn-ghost justify-start text-xs"><UsersRound size={16} /> Switch account</button>
-            <button type="button" onClick={handleSignOut} className="btn-ghost justify-end text-xs"><LogOut size={16} /> Sign Out</button>
-          </div>
-        </div>
+        <AccountFooter open={accountMenu === 'desktop'} onToggle={() => setAccountMenu(current => current === 'desktop' ? null : 'desktop')} onClose={() => setAccountMenu(null)} onProfile={handleOpenProfile} onSwitch={handleSwitchAccount} onSignOut={handleSignOut} />
       </aside>
 
       {/* Main content */}
@@ -543,23 +612,6 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
               </button>
             </div>
 
-            <div className="shrink-0 border-b border-border p-3">
-              <button type="button" onClick={() => { openProfileCv(profile?.id); setMobileNavOpen(false); }} className="flex w-full items-center gap-2.5 rounded-lg bg-navy-3 px-3 py-2 text-left transition-colors hover:bg-navy-4" aria-label="Open my Full Circle profile">
-                <span className="relative inline-flex shrink-0">
-                  <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
-
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-peri truncate">{profile?.display_name}</p>
-                  <p className="text-xs text-peri-dim truncate">{profile?.email}</p>
-                </div>
-              </button>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" onClick={handleSwitchAccount} className="btn-secondary min-h-11 justify-center gap-1.5 text-xs"><UsersRound size={16} /> Switch account</button>
-                <button type="button" onClick={handleSignOut} className="btn-secondary min-h-11 justify-center gap-1.5 text-xs" aria-label="Sign out"><LogOut size={16} /> Sign Out</button>
-              </div>
-            </div>
-
             <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 space-y-1">
               {navItems.map((item) => (
                 <button
@@ -586,8 +638,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
                 </button>
               ))}
             </nav>
-
-
+            <AccountFooter open={accountMenu === 'mobile'} onToggle={() => setAccountMenu(current => current === 'mobile' ? null : 'mobile')} onClose={() => setAccountMenu(null)} onProfile={handleOpenProfile} onSwitch={handleSwitchAccount} onSignOut={handleSignOut} />
           </aside>
         </div>
 

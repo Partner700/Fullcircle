@@ -15,7 +15,8 @@ const header=shell.slice(shell.indexOf('<header ref={headerRef}'),shell.indexOf(
 assert.match(header,/notificationHeader/);
 assert.doesNotMatch(header,/ThemeToggle|ThemeSettings|LogOut|handleSignOut/);
 assert.match(shell,/export function ThemeSettings/);
-assert.match(shell,/mt-2 grid grid-cols-2 gap-2[\s\S]*onClick=\{handleSwitchAccount\}[\s\S]*onClick=\{handleSignOut\}/);
+assert.match(shell,/<AccountFooter[^\n]*onSwitch=\{handleSwitchAccount\} onSignOut=\{handleSignOut\}/);
+assert.match(shell,/aria-label="Account options"/);
 for(const [app,settings] of [['src/screens/cadet/CadetApp.tsx','src/screens/cadet/CadetSettings.tsx'],['src/screens/sentry/SentryApp.tsx','src/components/SettingsScreen.tsx']]){
  const source=read(app);
  assert.match(source,/notificationHeader=/);
