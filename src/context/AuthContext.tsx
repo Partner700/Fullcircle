@@ -1,3 +1,4 @@
+import { rememberAccountEmail, clearRecentAccountEmails } from '../lib/accountSwitch';
 import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import type { PostgrestSingleResponse, Session } from '@supabase/supabase-js';
 import { clearEmailConfirmationLink, emailConfirmationRedirectUrl, initialEmailConfirmationError, readEmailConfirmationLink } from '../lib/emailConfirmation';
@@ -17,6 +18,9 @@ interface AuthContextValue {
   signUp: (email: string, password: string, displayName: string, role: Role, matricule?: string) => Promise<{ error: string | null; notice?: string | null }>;
   resendConfirmation: (email: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  accountSwitchRequested: boolean;
+  beginAccountSwitch: () => void;
+  cancelAccountSwitch: () => void;
   refreshProfile: () => Promise<void>;
 }
 
@@ -82,17 +86,17 @@ function clearLocalAuthStorage() {
   });
 }
 
-function storeRoleHint(role: Role) {
+function storeRoleHint(userId: string, role: Role) {
   try {
-    window.localStorage.setItem('full-circle-role-hint', role);
+    window.localStorage.setItem(`full-circle-role-hint:${userId}`, role);
   } catch {
     // The role is already held in React state when storage is unavailable.
   }
 }
 
-function readRoleHint(): Role {
+function readRoleHint(userId: string): Role {
   try {
-    const role = window.localStorage.getItem('full-circle-role-hint');
+    const role = window.localStorage.getItem(`full-circle-role-hint:${userId}`);
     if (role === 'instructor' || role === 'sentry' || role === 'cadet') return role;
   } catch {
     // A first mobile launch can deny storage while the live role request runs.
@@ -141,6 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [confirmationFeedback, setConfirmationFeedback] = useState<{ kind: 'error' | 'success'; message: string } | null>(
     initialEmailConfirmationError ? { kind: 'error', message: initialEmailConfirmationError } : null,
   );
+  const [accountSwitchRequested, setAccountSwitchRequested] = useState(false);
   const authOperationRef = useRef(false);
   const authRevisionRef = useRef(0);
   const sessionRef = useRef<Session | null>(null);
@@ -151,6 +156,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateSession(value);
   }, []);
 
+
+  const beginAccountSwitch = useCallback(() => {
+    if (!sessionRef.current || authOperationRef.current) return;
+    rememberAccountEmail(sessionRef.current.user.email);
+    setAccountSwitchRequested(true);
+  }, []);
+  const cancelAccountSwitch = useCallback(() => {
+    if (!authOperationRef.current) setAccountSwitchRequested(false);
+  }, []);
 
   // A quiet, low-frequency foreground visit signal for opted-in email reminders.
   // The RPC stores nothing for non-subscribers and cannot affect sign-in.
@@ -188,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profileRef.current = prof;
     setProfile(prof);
     setRoleAssignment(assignment);
-    storeRoleHint(assignment.role);
+    storeRoleHint(prof.id, assignment.role);
     if (persist) writeCachedIdentity(prof, assignment);
   }, []);
 
@@ -301,7 +315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const assignment = (roleData as RoleAssignment | null) || {
         id: `fallback-${userId}`,
         user_id: userId,
-        role: readRoleHint(),
+        role: readRoleHint(userId),
         status: 'active',
         start_date: null,
         approver_id: null,
@@ -410,7 +424,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // this callback expose the session first can unmount the form before
       // complete_signup has created the profile on slower phones.
       if (sess && authOperationRef.current && event !== 'TOKEN_REFRESHED') return;
-      if (sess?.user.id !== sessionRef.current?.user.id) authRevisionRef.current += 1;
+      if (sess?.user.id !== sessionRef.current?.user.id) {
+        authRevisionRef.current += 1;
+        profileRef.current = null;
+        setProfile(null);
+        setRoleAssignment(null);
+        setAccountSwitchRequested(false);
+      }
       setSession(sess);
       // A refreshed token does not change the profile or role. Avoid turning a
       // quick token refresh into a full-screen loading state.
@@ -474,6 +494,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       setSession(signedInSession);
+      setAccountSwitchRequested(false);
       const cached = readCachedIdentity(signedInSession.user.id);
       if (cached) {
         applyIdentity(cached.profile, cached.roleAssignment, false);
@@ -658,6 +679,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    if (authOperationRef.current) return;
+    setAccountSwitchRequested(false);
+    clearRecentAccountEmails();
     authOperationRef.current = true;
     authRevisionRef.current += 1;
     setLoading(false);
@@ -693,7 +717,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ session, profile, role, roleAssignment, configError: supabaseConfigError, loading, confirmationFeedback, signIn, signUp, resendConfirmation, signOut, refreshProfile }}
+      value={{ session, profile, role, roleAssignment, configError: supabaseConfigError, loading, confirmationFeedback, signIn, signUp, resendConfirmation, signOut, accountSwitchRequested, beginAccountSwitch, cancelAccountSwitch, refreshProfile }}
     >
       {children}
     </AuthContext.Provider>
