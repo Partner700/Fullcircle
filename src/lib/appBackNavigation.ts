@@ -34,21 +34,36 @@ export type AppBackLayers = ReturnType<typeof createAppBackLayers>;
 type HistoryPort = Pick<History, 'state' | 'replaceState' | 'pushState'>;
 const GUARD = 'fullCircleSectionBackGuard';
 const ANCHOR = 'fullCircleSectionBackAnchor';
+const PARENT = 'fullCircleSectionBackParent';
+// A history.state marker survives refreshes; a guard from an old document
+// does not prove that the current installed web app has a same-document parent.
+const DOCUMENT_ID = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
 
-// One real browser entry catches the native edge/back gesture. All sections
-// replace this entry, so switching tabs cannot pile up obsolete destinations.
-// Pop re-arms the same slot (including at Home), never an expanding stack.
-export function syncAppBackHistory(history: HistoryPort, active: string, home: string, urlFor: (tab: string) => string, rearm = false) {
+// Each new visible section gets a real, distinct browser entry. Its immediate
+// predecessor is the section's logical parent, not an unrelated previous tab.
+// Popping re-arms the current entry, so repeated Home Back never grows history.
+export function syncAppBackHistory(
+  history: HistoryPort, active: string, home: string,
+  urlFor: (tab: string, anchor?: boolean) => string,
+  rearm = false, parent = home, documentId = DOCUMENT_ID,
+) {
   const original = history.state && typeof history.state === 'object' ? history.state : {};
   const state = { ...original };
   delete state[GUARD];
   delete state[ANCHOR];
-  if (!rearm && original[GUARD] === 1) {
-    history.replaceState({ ...state, [GUARD]: 1, fullCircleTab: active }, '', urlFor(active));
+  delete state[PARENT];
+  const guard = { ...state, [GUARD]: documentId, [PARENT]: parent, fullCircleTab: active };
+  if (!rearm && original[GUARD] === documentId && original.fullCircleTab === active && original[PARENT] === parent) {
+    history.replaceState(guard, '', urlFor(active));
     return;
   }
-  history.replaceState({ ...state, [ANCHOR]: 1, fullCircleTab: home }, '', urlFor(home));
-  history.pushState({ ...state, [GUARD]: 1, fullCircleTab: active }, '', urlFor(active));
+  // Even on Home the anchor URL differs from the visible dashboard URL.
+  // Android/iOS history must have a distinct, same-document destination.
+  history.replaceState({ ...state, [ANCHOR]: documentId, fullCircleTab: parent }, '', urlFor(parent, true));
+  history.pushState(guard, '', urlFor(active));
+}
+export function isAppBackAnchor(hash: string) {
+  return new URLSearchParams(hash.replace(/^#/, '')).has('fc-back-anchor');
 }
 
 // Reserve only narrow screen-edge gestures. Interior swipes (e.g. Bible pages)

@@ -95,7 +95,7 @@ assert.doesNotMatch(cadetApp, /CADET_TABS: Tab\[\][^\n]*'(?:arena|story)'/);
 assert.match(sentryApp, /SENTRY_TABS[^\n]*'games', 'game'/);
 assert.doesNotMatch(sentryApp, /SENTRY_TABS: Tab\[\][^\n]*'(?:arena|story)'/);
 assert.match(appShell, /activeKey: string;\s+navActiveKey\?: string;/);
-assert.match(appShell, /syncAppBackHistory\(window\.history, activeKey, homeKey, tabUrl\)/, 'Child hashes must identify the visible screen while sections share a single history slot.');
+assert.match(appShell, /syncAppBackHistory\(window\.history, activeKey, homeKey, tabUrl, false, sectionBackDestination/, 'A child screen must have its own native history entry and logical parent.');
 for (const child of ['game','arena','story']) assert.equal(sectionBackDestination(child, 'games', 'dashboard'), 'games');
 assert.equal(sectionBackDestination('games', 'games', 'dashboard'), 'dashboard');
 
