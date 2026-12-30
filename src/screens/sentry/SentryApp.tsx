@@ -601,6 +601,7 @@ export function SentryApp() {
     <AppShell
       navItems={NAV_ITEMS}
       bottomNavItems={QUICK_NAV}
+      homeKey="overview"
       fullChat={(tab==='tent' && Boolean(tent)) || (tab==='chats' && chatOpen)}
       activeKey={tab}
       navActiveKey={tab==='tent' ? 'chats' : tab==='bible' ? 'reading' : dailyGamesNavigationKey(tab)}

@@ -1,7 +1,8 @@
 import { usePersonalDeadlineTimezone } from './lib/usePersonalDeadlineTimezone';
 import { TentInvitationGate } from './TentInvitationGate';
 import { interfaceLanguage } from './lib/regionalPreferences';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { APP_OVERLAY_BACK_EVENT } from './lib/appBackNavigation';
 import { useAuth } from './context/AuthContext';
 import { useScrollBoundaryFades } from './lib/useScrollBoundaryFades';
 import { AuthScreen } from './screens/AuthScreen';
@@ -60,9 +61,46 @@ function isPasswordRecoveryUrl() {
     || hash.get('type') === 'recovery';
 }
 
+function AccountSwitchDialog() {
+  const { session, cancelAccountSwitch } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    panel.current?.focus();
+    const back = (event: Event) => {
+      event.preventDefault();
+      if (!busyRef.current) cancelAccountSwitch();
+    };
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') back(event);
+      if (event.key !== 'Tab') return;
+      const elements = Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href]') || []);
+      const first = elements[0], last = elements[ elements.length - 1 ];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    window.addEventListener(APP_OVERLAY_BACK_EVENT, back);
+    document.addEventListener('keydown', keydown);
+    return () => {
+      window.removeEventListener(APP_OVERLAY_BACK_EVENT, back);
+      document.removeEventListener('keydown', keydown);
+      document.body.style.overflow = overflow;
+      previous?.focus({ preventScroll: true });
+    };
+  }, [cancelAccountSwitch]);
+  return <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Switch account" className="fixed inset-0 z-[2147483600] overflow-y-auto overscroll-contain bg-navy">
+    <AuthScreen accountSwitch={{ currentEmail: session?.user.email, onCancel: cancelAccountSwitch, onBusyChange: setBusy }} />
+  </div>;
+}
+
 export default function App() {
   useScrollBoundaryFades();
-  const { session, profile, role, configError, loading, confirmationFeedback, refreshProfile, signOut } = useAuth();
+  const { session, profile, role, configError, loading, confirmationFeedback, refreshProfile, signOut, accountSwitchRequested } = useAuth();
   const [factIndex, setFactIndex] = useState(0);
   const [shareDismissed, setShareDismissed] = useState(false);
   const shareTarget = shareDismissed ? null : readShareDestination(window.location.search);
@@ -183,12 +221,13 @@ export default function App() {
   const overlays = <>
     <NonBlockingErrorBoundary name="install prompt"><PWAInstallPrompt /></NonBlockingErrorBoundary>
     <NonBlockingErrorBoundary name="update notice"><PWAUpdateNotification /></NonBlockingErrorBoundary>
-    {session && profile && <NonBlockingErrorBoundary name="profile"><Suspense fallback={null}><ProfileCvHost /></Suspense></NonBlockingErrorBoundary>}
+    {session && profile && <NonBlockingErrorBoundary name="profile"><Suspense fallback={null}><ProfileCvHost key={session.user.id} /></Suspense></NonBlockingErrorBoundary>}
     {session && profile && authenticatedOverlaysReady && (
       <NonBlockingErrorBoundary name="authenticated overlays">
-        <Suspense fallback={null}><AuthenticatedOverlays /></Suspense>
+        <Suspense fallback={null}><AuthenticatedOverlays key={session.user.id} /></Suspense>
       </NonBlockingErrorBoundary>
     )}
+    {session && accountSwitchRequested && <AccountSwitchDialog key={session.user.id} />}
   </>;
 
   const visitorAppLink = <div className="bg-navy px-4 py-3 text-center text-sm text-peri"><a href={openShareInAppUrl(window.location.href)} className="underline">Already use Full Circle? Open in app</a></div>;
@@ -297,7 +336,7 @@ export default function App() {
     );
   }
   if (campLookup.access.role !== 'none') {
-    return <Suspense fallback={<ScreenLoader label="Opening camp workspace" />}><CampWorkspace key={session.user.id} initial={campLookup.access} /></Suspense>;
+    return <>{accountSwitchRequested && <AccountSwitchDialog key={session.user.id} />}<Suspense fallback={<ScreenLoader label="Opening camp workspace" />}><CampWorkspace key={session.user.id} initial={campLookup.access} /></Suspense></>;
   }
 
   if (!profile) {
@@ -340,10 +379,10 @@ export default function App() {
   if (shareTarget) return guard(<>{overlays}<Suspense fallback={<ScreenLoader />}><MemberShareDestination target={shareTarget} onHome={closeSharedDestination} /></Suspense></>);
 
   const app = role === 'instructor'
-    ? <InstructorApp />
+    ? <InstructorApp key={session.user.id} />
     : role === 'sentry'
-      ? <SentryApp />
-      : <CadetApp />;
+      ? <SentryApp key={session.user.id} />
+      : <CadetApp key={session.user.id} />;
 
   return guard(<>{overlays}<Suspense fallback={<ScreenLoader />}>{app}</Suspense></>);
 }

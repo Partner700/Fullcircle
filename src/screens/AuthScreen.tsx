@@ -1,3 +1,4 @@
+import { recentAccountEmails, forgetAccountEmail } from '../lib/accountSwitch';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Dove, FullCircleWordmark } from '../components/Dove';
@@ -18,14 +19,17 @@ export function AuthScreen({
   initialMode = 'signin',
   initialNotice,
   initialError,
+  accountSwitch,
 }: {
   initialMode?: 'signin' | 'signup';
   initialNotice?: string;
   initialError?: string;
+  accountSwitch?: { currentEmail?: string; onCancel: () => void; onBusyChange: (busy: boolean) => void };
 }) {
   const { signIn, signUp, resendConfirmation } = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
   const [email, setEmail] = useState('');
+  const [recentEmails, setRecentEmails] = useState(() => accountSwitch ? recentAccountEmails() : []);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -70,6 +74,7 @@ export function AuthScreen({
   const handleGoogle = async () => {
     if (!googleEnabled || googleLoading || loading) return;
     setError(null); setNotice(null); setGoogleLoading(true);
+    accountSwitch?.onBusyChange(true);
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -80,6 +85,7 @@ export function AuthScreen({
     } catch {
       setError('Google sign-in could not open. Please try again or sign in with your email and password.');
       setGoogleLoading(false);
+      accountSwitch?.onBusyChange(false);
     }
   };
 
@@ -126,6 +132,7 @@ export function AuthScreen({
     }
 
     setLoading(true);
+    accountSwitch?.onBusyChange(true);
     try {
       if (mode === 'signin') {
         const { error } = await signIn(normalizedEmail, password);
@@ -151,6 +158,7 @@ export function AuthScreen({
       setError('The connection was interrupted. Please check your internet connection and try again.');
     } finally {
       setLoading(false);
+      accountSwitch?.onBusyChange(false);
     }
   };
 
@@ -216,7 +224,19 @@ export function AuthScreen({
 
         {/* Auth card */}
         <div className="card p-6">
-          <div className="flex gap-1 mb-6 p-1 bg-navy-3 rounded-xl">
+          {accountSwitch ? <div className="mb-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="font-display text-xl font-bold text-peri">Switch account</h1>
+              <button type="button" onClick={accountSwitch.onCancel} disabled={loading || googleLoading} className="btn-ghost text-sm">Cancel</button>
+            </div>
+            {accountSwitch.currentEmail && <p className="text-xs text-stone break-all">Currently signed in as {accountSwitch.currentEmail}</p>}
+            <p className="text-sm text-peri-dim">Sign in with another account. Your current account stays signed in if you cancel or sign-in fails.</p>
+            {recentEmails.filter(item => item !== accountSwitch.currentEmail?.toLowerCase()).map(item =>
+              <div key={item} className="flex items-center gap-2 rounded-lg border border-border bg-navy-3 p-2">
+                <button type="button" disabled={loading || googleLoading} onClick={() => { setEmail(item); setPassword(''); setError(null); }} className="min-w-0 flex-1 break-all p-1 text-left text-sm text-peri">{item}</button>
+                <button type="button" disabled={loading || googleLoading} onClick={() => setRecentEmails(forgetAccountEmail(item))} className="btn-ghost shrink-0 text-xs" aria-label={`Forget ${item}`}>Forget</button>
+              </div>)}
+          </div> : <div className="flex gap-1 mb-6 p-1 bg-navy-3 rounded-xl">
             <button
               type="button"
               onClick={() => { setMode('signin'); setError(null); }}
@@ -231,7 +251,7 @@ export function AuthScreen({
             >
               Sign Up
             </button>
-          </div>
+          </div>}
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             {mode === 'signup' && (
@@ -337,7 +357,7 @@ export function AuthScreen({
 
             <button type="submit" disabled={loading || googleLoading} className="btn-primary w-full">
               {loading ? <Loader2 size={18} className="animate-spin" /> : null}
-              {mode === 'signin' ? 'Enter the Portal' : 'Create Account'}
+              {accountSwitch ? 'Sign in to this account' : mode === 'signin' ? 'Enter the Portal' : 'Create Account'}
             </button>
           </form>
           {googleEnabled && <div className="mt-4 space-y-3">

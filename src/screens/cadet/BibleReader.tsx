@@ -1,3 +1,4 @@
+import { isAppBackEdge } from '../../lib/appBackNavigation';
 import { useAppBackLayer } from '../../hooks/useAppBackLayer';
 import { useVerseLongPress } from '../../lib/useVerseLongPress';
 import { useReactedScriptureKeys } from '../../lib/useReactedScriptureKeys';
@@ -214,6 +215,7 @@ export function BibleReader({ initialLocation, readingOrigin, onReturnToReading,
     if (embeddedVerse||event.touches.length !== 1 || window.getSelection()?.toString()) return;
     if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select, [contenteditable]')) return;
     const touch = event.touches[0];
+    if (isAppBackEdge(touch.clientX, window.innerWidth)) return;
     swipeStart.current = { identifier: touch.identifier, x: touch.clientX, y: touch.clientY };
   };
   const finishSwipe = (event: TouchEvent<HTMLElement>) => {

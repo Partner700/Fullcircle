@@ -19,7 +19,7 @@ export async function loadCampAccess(): Promise<CampAccess> {
 }
 
 export function CampWorkspace({ initial }: { initial: Exclude<CampAccess, { role: 'none' }> }) {
-  const { signOut } = useAuth();
+  const { signOut, beginAccountSwitch } = useAuth();
   const [access, setAccess] = useState<CampAccess>(initial);
   const [series, setSeries] = useState('A');
   const [email, setEmail] = useState('');
@@ -57,7 +57,7 @@ export function CampWorkspace({ initial }: { initial: Exclude<CampAccess, { role
       <div className="mx-auto max-w-3xl space-y-4">
         <header className="card flex flex-wrap items-center justify-between gap-3 p-5 text-ink">
           <h1 className="font-display text-2xl font-bold">{access.role === 'admin' ? 'Camp Administration' : 'Instructor Workspace'}</h1>
-          <button className="btn-secondary" onClick={() => void signOut()}>Sign out</button>
+          <div className="flex flex-wrap gap-2"><button type="button" className="btn-secondary" onClick={beginAccountSwitch}>Switch account</button><button className="btn-secondary" onClick={() => void signOut()}>Sign out</button></div>
         </header>
         {error && <p className="card p-4 text-ink" role="alert">{error}</p>}
         {notice && <p className="card p-4 text-ink" role="status">{notice}</p>}

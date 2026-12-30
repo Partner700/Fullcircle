@@ -50,3 +50,14 @@ export function syncAppBackHistory(history: HistoryPort, active: string, home: s
   history.replaceState({ ...state, [ANCHOR]: 1, fullCircleTab: home }, '', urlFor(home));
   history.pushState({ ...state, [GUARD]: 1, fullCircleTab: active }, '', urlFor(active));
 }
+
+// Reserve only narrow screen-edge gestures. Interior swipes (e.g. Bible pages)
+// and predominantly vertical scrolling retain their existing behavior.
+export function isAppBackEdge(x: number, width: number) {
+  return x >= 0 && x <= width && (x <= 24 || x >= width - 24);
+}
+export function appBackSwipeDirection(startX: number, startY: number, endX: number, endY: number, width: number, threshold = 64) {
+  if (!isAppBackEdge(startX, width)) return false;
+  const inward = startX <= 24 ? endX - startX : startX - endX;
+  return inward >= threshold && inward > Math.abs(endY - startY) * 1.5;
+}

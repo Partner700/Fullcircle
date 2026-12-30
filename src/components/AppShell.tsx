@@ -3,7 +3,7 @@ import { type CSSProperties, type ElementType, type ReactNode, useState, useEffe
 import { useAuth } from '../context/AuthContext';
 import { cn, formatPlayerNumber } from '../lib/utils';
 import { DoveMark } from './Dove';
-import { LogOut, Sun, Moon, Menu, PhoneCall, X, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Sun, Moon, Menu, PhoneCall, X, Volume2, VolumeX, UsersRound } from 'lucide-react';
 import { fetchPanelImageSetting } from '../lib/queries';
 import type { PanelImageSetting } from '../lib/types';
 import { PanelImageBackdrop } from './PanelImageBackdrop';
@@ -19,11 +19,14 @@ import {
   readContinuedScroll,
 } from '../lib/appContinuity';
 import { signalActiveQuizExitIntent } from '../lib/quizIntegrity';
-import { APP_OVERLAY_BACK_EVENT, createAppBackLayers, sectionBackDestination, syncAppBackHistory } from '../lib/appBackNavigation';
+import { APP_OVERLAY_BACK_EVENT, createAppBackLayers, sectionBackDestination, syncAppBackHistory, isAppBackEdge, appBackSwipeDirection } from '../lib/appBackNavigation';
 import { AppBackLayersContext } from '../hooks/useAppBackLayer';
 
 type Theme = 'night' | 'day';
 const CONTINUITY_EXCLUDED_TABS = ['quiz'] as const;
+// Browsers can skip History entries created before a real user interaction.
+// Establish one trusted, same-document Home anchor per page load.
+let activatedHomeGuard = false;
 const SCROLL_CONTINUITY_EXCLUDED_TABS: readonly string[] = ['quiz', 'narrative', 'reading', 'bible'];
 
 function tabUrl(tab: string) {
@@ -129,10 +132,11 @@ interface ShellProps {
   bottomNavItems?: NavItem[];
   fullChat?: boolean;
   onBackOverlay?: () => boolean;
+  homeKey?: string;
 }
 
-export function AppShell({ children, navItems, activeKey, navActiveKey = activeKey, onNavigate, headerTitle, headerSubtitle, rightHeader, navBadges = {}, notificationHeader, bottomNavItems, fullChat = false, onBackOverlay }: ShellProps) {
-  const { profile, role, signOut } = useAuth();
+export function AppShell({ children, navItems, activeKey, navActiveKey = activeKey, onNavigate, headerTitle, headerSubtitle, rightHeader, navBadges = {}, notificationHeader, bottomNavItems, fullChat = false, onBackOverlay, homeKey = 'dashboard' }: ShellProps) {
+  const { profile, role, signOut, beginAccountSwitch } = useAuth();
   useTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [weeklyBackground, setWeeklyBackground] = useState<PanelImageSetting | null>(null);
@@ -140,7 +144,6 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
   const headerRef = useRef<HTMLElement>(null);
   const activeKeyRef = useRef(activeKey);
   const onNavigateRef = useRef(onNavigate);
-  const homeKey = navItems[0]?.key || 'dashboard';
   const [backLayers] = useState(createAppBackLayers);
   const routeRef = useRef({ activeKey, navActiveKey, homeKey, mobileNavOpen, onBackOverlay });
   routeRef.current = { activeKey, navActiveKey, homeKey, mobileNavOpen, onBackOverlay };
@@ -155,6 +158,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
     signalQuizExitFor();
     void signOut();
   }, [signOut, signalQuizExitFor]);
+  const handleSwitchAccount = () => { setMobileNavOpen(false); beginAccountSwitch(); };
 
   useEffect(() => {
     if (!profile?.id || !role) return;
@@ -246,9 +250,13 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
   }, [activeKey, homeKey]);
 
   useEffect(() => {
-    const handlePopState = () => {
+    let lastBack: { source: 'native' | 'edge'; time: number } | null = null;
+    const performBack = (source: 'native' | 'edge') => {
       const route = routeRef.current;
-      syncAppBackHistory(window.history, route.activeKey, route.homeKey, tabUrl, true);
+      if (source === 'native') syncAppBackHistory(window.history, route.activeKey, route.homeKey, tabUrl, true);
+      const now = Date.now();
+      if (lastBack && lastBack.source !== source && now - lastBack.time < 400) return;
+      lastBack = { source, time: now };
       if (!window.dispatchEvent(new Event(APP_OVERLAY_BACK_EVENT, { cancelable: true }))) return;
       if (route.mobileNavOpen) {
         setMobileNavOpen(false);
@@ -257,12 +265,56 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
       if (route.onBackOverlay?.()) return;
       if (backLayers.back()) return;
       const destination = sectionBackDestination(route.activeKey, route.navActiveKey, route.homeKey);
-      if (destination === null) return;
+      if (destination === null) return; // The dashboard is Home, not an exit.
       signalQuizExitFor(destination);
       onNavigateRef.current(destination);
     };
+    const handlePopState = () => performBack('native');
+    const activateHomeGuard = (event: Event) => {
+      if (activatedHomeGuard || !event.isTrusted) return;
+      const route = routeRef.current;
+      try {
+        syncAppBackHistory(window.history, route.activeKey, route.homeKey, tabUrl, true);
+        activatedHomeGuard = true;
+      } catch { /* The direct edge gesture still follows the app route. */ }
+    };
+    let edgeStart: { id: number; x: number; y: number; width: number } | null = null;
+    const touchStart = (event: TouchEvent) => {
+      edgeStart = null;
+      if (event.touches.length !== 1 || window.getSelection()?.toString()) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      const touch = event.touches[0];
+      if (isAppBackEdge(touch.clientX, window.innerWidth)) edgeStart = { id: touch.identifier, x: touch.clientX, y: touch.clientY, width: window.innerWidth };
+    };
+    const touchMove = (event: TouchEvent) => {
+      if (!edgeStart || event.touches.length !== 1) { edgeStart = null; return; }
+      const touch = event.touches[0];
+      if (touch.identifier === edgeStart.id && appBackSwipeDirection(edgeStart.x, edgeStart.y, touch.clientX, touch.clientY, edgeStart.width, 12) && event.cancelable) event.preventDefault();
+    };
+    const touchEnd = (event: TouchEvent) => {
+      const start = edgeStart;
+      edgeStart = null;
+      if (!start || event.touches.length || window.getSelection()?.toString()) return;
+      const touch = Array.from(event.changedTouches).find(item => item.identifier === start.id);
+      if (touch && appBackSwipeDirection(start.x, start.y, touch.clientX, touch.clientY, start.width)) performBack('edge');
+    };
+    const touchCancel = () => { edgeStart = null; };
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    document.addEventListener('pointerup', activateHomeGuard, true);
+    document.addEventListener('touchend', activateHomeGuard, true);
+    document.addEventListener('touchstart', touchStart, { passive: true, capture: true });
+    document.addEventListener('touchmove', touchMove, { passive: false, capture: true });
+    document.addEventListener('touchend', touchEnd, { passive: true, capture: true });
+    document.addEventListener('touchcancel', touchCancel, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      document.removeEventListener('pointerup', activateHomeGuard, true);
+      document.removeEventListener('touchend', activateHomeGuard, true);
+      document.removeEventListener('touchstart', touchStart, true);
+      document.removeEventListener('touchmove', touchMove, true);
+      document.removeEventListener('touchend', touchEnd, true);
+      document.removeEventListener('touchcancel', touchCancel, true);
+    };
   }, [backLayers, signalQuizExitFor]);
 
   const navigate = (key: string) => {
@@ -394,7 +446,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
           ))}
         </nav>
 
-        <div className="p-3 border-t border-border">
+        <div className="shrink-0 p-3 border-t border-border">
           <button type="button" onClick={() => openProfileCv(profile?.id)} className="mb-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-navy-3" aria-label="Open my Full Circle profile">
             <span className="relative inline-flex shrink-0">
               <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
@@ -405,9 +457,10 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
               <p className="text-xs text-peri-dim truncate">{profile?.email}</p>
             </div>
           </button>
-          <button onClick={handleSignOut} className="ml-auto flex items-center justify-end gap-2 px-3 py-2 rounded-xl text-sm text-peri-dim hover:bg-navy-3 hover:text-peri transition-colors font-bold">
-            <LogOut size={16} /> Sign Out
-          </button>
+          <div className="grid grid-cols-2 gap-1">
+            <button type="button" onClick={handleSwitchAccount} className="btn-ghost justify-start text-xs"><UsersRound size={16} /> Switch account</button>
+            <button type="button" onClick={handleSignOut} className="btn-ghost justify-end text-xs"><LogOut size={16} /> Sign Out</button>
+          </div>
         </div>
       </aside>
 
@@ -457,7 +510,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
         {/* Mobile side dashboard */}
         <div
           className={cn(
-            'md:hidden fixed inset-0 z-40 transition-opacity duration-300',
+            'md:hidden fixed inset-0 z-[80] transition-opacity duration-300',
             mobileNavOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
           )}
         >
@@ -469,7 +522,7 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
           />
           <aside
             className={cn(
-              'safe-area-top safe-area-left safe-area-bottom absolute left-0 top-0 flex h-full w-[86vw] max-w-[340px] flex-col border-r border-border bg-navy-2 shadow-2xl transition-transform duration-300 ease-out',
+              'safe-area-top safe-area-left safe-area-bottom absolute left-0 top-0 flex h-full h-[100dvh] max-h-full w-[86vw] max-w-[340px] flex-col border-r border-border bg-navy-2 shadow-2xl transition-transform duration-300 ease-out',
               mobileNavOpen ? 'translate-x-0' : '-translate-x-full',
             )}
           >
@@ -488,6 +541,23 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
               >
                 <X size={16} />
               </button>
+            </div>
+
+            <div className="shrink-0 border-b border-border p-3">
+              <button type="button" onClick={() => { openProfileCv(profile?.id); setMobileNavOpen(false); }} className="flex w-full items-center gap-2.5 rounded-lg bg-navy-3 px-3 py-2 text-left transition-colors hover:bg-navy-4" aria-label="Open my Full Circle profile">
+                <span className="relative inline-flex shrink-0">
+                  <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
+
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-peri truncate">{profile?.display_name}</p>
+                  <p className="text-xs text-peri-dim truncate">{profile?.email}</p>
+                </div>
+              </button>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" onClick={handleSwitchAccount} className="btn-secondary min-h-11 justify-center gap-1.5 text-xs"><UsersRound size={16} /> Switch account</button>
+                <button type="button" onClick={handleSignOut} className="btn-secondary min-h-11 justify-center gap-1.5 text-xs" aria-label="Sign out"><LogOut size={16} /> Sign Out</button>
+              </div>
             </div>
 
             <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 space-y-1">
@@ -517,26 +587,12 @@ export function AppShell({ children, navItems, activeKey, navActiveKey = activeK
               ))}
             </nav>
 
-            <div className="shrink-0 border-t border-border p-3">
-              <button type="button" onClick={() => { openProfileCv(profile?.id); setMobileNavOpen(false); }} className="flex w-full items-center gap-2.5 rounded-lg bg-navy-3 px-3 py-2 text-left transition-colors hover:bg-navy-4" aria-label="Open my Full Circle profile">
-                <span className="relative inline-flex shrink-0">
-                  <UserAvatar profileClickable={false} userId={profile?.id} name={profile?.display_name} avatarUrl={profile?.avatar_url} className="h-8 w-8" />
 
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-peri truncate">{profile?.display_name}</p>
-                  <p className="text-xs text-peri-dim truncate">{profile?.email}</p>
-                </div>
-              </button>
-              <div className="mt-2 flex justify-end">
-                <button type="button" onClick={handleSignOut} className="btn-ghost text-sm" aria-label="Sign out"><LogOut size={16} /> Sign Out</button>
-              </div>
-            </div>
           </aside>
         </div>
 
         <main className={fullChat ? "flex-1 w-full min-h-0" : "flex-1 w-full max-w-6xl mx-auto px-3 py-4 sm:px-4 md:p-6"} style={{ '--app-header-height': `${headerHeight}px`, paddingBottom: bottomNavItems?.length && !fullChat ? 'calc(5rem + env(safe-area-inset-bottom, 0px))' : undefined } as CSSProperties}>{children}</main>
-        {bottomNavItems?.length && !fullChat && <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-navy-2/95 px-1 pt-1 backdrop-blur-lg md:left-60" style={{paddingBottom:'max(0.35rem, env(safe-area-inset-bottom, 0px))'}}>
+        {bottomNavItems?.length && !fullChat && !mobileNavOpen && <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-navy-2/95 px-1 pt-1 backdrop-blur-lg md:left-60" style={{paddingBottom:'max(0.35rem, env(safe-area-inset-bottom, 0px))'}}>
           {bottomNavItems.map(({key,label,icon: Icon}) => <button key={key} type="button" aria-current={navActiveKey===key?'page':undefined} onClick={()=>navigate(key)} className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg py-2 text-[10px] font-semibold ${navActiveKey===key?'text-brass bg-brass-soft':'text-stone hover:text-ink'}`}><span className="relative"><Icon size={21}/>{(navBadges[key]||0)>0&&<span className="absolute -right-2 -top-1 min-w-4 rounded-full bg-coral px-1 text-center text-[9px] text-white">{navBadges[key]>9?'9+':navBadges[key]}</span>}</span><span className="truncate max-w-full">{label}</span></button>)}
         </nav>}
       </div>

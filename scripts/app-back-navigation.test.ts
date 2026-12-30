@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createAppBackLayers, sectionBackDestination, syncAppBackHistory } from '../src/lib/appBackNavigation.ts';
+import { createAppBackLayers, sectionBackDestination, syncAppBackHistory, isAppBackEdge, appBackSwipeDirection } from '../src/lib/appBackNavigation.ts';
 for (const home of ['dashboard', 'overview']) {
   for (const section of ['narrative', 'reading', 'chats', 'games', 'leaderboard', 'store', 'settings', 'bible']) {
     assert.equal(sectionBackDestination(section, section, home), home);
@@ -57,3 +57,19 @@ assert.match(read('src/components/TentMessenger.tsx'), /useAppBackLayer\(panel !
 assert.match(read('src/components/ChatsScreen.tsx'), /useAppBackLayer\(!selected/);
 assert.doesNotMatch(read('src/components/ChatsScreen.tsx'), /setSearchQuery\(''\);setSelected\(c\)/);
 console.log('Section back hierarchy, nested chat layers, search return and Home guard passed.');
+
+assert.equal(isAppBackEdge(1, 400), true);
+assert.equal(isAppBackEdge(399, 400), true);
+assert.equal(isAppBackEdge(80, 400), false);
+assert.equal(appBackSwipeDirection(5, 220, 100, 230, 400), true);
+assert.equal(appBackSwipeDirection(395, 220, 290, 230, 400), true);
+assert.equal(appBackSwipeDirection(5, 220, 100, 350, 400), false);
+assert.equal(appBackSwipeDirection(40, 220, 140, 230, 400), false);
+assert.equal(appBackSwipeDirection(395, 220, 420, 230, 400), false);
+assert.match(read('src/components/AppShell.tsx'), /homeKey = 'dashboard'/);
+assert.match(read('src/screens/sentry/SentryApp.tsx'), /homeKey="overview"/);
+assert.match(read('src/screens/cadet/BibleReader.tsx'), /if \(isAppBackEdge\(touch.clientX, window.innerWidth\)\) return;/);
+console.log('App edge swipe thresholds and explicit dashboard Home passed.');
+
+assert.match(read('src/components/AppShell.tsx'), /activatedHomeGuard \|\| !event.isTrusted/);
+assert.match(read('src/components/AppShell.tsx'), /addEventListener\('pointerup', activateHomeGuard, true\)/);
