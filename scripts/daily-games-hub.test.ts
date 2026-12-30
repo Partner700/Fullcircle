@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sectionBackDestination } from '../src/lib/appBackNavigation.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), 'utf8');
@@ -94,7 +95,9 @@ assert.doesNotMatch(cadetApp, /CADET_TABS: Tab\[\][^\n]*'(?:arena|story)'/);
 assert.match(sentryApp, /SENTRY_TABS[^\n]*'games', 'game'/);
 assert.doesNotMatch(sentryApp, /SENTRY_TABS: Tab\[\][^\n]*'(?:arena|story)'/);
 assert.match(appShell, /activeKey: string;\s+navActiveKey\?: string;/);
-assert.match(appShell, /tabUrl\(activeKey\)/, 'Child hashes must remain the real history entries.');
+assert.match(appShell, /syncAppBackHistory\(window\.history, activeKey, homeKey, tabUrl\)/, 'Child hashes must identify the visible screen while sections share a single history slot.');
+for (const child of ['game','arena','story']) assert.equal(sectionBackDestination(child, 'games', 'dashboard'), 'games');
+assert.equal(sectionBackDestination('games', 'games', 'dashboard'), 'dashboard');
 
 for (const preservedTriviaBoundary of [
   'DAILY_GAME_LEVELS',
