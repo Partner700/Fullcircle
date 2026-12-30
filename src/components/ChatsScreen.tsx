@@ -1,10 +1,11 @@
 import { CHAT_READ_EVENT, type ChatReadDetail } from '../lib/messageOpenState';
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronRight, MessageCircle, Tent as TentIcon, Loader2 } from 'lucide-react';
+import { ChevronRight, MessageCircle, Tent as TentIcon, Loader2, Search, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useSubscriptionAccess } from '../context/SubscriptionAccessContext';
-import { fetchCampMentionCandidates, fetchPanelImageSettings, markNotificationRead } from '../lib/queries';
+import { fetchCampMentionCandidates, fetchPanelImageSettings, markNotificationRead, type CampMentionCandidate } from '../lib/queries';
+import { searchChatPeople } from '../lib/chatPeopleSearch';
 import { type Profile, type UserNotification, type PanelImageSetting } from '../lib/types';
 import { storeScriptureTarget, scriptureTargetFromMetadata } from '../lib/scriptureNavigation';
 import { requestAppNavigation } from '../lib/appNavigation';
@@ -39,6 +40,8 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
   const { hasAccess, requireSubscription } = useSubscriptionAccess();
   const [tab, setTab] = useState<'Chats' | 'Requests' | 'Replies'>('Chats');
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [directory, setDirectory] = useState<{ viewerId: string; people: CampMentionCandidate[] } | null>(null);
   const [requests, setRequests] = useState<UserNotification[]>([]);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
@@ -49,6 +52,10 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
   const [busy, setBusy] = useState<string | null>(null);
   const [resolved,setResolved]=useState<Record<string,string>>({});
   const uid = profile?.id;
+  useEffect(() => { setSearchQuery(''); setDirectory(null); }, [uid, hasAccess]);
+  const searching = hasAccess && Boolean(searchQuery.trim());
+  const availablePeople = hasAccess && directory && directory.viewerId === uid ? directory.people : [];
+  const searchResults = searchChatPeople(availablePeople, searchQuery, uid || '');
   const [artwork, setArtwork] = useState<Record<string, PanelImageSetting>>({});
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +80,7 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
       if (direct.error || pairs.error || notifications.error) throw direct.error || pairs.error || notifications.error;
       const rows = [...(direct.data || []), ...(pairs.data || [])] as Row[];
       rows.sort((a,b)=>b.created_at.localeCompare(a.created_at));
+      setDirectory(hasAccess ? { viewerId: uid, people: candidates } : null);
       const people = new Map(candidates.map(p=>[p.user_id,p]));
       const map = new Map<string,Conversation>();
       rows.forEach(row=>{
@@ -139,7 +147,13 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
     return ()=>{cancelled=true;};
   },[target,uid,hasAccess]);
   useEffect(()=>{onConversationChange(Boolean(selected));return ()=>onConversationChange(false);},[selected,onConversationChange]);
-  const open=(c:Conversation)=>{if(requireSubscription())setSelected(c);};
+  const open=(c:Conversation)=>{if(requireSubscription()){setSearchQuery('');setSelected(c);}};
+  const openPerson=(person:CampMentionCandidate)=>{
+    if(!uid || !hasAccess || person.user_id===uid || directory?.viewerId!==uid) return;
+    const existing=conversations.find(c=>c.peer.id===person.user_id && (c.latest?.sender_id===uid || c.latest?.recipient_id===uid));
+    const peer={id:person.user_id,display_name:person.display_name,avatar_url:person.avatar_url || null};
+    open(existing ? {...existing,peer} : {peer,unread:0});
+  };
   const review=async(n:UserNotification,approve:boolean)=>{
     if(busy || !requireSubscription())return;
     setBusy(n.id);setError('');
@@ -160,7 +174,23 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
     {error&&<p role="alert" className="text-xs text-coral">{error} <button className="underline" onClick={()=>void load()}>Retry</button></p>}
     {tab==='Chats'&&<div data-artwork-theme={messageArtwork?.url ? 'night' : undefined} className="card relative isolate overflow-hidden">
       <InboxPanelArtwork image={messageArtwork}/>
-      <div className="relative z-10 divide-y divide-border">
+      {hasAccess&&<div className="relative z-10 border-b border-border p-3">
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-surface/90 px-3">
+          <Search size={18} className="shrink-0 text-stone" aria-hidden="true"/>
+          <input type="search" aria-label="Search people to message" placeholder="Search people" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent py-3 text-base text-ink placeholder:text-stone focus:outline-none"/>
+          {searchQuery&&<button type="button" onClick={()=>setSearchQuery('')} className="icon-btn h-9 w-9 shrink-0" aria-label="Clear people search"><X size={17}/></button>}
+        </div>
+      </div>}
+      {searching?<div className="relative z-10 divide-y divide-border" aria-live="polite">
+        {searchResults.map(person=><div key={person.user_id} className="flex w-full items-center gap-3 p-3">
+          <UserAvatar userId={person.user_id} name={person.display_name} avatarUrl={person.avatar_url} showAwardBadge={false} className="h-11 w-11 shrink-0"/>
+          <button type="button" onClick={()=>openPerson(person)} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-label={`Message ${person.display_name}`}>
+            <span className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{person.display_name}</strong><span className="block truncate text-xs capitalize text-stone">{person.role}</span></span>
+            <MessageCircle size={19} className="shrink-0 text-brass" aria-hidden="true"/>
+          </button>
+        </div>)}
+        {!searchResults.length&&<p className="p-4 text-xs text-stone">{error?'Unable to load people. Try again.':directory?.viewerId!==uid||loading?'Loading people…':'No matching people in your available community.'}</p>}
+      </div>:<div className="relative z-10 divide-y divide-border">
       <button type="button" onClick={onTent} className="flex w-full items-center gap-3 p-3 text-left">
         <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-brass-soft text-brass">{tent?.profile_image_url?<img className="h-full w-full object-cover" src={tent.profile_image_url} alt=""/>:<TentIcon size={23}/>}</span>
         <span className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{tent?.display_name||tent?.name||'My Tent'}</strong><span className="text-xs text-stone">{tent?'Tent group chat':'Find your tent'}</span></span><ChevronRight size={16} className="text-stone"/>
@@ -171,7 +201,7 @@ export function ChatsScreen({ tent, target, onTent, onConversationChange }: {
       </button>)}
       {!hasAccess&&<button className="w-full p-3 text-left text-sm text-brass" onClick={()=>requireSubscription()}>Subscribe to open private chats.</button>}
       {hasAccess&&!loading&&!conversations.length&&<p className="p-4 text-xs text-stone">New conversations will appear here.</p>}
-      </div>
+      </div>}
     </div>}
     {tab==='Requests'&&<div className="space-y-2">{requests.map(n=><div key={n.id} data-artwork-theme={messageArtwork?.url ? 'night' : undefined} className="card relative isolate overflow-hidden p-3"><InboxPanelArtwork image={messageArtwork}/><div className="relative z-10"><strong className="text-sm text-ink">{n.title}</strong><p className="mt-1 text-xs text-stone">{n.body}</p>{n.notification_type==='tent_message_request'&&resolved[n.id]?<p className="mt-2 text-xs text-stone capitalize">{resolved[n.id]}</p>:n.notification_type==='tent_message_request'?<div className="mt-3 grid grid-cols-2 gap-2"><button className="btn-secondary text-xs" disabled={!!busy} onClick={()=>void review(n,false)}>Decline</button><button className="btn-primary text-xs" disabled={!!busy} onClick={()=>void review(n,true)}>Accept</button></div>:n.metadata?.approved===true?<button className="btn-secondary mt-2 text-xs" onClick={()=>requestAppNavigation('chats',n.metadata)}>Open chat</button>:null}</div></div>)}{!requests.length&&!loading&&<div data-artwork-theme={messageArtwork?.url ? 'night' : undefined} className="card relative isolate overflow-hidden p-4"><InboxPanelArtwork image={messageArtwork}/><p className="relative z-10 text-sm text-stone">No message requests.</p></div>}</div>}
     {tab==='Replies'&&<div className="space-y-2">{replies.map(({notification:n,insight,response})=><button key={n.id} type="button" data-artwork-theme={readingArtwork?.url ? 'night' : undefined} className="card relative isolate block w-full overflow-hidden p-3 text-left" onClick={()=>{if(!requireSubscription())return;const metadata={...n.metadata,insight_id:insight?.id||n.metadata?.insight_id,narrative_id:insight?.narrative_id||n.metadata?.narrative_id,verse_reference:insight?.verse_reference||n.metadata?.verse_reference,notification_id:n.id};const target=scriptureTargetFromMetadata(metadata);if(!target?.insightId&&!target?.commentId){setError('The original discussion is no longer available.');return;}storeScriptureTarget(target);requestAppNavigation('narrative',metadata);}}>
