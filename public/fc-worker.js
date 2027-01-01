@@ -28,9 +28,9 @@ const SECONDARY_MIRROR_DELAY_MS = 1_200;
 const NETWORK_ATTEMPT_TIMEOUT_MS = 18_000;
 // Immutable CDN backup must be staged and verified for every release.
 const IMMUTABLE_RELEASE_VERSION = 352;
-const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@470535fdcdb25521a133aacedd67eeb9dcd33732/dist/';
+const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@cce03c9baa1a80ddf35e9c1ec171799bda2fec1e/dist/';
 // The CDN snapshots have identical assets, manifest and index blob hashes.
-const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@470535fdcdb25521a133aacedd67eeb9dcd33732/dist/release-shell.txt';
+const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@cce03c9baa1a80ddf35e9c1ec171799bda2fec1e/dist/release-shell.txt';
 // On the GitHub installation, PartnerTAI is an independent recovery route.
 // Do not send a failed GitHub request back to the same GitHub host.
 const PAGES_RELEASE_BASE = 'https://tnsorganization.github.io/Full-Circle/';
