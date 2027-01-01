@@ -31,8 +31,13 @@ const IMMUTABLE_RELEASE_VERSION = 352;
 const IMMUTABLE_RELEASE_BASE = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@470535fdcdb25521a133aacedd67eeb9dcd33732/dist/';
 // The CDN snapshots have identical assets, manifest and index blob hashes.
 const IMMUTABLE_RELEASE_SHELL = 'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@470535fdcdb25521a133aacedd67eeb9dcd33732/dist/release-shell.txt';
+// On the GitHub installation, PartnerTAI is an independent recovery route.
+// Do not send a failed GitHub request back to the same GitHub host.
+const PAGES_RELEASE_BASE = 'https://tnsorganization.github.io/Full-Circle/';
+const PARTNER_RELEASE_BASE = 'https://fullcircle.partnertai.com/';
 const MOBILE_DATA_FALLBACK_BASES = [
-  'https://tnsorganization.github.io/Full-Circle/',
+  new URL(self.registration.scope).origin === new URL(PAGES_RELEASE_BASE).origin
+    ? PARTNER_RELEASE_BASE : PAGES_RELEASE_BASE,
   IMMUTABLE_RELEASE_BASE,
 ];
 
@@ -109,6 +114,24 @@ async function clearAllFullCircleCaches() {
 
 function wait(delayMs) {
   return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
+// The HTML's compatibility helpers do not run in a service worker.
+// Implement these locally for Android WebViews without Promise.any/allSettled.
+function settleReleaseProbes(promises) {
+  return Promise.all(promises.map(promise => Promise.resolve(promise).then(
+    value => ({ status: 'fulfilled', value }),
+    reason => ({ status: 'rejected', reason })
+  )));
+}
+function firstSuccessfulRelease(promises) {
+  return new Promise((resolve, reject) => {
+    let failed = 0;
+    if (!promises.length) { reject(new Error('No release routes.')); return; }
+    promises.forEach(promise => Promise.resolve(promise).then(resolve, error => {
+      if (++failed === promises.length) reject(error);
+    }));
+  });
 }
 
 async function fetchWithDeadline(request, options = {}, timeoutMs = NETWORK_ATTEMPT_TIMEOUT_MS) {
@@ -533,7 +556,7 @@ async function probeRelease(base) {
   if (release < Number(RECOVERY_MARKER) - 1) throw new Error('Retired release');
   return { base, html, response, release };
 }
-async function verifyReleaseCandidate(candidate) {
+async function verifyReleaseCandidate(candidate, refreshAssets = false) {
   const manifest = await (await fetchFromReleaseBase(candidate.base, 'release-manifest.json')).json();
   const entry = manifest['index.html'];
   if (!entry || !entry.file || !candidate.html.includes('./' + entry.file)) throw new Error('Manifest and release shell disagree');
@@ -563,7 +586,7 @@ async function verifyReleaseCandidate(candidate) {
       const file = assets[next++];
       const url = scopedUrl(file);
       const cached = await cacheRead(async () => (await caches.open(ASSET_CACHE)).match(url, { ignoreVary: true }));
-      if (cached && await validReleaseResponse(cached, url)) continue;
+      if (!refreshAssets && cached && await validReleaseResponse(cached, url)) continue;
       const response = candidate.base === self.registration.scope
         ? await fetchReleaseWithFallback(url)
         : await fetchFromReleaseBase(candidate.base, file);
@@ -582,7 +605,7 @@ async function discoverLatestShell(force = false) {
       const release = releaseDocumentVersion(await cached.clone().text());
       if (!latestShell || latestShell.release < release) latestShell = { release, response: cached };
     }
-    const results = await Promise.allSettled(trustedReleaseBases().map(probeRelease));
+    const results = await settleReleaseProbes(trustedReleaseBases().map(probeRelease));
     const candidates = results.filter(result => result.status === 'fulfilled').map(result => result.value).sort((a,b) => b.release-a.release);
     for (const candidate of candidates) {
       if (latestShell && candidate.release < latestShell.release) break;
@@ -590,7 +613,7 @@ async function discoverLatestShell(force = false) {
         if (candidate.base !== self.registration.scope || candidate.html === await latestShell.response.clone().text()) continue;
       }
       try {
-        await verifyReleaseCandidate(candidate);
+        await verifyReleaseCandidate(candidate, force);
         const response = localReleaseResponse(candidate.response, scopedUrl('index.html'));
         latestShell = { release: candidate.release, response };
         await cacheRead(() => safeCachePut(SHELL_CACHE, scopedUrl('index.html'), response.clone()));
@@ -630,7 +653,7 @@ async function networkFirstNavigation(request, event) {
 }
 
 function emergencyRecoveryResponse() {
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f2037"><title>Full Circle</title><style>html,body{min-height:100%;margin:0;background:#0f2037;color:#fff;font-family:system-ui,-apple-system,sans-serif}main{min-height:100vh;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;text-align:center}div{width:min(100%,360px)}button{margin-top:18px;border:0;border-radius:8px;padding:12px 18px;background:#ffd83d;color:#0f2037;font:800 14px system-ui}</style></head><body><main><div><h1 style="font-size:18px">Full Circle is reconnecting.</h1><p style="color:#cbd5e1;font-size:13px;line-height:1.5">Your account and progress are safe.</p><button id="retry" type="button">Try Again</button></div></main><script>document.getElementById('retry').onclick=async function(){this.disabled=true;this.textContent='Reconnecting...';try{if(navigator.serviceWorker){var reg=await navigator.serviceWorker.getRegistration();if(reg)await Promise.race([reg.update().catch(function(){}),new Promise(function(resolve){setTimeout(resolve,3000)})]);if(reg&&reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'})}}catch(e){}var target=new URL('./',location.href);target.searchParams.set('fc-emergency','${RECOVERY_MARKER}');target.searchParams.set('ts',String(Date.now()));location.replace(target.href)};<\/script></body></html>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f2037"><title>Full Circle</title><style>html,body{min-height:100%;margin:0;background:#0f2037;color:#fff;font-family:system-ui,-apple-system,sans-serif}main{min-height:100vh;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;text-align:center}div{width:min(100%,360px)}button{margin-top:18px;border:0;border-radius:8px;padding:12px 18px;background:#ffd83d;color:#0f2037;font:800 14px system-ui}</style></head><body><main><div><h1 style="font-size:18px">Full Circle is reconnecting.</h1><p style="color:#cbd5e1;font-size:13px;line-height:1.5">Your account and progress are safe.</p><button id="retry" type="button">Try Again</button><p><a style="color:#dde3ff" href="${new URL(self.registration.scope).origin === new URL(PAGES_RELEASE_BASE).origin ? PARTNER_RELEASE_BASE : PAGES_RELEASE_BASE}">Open alternate Full Circle link</a></p></div></main><script>document.getElementById('retry').onclick=async function(){this.disabled=true;this.textContent='Reconnecting...';try{if(navigator.serviceWorker){var reg=await navigator.serviceWorker.getRegistration();if(reg)await Promise.race([reg.update().catch(function(){}),new Promise(function(resolve){setTimeout(resolve,3000)})]);if(reg&&reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'})}}catch(e){}var target=new URL('./',location.href);target.searchParams.set('fc-emergency','${RECOVERY_MARKER}');target.searchParams.set('ts',String(Date.now()));location.replace(target.href)};<\/script></body></html>`;
   return new Response(html, {
       status: 503,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
@@ -650,7 +673,7 @@ async function versionedStylesheet(request, event) {
   const cached = await cacheRead(async () => (await caches.open(ASSET_CACHE)).match(cacheKey, { ignoreVary: true }));
   if (await matches(cached)) return localReleaseResponse(cached, request);
   try {
-    const response = await Promise.any(trustedReleaseBases().map(async base => {
+    const response = await firstSuccessfulRelease(trustedReleaseBases().map(async base => {
       const response = await fetchFromReleaseBase(base, 'full-circle-release.css?v=' + version);
       if (!await matches(response)) throw new Error('Incorrect stylesheet release');
       return localReleaseResponse(response, request);

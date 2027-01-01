@@ -199,7 +199,9 @@
     // every Full Circle shell cache that could be trapping the phone.
     (function () {
       var release = document.querySelector('meta[name="full-circle-release"]').content;
-      var currentCachePrefix = 'full-circle-target-v' + release;
+      var pagesBase = 'https://tnsorganization.github.io/Full-Circle/';
+      var partnerBase = 'https://fullcircle.partnertai.com/';
+      var alternativeBase = window.location.hostname === 'tnsorganization.github.io' ? partnerBase : pagesBase;
       var marker = 'fc-repair';
       var repairStarted = false;
       var mirrorStarted = false;
@@ -212,7 +214,7 @@
         var show = function () {
           var root = document.getElementById('root');
           if (!root || root.dataset.fcAppMounted === 'true') return;
-          root.innerHTML = '<div data-fc-recovery-shell><div><p style="font-size:16px;font-weight:800">Full Circle is reconnecting.</p><p style="margin-top:9px;color:#cbd5e1;font-size:13px;line-height:1.5">Your account and progress are safe.</p><button data-fc-retry type="button" onclick="window.__repairFullCircleBoot(true)">Try Again</button><p style="margin-top:14px;color:#94a3b8;font-size:11px">Release ' + release + '</p></div></div>';
+          root.innerHTML = '<div data-fc-recovery-shell><div><p style="font-size:16px;font-weight:800">Full Circle is reconnecting.</p><p style="margin-top:9px;color:#cbd5e1;font-size:13px;line-height:1.5">Your account and progress are safe.</p><button data-fc-retry type="button" onclick="window.__repairFullCircleBoot(true)">Try Again</button><p style="margin-top:14px"><a style="color:#dde3ff;font-size:13px" href="' + alternativeBase + '">Open alternate Full Circle link</a></p><p style="margin-top:14px;color:#94a3b8;font-size:11px">Release ' + release + '</p></div></div>';
         };
         if (document.getElementById('root')) show();
         else document.addEventListener('readystatechange', show, { once: true });
@@ -243,7 +245,7 @@
         var baseUrl = new URL('.', link.dataset.fcStylePrimary);
         var candidates = [
           new URL('full-circle-release.css?v=' + release + '&fc-style=' + release + '-' + Date.now(), baseUrl).href,
-          'https://tnsorganization.github.io/Full-Circle/full-circle-release.css?v=' + release,
+          alternativeBase + 'full-circle-release.css?v=' + release,
           'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@470535fdcdb25521a133aacedd67eeb9dcd33732/dist/full-circle-release.css?v=' + release
         ];
         if (styleAttempt >= candidates.length) {
@@ -266,26 +268,26 @@
         return 0;
       }
 
+      function bounded(promise, milliseconds, fallback) {
+        return Promise.race([promise, new Promise(function (resolve) {
+          window.setTimeout(function () { resolve(fallback); }, milliseconds);
+        })]);
+      }
+
       async function verifiedNetworkShell() {
         var appBaseUrl = new URL('./', window.location.href);
         var probeUrl = new URL('index.html', appBaseUrl);
-        // A recovery probe must bypass even an older installed worker's
-        // cached navigation response; otherwise it can falsely say that an
-        // obsolete app release is still current.
         probeUrl.searchParams.set('fc-repair', release);
         probeUrl.searchParams.set('fc-connectivity', release);
         probeUrl.searchParams.set('ts', String(Date.now()));
-        var response = await Promise.race([
-          fetch(probeUrl.href, { cache: 'no-store', headers: { Accept: 'text/html' } }),
-          new Promise(function (_, reject) {
-            window.setTimeout(function () { reject(new Error('Connection timed out.')); }, 15000);
-          })
-        ]);
-        if (!response || !response.ok) return false;
-        var contentType = response.headers.get('content-type') || '';
-        if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) return false;
-        var html = await response.text();
-        return releaseFromDocument(html) >= Number(release) && /id=["']root["']/.test(html);
+        return bounded((async function () {
+          var response = await fetch(probeUrl.href, { cache: 'no-store', headers: { Accept: 'text/html' } });
+          if (!response || !response.ok) return false;
+          var contentType = response.headers.get('content-type') || '';
+          if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) return false;
+          var html = await response.text();
+          return releaseFromDocument(html) >= Number(release) && /id=["']root["']/.test(html);
+        })().catch(function () { return false; }), 10000, false);
       }
 
       window.__repairFullCircleBoot = async function (force) {
@@ -299,17 +301,19 @@
         }
 
         try {
+          var registration = null;
           if ('serviceWorker' in navigator) {
-            var registration = await navigator.serviceWorker.getRegistration().catch(function () { return null; });
+            registration = await bounded(navigator.serviceWorker.getRegistration().catch(function () { return null; }), 2500, null);
             if (registration) {
-              await Promise.race([
-                registration.update().catch(function () {}),
-                new Promise(function (resolve) { window.setTimeout(resolve, 4000); })
-              ]);
+              await bounded(registration.update().catch(function () {}), 4000, null);
               if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
             }
           }
-          if (force && !await verifiedNetworkShell()) throw new Error('Full Circle is not reachable yet.');
+          // A healthy alternate host may be reachable even when the current
+          // origin's probe fails. Let the current worker verify that copy.
+          var activeWorker = registration && (registration.active || registration.waiting);
+          if (force && activeWorker) activeWorker.postMessage({ type: 'RESET_APP_SHELL' });
+          if (force && !activeWorker && !await verifiedNetworkShell()) throw new Error('Full Circle is not reachable yet.');
           // Never discard offline-capable files on a weak connection.
         } catch (error) {
           repairStarted = false;
@@ -331,7 +335,9 @@
         }
       };
 
-      if ('serviceWorker' in navigator) {
+      // Cold visitors load the first page directly. The mounted app registers
+      // its worker; an existing installation still checks for updates here.
+      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
         navigator.serviceWorker
           .register('./fc-worker.js?v=' + release, { updateViaCache: 'none' })
           .then(function (registration) { return registration.update(); })
@@ -354,7 +360,7 @@
         var assetPath = failedUrl.pathname.slice(assetMarker + 1);
         var mirrors = [
           'https://cdn.jsdelivr.net/gh/Partner700/Fullcircle@470535fdcdb25521a133aacedd67eeb9dcd33732/dist/',
-          'https://tnsorganization.github.io/Full-Circle/'
+          alternativeBase
         ].filter(function (base) { return new URL(base + assetPath).href !== failedUrl.href; });
         var loadMirror = function (index) {
           if (index >= mirrors.length) {
