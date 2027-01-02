@@ -3124,3 +3124,16 @@ Pre-edit live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit
 | 1 Kings 4:33 | Revised; readability pass | NET 4:29–34 https://classic.net.bible.org/bible.php?book=1Ki&chapter=4&mode=text&theme=false ; significance editorial. |
 
 Resume 1 Kings 5:6 and 5:14; reconcile earlier 3:26 revision. No inserts or unrelated writes.
+
+
+### 2 January 2027 — 1 Kings 5–6 readability continuation
+
+Pre-edit coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Three revisions saved and read back. Editorial assessment only; child-reader and production rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Kings 5:6 | Revised; readability pass | NET 5:6–12; NABRE 5:20–26 https://bible.usccb.org/bible/1kings/5 ; historical corroboration pending. |
+| 1 Kings 5:14 | Revised; readability pass | NABRE 5:27–30 https://bible.usccb.org/bible/1kings/5 ; Hebrew numbering. |
+| 1 Kings 6:38 | Revised; readability pass | NABRE 6:1,37–38 https://bible.usccb.org/bible/1kings/6 ; later calendar comparison pending. |
+
+Resume 1 Kings 6:1 (Greek manuscript corroboration), then chapter 7; earlier 3:26 reconciliation pending. No inserts or unrelated writes.
