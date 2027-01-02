@@ -3112,3 +3112,15 @@ Live pre-edit coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit
 | 1 Kings 3:9 | Revised; readability pass | https://mechon-mamre.org/p/pt/pt09a03.htm verses 9–12; independent lexical corroboration pending. |
 
 Resume 1 Kings 3:26 and earlier unresolved reconciliation. No inserts or unrelated writes.
+
+
+### 2 January 2027 — 1 Kings 4 readability continuation
+
+Pre-edit live coverage: 2401 discoveries, 1189 chapters at minimum, zero deficit, 273 archived originals. Two revisions saved and separately queried. Editorial assessment only; child-reader and production rendering tests pending.
+
+| Reference | Verdict | Source / limitation |
+|---|---|---|
+| 1 Kings 4:7 | Revised; readability pass | NET 4:7–19,27–28 https://classic.net.bible.org/bible.php?book=1Ki&chapter=4&mode=text&theme=false ; independent historical corroboration pending. |
+| 1 Kings 4:33 | Revised; readability pass | NET 4:29–34 https://classic.net.bible.org/bible.php?book=1Ki&chapter=4&mode=text&theme=false ; significance editorial. |
+
+Resume 1 Kings 5:6 and 5:14; reconcile earlier 3:26 revision. No inserts or unrelated writes.
